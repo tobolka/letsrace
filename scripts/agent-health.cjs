@@ -191,7 +191,8 @@ function agentHealth(data, archive, now = Date.now()) {
       body, changes, ocr[id], now);
     const expires = body?.race?.end_date ?? body?.race?.date;
     const expired = expires && Date.parse(expires) < now - DAY;
-    const open = current.has(id) && !json(path.join(answers, id + '.json'));
+    const activeAnswer = json(path.join(answers, id + '.json'));
+    const open = current.has(id) && !activeAnswer;
     const closedEdition = ['found','published'].includes(edition?.state) && saved.kind === 'find_next_date';
     if (plan && !closedEdition && !expired) {
       if (!plan.due) report.planned++;
@@ -226,6 +227,8 @@ function agentHealth(data, archive, now = Date.now()) {
       report.blocked++;
       pushBlocked(id, saved.kind, verificationFailureReason(saved, check), check?.at ?? saved.at);
     } else if (!check || check.answerAt && check.answerAt !== saved.at) {
+      // Rotated answers in answers/earlier/ are no longer scanned by agent-verify.ts.
+      if (!activeAnswer) continue;
       report.waiting++;
       pushWaiting(id, saved.kind, 'awaiting_verification', saved.at);
     } else if (answer.verdict === 'announced') {
@@ -239,9 +242,10 @@ function agentHealth(data, archive, now = Date.now()) {
         report.waiting++;
         pushWaiting(id, saved.kind, edition?.reason ?? (edition?.state ? `edition_${edition.state}` : 'awaiting_edition_publish'), saved.at);
       }
-    } else if (['find_regulations','find_races'].includes(saved.kind) || id.startsWith('pair-')) {
+    } else if ((saved.kind === 'find_regulations' && answer.verdict === 'found') || saved.kind === 'find_races' || id.startsWith('pair-')) {
       const receipt = applied[id];
       if (!receipt || receipt.at < saved.at) {
+        if (!activeAnswer) continue;
         report.waiting++;
         pushWaiting(id, saved.kind, 'awaiting_apply', saved.at);
       } else if (['applied','merged'].includes(receipt.outcome)) {

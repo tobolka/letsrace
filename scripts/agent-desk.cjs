@@ -6,6 +6,7 @@
  *   node scripts/agent-desk.cjs next [--max=5]          the next open cases, as JSON
  *   node scripts/agent-desk.cjs answer <case> <file>    hand in one answer (a JSON file)
  *   node scripts/agent-desk.cjs status                  what is open, answered today, and left of today's allowance
+ *   node scripts/agent-desk.cjs check <query> [--season=YYYY] [--country=CC]  check whether a race, series or site is already in the catalogue
  *   node scripts/agent-desk.cjs repairs [--max=15]      sources no reader fits any more, for the reader-repair agent
  *
  * At most AGENT_DAILY_CASES (500 since 20 Nov 2026, the owner's order: the whole waiting queue; it was 20) answers a day, Prague time. An answer out of shape is refused
@@ -21,6 +22,29 @@ const cases = path.join(data, 'agent', 'cases'), answers = path.join(data, 'agen
 const DAILY = Number(process.env.AGENT_DAILY_CASES) > 0 ? Number(process.env.AGENT_DAILY_CASES) : 500;
 const pragueDay = (at = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Prague', year: 'numeric', month: '2-digit', day: '2-digit' }).format(at);
 const json = (file, fallback = null) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return fallback; } };
+const pgBin = () => process.env.LOCAL_PG_BIN || '/opt/homebrew/opt/postgresql@17/bin';
+const pgQuery = (sql) => require('node:child_process').execFileSync(`${pgBin()}/psql`, ['-h', '127.0.0.1', '-p', '54329', '-U', 'postgres', '-d', 'letsrace', '-qAt', '-c', sql], { encoding: 'utf8', maxBuffer: 2 ** 24 }).trim();
+const pgText = (value) => `convert_from(decode('${Buffer.from(String(value), 'utf8').toString('hex')}','hex'),'UTF8')`;
+
+function previousDiscoveryUrls(scopeDir) {
+  const seen = new Set();
+  if (!fs.existsSync(scopeDir)) return seen;
+  for (const name of fs.readdirSync(scopeDir)) {
+    if (!/^\d{4}-\d{2}-\d{2}\.json$/.test(name)) continue;
+    const list = json(path.join(scopeDir, name), []);
+    if (Array.isArray(list)) for (const u of list) seen.add(u);
+  }
+  return seen;
+}
+
+function activeWatchedUrls(urls) {
+  if (!urls.length) return new Set();
+  try {
+    const list = urls.map(pgText).join(',');
+    const raw = pgQuery(`select coalesce(json_agg(url),'[]') from public.watched_urls where status='active' and url in (${list})`);
+    return new Set(JSON.parse(raw || '[]'));
+  } catch { return new Set(); }
+}
 
 function state() {
   const index = json(path.join(cases, 'index.json'), []);
@@ -42,7 +66,11 @@ function main() {
       return;
     }
     if (rest.length !== 1) throw Error('Usage: agent-desk.cjs discovery [file with a JSON array of URLs]');
-    const urls = sourceUrls(JSON.parse(fs.readFileSync(rest[0], 'utf8')));
+    const requested = sourceUrls(JSON.parse(fs.readFileSync(rest[0], 'utf8')));
+    const alreadySubmitted = previousDiscoveryUrls(path.dirname(file));
+    const alreadyWatched = activeWatchedUrls(requested);
+    const skipped = requested.filter(u => alreadySubmitted.has(u) || alreadyWatched.has(u));
+    const urls = requested.filter(u => !alreadySubmitted.has(u) && !alreadyWatched.has(u));
     fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
     const temp = file + '.' + process.pid + '.tmp';
     fs.writeFileSync(temp, JSON.stringify(urls), { flag: 'wx', mode: 0o600 });
@@ -51,7 +79,7 @@ function main() {
       if (error.code === 'EEXIST') throw Error('Today’s discovery batch was already submitted');
       throw error;
     } finally { fs.unlinkSync(temp); }
-    console.log(JSON.stringify({ ...target, submittedUrls: urls.length }));
+    console.log(JSON.stringify({ ...target, submittedUrls: urls.length, ...(skipped.length ? { skippedAlreadyCovered: skipped } : {}) }));
     return;
   }
   if (command === 'next') {
@@ -107,16 +135,62 @@ function main() {
     console.log(JSON.stringify({ saved: name, verdict: checked.answer.verdict, leftToday: state().left }));
     return;
   }
+  if (command === 'check') {
+    const seasonArg = rest.find(value => value.startsWith('--season='))?.slice(9);
+    const countryArg = rest.find(value => value.startsWith('--country='))?.slice(10)?.toUpperCase();
+    const rawQuery = rest.filter(value => !value.startsWith('--')).join(' ').trim();
+    if (!rawQuery || rawQuery.length < 2) throw Error('Usage: agent-desk.cjs check <race, series, or domain> [--season=YYYY] [--country=CC]');
+    let needle = rawQuery;
+    try {
+      const parsed = new URL(rawQuery);
+      needle = parsed.hostname.replace(/^www\./i, '');
+    } catch {}
+    const season = seasonArg && /^\d{4}$/.test(seasonArg) ? seasonArg : null;
+    const country = countryArg && /^[A-Z]{2}$/.test(countryArg) ? countryArg : null;
+    const qExpr = pgText(`%${needle}%`);
+    const filters = ["e.merged_into_id is null", "e.status is distinct from 'hidden'"];
+    if (season) filters.push(`e.season = '${season}'`);
+    if (country) filters.push(`l.country_code = '${country}'`);
+    const sql = `with matched as (
+      select e.name, e.start_date, e.season, l.municipality, l.country_code as country, s.name as series, e.website_url, e.visibility
+      from public.events e
+      left join public.locations l on l.id = e.location_id
+      left join public.series s on s.id = e.series_id
+      where ${filters.join(' and ')}
+        and (e.name ilike ${qExpr} or coalesce(e.search_text,'') ilike ${qExpr} or coalesce(s.name,'') ilike ${qExpr}
+          or coalesce(e.website_url,'') ilike ${qExpr} or coalesce(e.regulations_url,'') ilike ${qExpr} or coalesce(e.registration_url,'') ilike ${qExpr})
+      order by e.start_date asc
+    ), series_hits as (
+      select s.name, s.website_url, s.source_url, s.country_code as country
+      from public.series s
+      where s.name ilike ${qExpr} or coalesce(s.website_url,'') ilike ${qExpr} or coalesce(s.source_url,'') ilike ${qExpr}
+      limit 10
+    ), watched as (
+      select w.url, w.kind, w.operational_state as state
+      from public.watched_urls w
+      where w.status = 'active' and w.url ilike ${qExpr}
+      order by w.last_fetched_at desc nulls last
+      limit 10
+    )
+    select json_build_object(
+      'query', ${pgText(needle)},
+      'eventCount', (select count(*) from matched),
+      'events', coalesce((select json_agg(t) from (select * from matched limit 12) t), '[]'::json),
+      'series', coalesce((select json_agg(s) from series_hits s), '[]'::json),
+      'watchedUrls', coalesce((select json_agg(w) from watched w), '[]'::json)
+    )`;
+    console.log(pgQuery(sql));
+    return;
+  }
   if (command === 'repairs') {
     // Sources the readers cannot make sense of, most races at stake first. Read from the Mac's copy; nothing is changed.
-    const bin = process.env.LOCAL_PG_BIN || '/opt/homebrew/opt/postgresql@17/bin';
     const sql = `select coalesce(json_agg(t),'[]') from (select w.url, w.kind, w.operational_state as state, w.last_extract_status as last_read, left(coalesce(w.last_error,''),200) as last_error, w.last_fetched_at,
       (select count(*) from public.event_sources x join public.events e on e.id=x.event_id where x.watched_url_id=w.id and e.merged_into_id is null) as races_from_it
       from public.watched_urls w where w.status='active' and (w.operational_state in ('unreadable','review','broken') or w.last_extract_status in ('needs_review','error'))
       order by 7 desc, w.last_fetched_at desc nulls last limit ${Math.min(Number(rest.find(value => value.startsWith('--max='))?.slice(6) ?? 15), 50)}) t`;
-    console.log(require('node:child_process').execFileSync(`${bin}/psql`, ['-h', '127.0.0.1', '-p', '54329', '-U', 'postgres', '-d', 'letsrace', '-qAt', '-c', sql], { encoding: 'utf8', maxBuffer: 2 ** 24 }).trim());
+    console.log(pgQuery(sql));
     return;
   }
-  throw Error('Commands: next [--max=N], answer <case> <file>, status, discovery [file], repairs [--max=N]');
+  throw Error('Commands: next [--max=N], answer <case> <file>, status, check <query> [--season=YYYY] [--country=CC], discovery [file], repairs [--max=N]');
 }
 try { main(); } catch (error) { console.error(error.message); process.exitCode = 1; }

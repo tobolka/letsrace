@@ -256,4 +256,40 @@ const save = (file, value) => {
   }
 }
 
+// Test 4: Rotated earlier/ answers and verified not_a_race answers do not inflate waitingVerification.
+{
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'race-finder-e2e-rotated-'));
+  try {
+    const archive = path.join(root, 'organiser-check-2027');
+    const cases = path.join(root, 'agent', 'cases');
+    const answers = path.join(root, 'agent', 'answers');
+    const now = Date.parse('2026-11-29T11:00:00.000Z');
+
+    save(path.join(cases, 'index.json'), []);
+    // Rotated answer in answers/earlier/ (dropped from verified.json)
+    save(path.join(answers, 'earlier', 'pair-11112222-2026-11-12T08-00-00-000Z.json'), {
+      case: 'pair-11112222',
+      kind: 'decide_duplicate',
+      at: '2026-11-12T08:00:00.000Z',
+      answer: { a: 'r1', b: 'r2', verdict: 'different', note: 'different events' },
+    });
+    // Verified find_regulations with verdict not_a_race (handled via rides.json, never applied.json)
+    save(path.join(answers, 'regulations-33334444.json'), {
+      case: 'regulations-33334444',
+      kind: 'find_regulations',
+      at: '2026-11-20T08:00:00.000Z',
+      answer: { race: 'r3', verdict: 'not_a_race', url: 'https://club.example/ride', quote: 'společná vyjížďka' },
+    });
+    save(path.join(answers, 'verified.json'), [
+      { case: 'regulations-33334444', answerAt: '2026-11-20T08:00:00.000Z', verified: true },
+    ]);
+
+    const report = agentHealth(root, archive, now).report;
+    assert.equal(report.waitingVerification, 0);
+    assert.equal(report.waitingItems.length, 0);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+}
+
 console.log('PASS: agent health funnel, waiting/blocked reasons with age, and discovery source tracking');

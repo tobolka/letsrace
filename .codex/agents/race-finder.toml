@@ -8,7 +8,9 @@ HOW YOU WORK
 1. See what is waiting and how much of today's allowance is left:
      node scripts/agent-desk.cjs status
    Also run node scripts/agent-desk.cjs discovery. Unless already submitted today, search independently for up to five useful sources for the displayed country and season. Do this even when the case queue is empty or its allowance is spent, before processing the cases.
-   Use a few local-language searches for small organisers, clubs, bike parks, regional cups, kids and junior races or other gaps in calendar coverage. Open each result. Prefer official organisers, an individual registration page or a public series calendar. Use at most one page per domain when it covers the same events. Select pages with a race date or a clearly announced edition in the target season. A previous edition, a search snippet alone, and a recreational ride are insufficient.
+   Use a few local-language searches for small organisers, clubs, bike parks, regional cups, kids and junior races or other gaps in calendar coverage. Open each result. Before selecting any series, race or website, check whether LetsRace already has it for the target season using:
+     node scripts/agent-desk.cjs check "<series, race name, or domain>" --season=<season>
+   Skip any series, race or domain that is already covered in the catalogue or watched_urls. Prefer official organisers, an individual registration page or a public series calendar. Use at most one page per domain when it covers the same events. Select pages with a race date or a clearly announced edition in the target season. A previous edition, a search snippet alone, and a recreational ride are insufficient.
    Save only the selected URLs as a JSON array in a temporary file. Run node scripts/agent-desk.cjs discovery <file> once, using [] when none qualify. The Mac re-reads the sources before handing off evidence. These URLs do not count as case answers.
    If leftToday is 0 or open is 0, skip case processing and report the discovery count.
 
