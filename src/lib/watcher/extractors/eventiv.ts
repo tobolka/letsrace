@@ -463,42 +463,94 @@ function toParsed(f: MapFeature): ParsedEvent | null {
   };
 }
 
-async function fetchBikeMap(sport: string): Promise<MapFeature[]> {
-  const url = `https://eventivsport.com/api/events/map?sport_type=${encodeURIComponent(sport)}`;
-  const res = await fetch(url, {
-    headers: {
-      Accept: "application/json",
-      "User-Agent": "LetsRaceBot/0.1 (+https://letsrace.cz; race calendar aggregator)",
-    },
-    signal: AbortSignal.timeout(60000),
-  });
-  if (!res.ok) throw new Error(`eventiv_api_http_${res.status}: cycling calendar unavailable`);
-  const data = (await res.json()) as MapResponse;
-  if (data.type !== "FeatureCollection" || !Array.isArray(data.features)) throw new Error("eventiv_api_invalid_response");
-  return data.features;
+const COUNTRY_PAGES = [
+  "czechia",
+  "slovakia",
+  "poland",
+  "germany",
+  "austria",
+  "switzerland",
+  "italy",
+] as const;
+
+type CountryEventItem = {
+  id?: string;
+  title?: string;
+  slug?: string;
+  sport_type?: string;
+  date_start?: string;
+  location_name?: string | null;
+  country?: string | null;
+  country_code?: string | null;
+  website_url?: string | null;
+};
+
+/** Extract embedded cycling event objects from EventivSport's public SSR country pages. */
+export function parseEventivCountryHtml(html: string): ParsedEvent[] {
+  // Next.js RSC flight chunks escape JSON quotes as \" inside <script> strings.
+  const unescaped = html.replace(/\\"/g, '"');
+  const out: ParsedEvent[] = [];
+  const seen = new Set<string>();
+  const re = /\{"id":"([0-9a-f-]{36})","title":"([^"\\]*(?:\\.[^"\\]*)*)","slug":"([^"]+)","sport_type":"([^"]+)","date_start":"(\d{4}-\d{2}-\d{2}[^"]*)"[^}]*\}/g;
+  for (const m of unescaped.matchAll(re)) {
+    let item: CountryEventItem;
+    try {
+      item = JSON.parse(m[0]) as CountryEventItem;
+    } catch {
+      continue;
+    }
+    const ev = toParsed({
+      type: "Feature",
+      geometry: undefined,
+      properties: {
+        id: item.id,
+        title: item.title,
+        slug: item.slug,
+        sport_type: item.sport_type,
+        date_start: item.date_start,
+        location_name: item.location_name ?? undefined,
+        country: item.country_code || item.country || undefined,
+        website_url: item.website_url ?? undefined,
+      },
+    });
+    if (!ev || seen.has(ev.externalId)) continue;
+    seen.add(ev.externalId);
+    out.push(ev);
+  }
+  return out;
 }
 
-/** eventivsport.com/map — GeoJSON map API, cycling sports only. */
+async function fetchCountryCyclingPage(countrySlug: string): Promise<ParsedEvent[]> {
+  const url = `https://eventivsport.com/events/country/${encodeURIComponent(countrySlug)}/cycling`;
+  const res = await fetch(url, {
+    headers: {
+      Accept: "text/html,application/xhtml+xml",
+      "User-Agent": "LetsRaceBot/0.2 (+https://letsrace.cz; race calendar aggregator; polite)",
+    },
+    signal: AbortSignal.timeout(30000),
+  });
+  if (!res.ok) throw new Error(`eventiv_country_http_${res.status}: cycling calendar unavailable (${countrySlug})`);
+  const html = await res.text();
+  return parseEventivCountryHtml(html);
+}
+
+/** eventivsport.com — public SSR country cycling pages (no sign-in required). */
 export async function parseEventiv(_url: string, _html?: string): Promise<ParsedEvent[]> {
   const byId = new Map<string, ParsedEvent>();
-  const sports = ["road", "mtb", "gravel", "cyclocross", "bmx", "track"];
 
-  // Parallel sport fetches (each filtered server-side — much smaller than full map)
-  // An authentication gate applies to the whole map. Probe once before
-  // starting the other sports, rather than sending six rejected requests.
-  const first = await fetchBikeMap(sports[0]);
-  const batches = [first, ...await Promise.all(sports.slice(1).map((s) => fetchBikeMap(s)))];
-  for (const features of batches) {
-    for (const f of features) {
-      const ev = toParsed(f);
-      if (!ev) continue;
+  // Probe the first country before fetching the rest, so an outage fails fast in 1 request.
+  const first = await fetchCountryCyclingPage(COUNTRY_PAGES[0]);
+  if (!first.length) throw new Error("eventiv_country_empty_response: no cycling events parsed");
+  const batches = [first, ...(await Promise.all(COUNTRY_PAGES.slice(1).map((c) => fetchCountryCyclingPage(c))))];
+  for (const list of batches) {
+    for (const ev of list) {
       byId.set(ev.externalId, ev);
     }
   }
 
   const today = new Date().toISOString().slice(0, 10);
   const horizon = new Date();
-  horizon.setDate(horizon.getDate() + 180);
+  horizon.setDate(horizon.getDate() + 400);
   const horizonStr = horizon.toISOString().slice(0, 10);
 
   return [...byId.values()]

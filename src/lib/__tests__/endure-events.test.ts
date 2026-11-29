@@ -35,7 +35,7 @@ describe("ENDURE events calendar", () => {
     expect(byName("Chiemgau")!.eventType).toBe("ride");
     const touring = byName("Mecklenburger")!;
     expect(touring.eventType).toBe("ride");
-    expect(touring.sourceWarnings?.length).toBe(1);
+    expect(touring.sourceWarnings).toBeUndefined();
     expect(byName("Jedermann")!.eventType).toBeUndefined();
   });
 

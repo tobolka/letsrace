@@ -90,9 +90,17 @@ async function main() {
     racesPerHost.set(hostOf(review.website_url), (racesPerHost.get(hostOf(review.website_url)) ?? 0) + 1);
     if (review.website_url) racesPerAddress.set(review.website_url, (racesPerAddress.get(review.website_url) ?? 0) + 1);
   }
-  /** A detail page only this race links to says which race it is about, even on a shared site. */
+  /** A dedicated single-race domain or a detail page only this race links to says which race it is about. */
+  const normUrl = (u: string) => u.replace(/^https?:\/\/(?:www\.)?/i, "").replace(/\/+$/, "").toLowerCase();
   const isOwnPage = (url: string, review: Review) => {
-    try { return url === review.website_url && racesPerAddress.get(url) === 1 && new URL(url).pathname !== "/"; } catch { return false; }
+    try {
+      const host = hostOf(url);
+      if (host && racesPerHost.get(host) === 1) return true;
+      if (!review.website_url || racesPerAddress.get(review.website_url) !== 1) return false;
+      if (new URL(review.website_url).pathname === "/") return false;
+      const a = normUrl(url), b = normUrl(review.website_url);
+      return a === b || a.startsWith(b + "/");
+    } catch { return false; }
   };
   const isShared = (url: string, review: Review) => (racesPerHost.get(hostOf(url)) ?? 0) >= 2 && !isOwnPage(url, review);
 

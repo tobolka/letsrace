@@ -259,7 +259,7 @@ async function readClaimedSource(row: SourceReadInput, database: { attempts: num
     // API, the month and race pages behind a landing page): the watched page
     // staying the same says nothing, and odjazd.pl's home page stayed the same
     // while its races changed every day. Always fetched whole, never skipped.
-    const FANS_OUT = /odjazd\.pl|rideandrest\.net|trevisomtb\.it|kalendarzrowerowy\.pl|radsport-events\.de|eventivsport\.com|fullgazrace\.de/i.test(row.url);
+    const FANS_OUT = /odjazd\.pl|rideandrest\.net|trevisomtb\.it|kalendarzrowerowy\.pl|radsport-events\.de|eventivsport\.com|fullgazrace\.de|nazavody\.cz/i.test(row.url);
     const checkpointPrefix = `${watchReaderVersion(row.url)}:`;
     const progressVersion = `calendar-v1:${checkpointPrefix}${row.kind}:${row.url}`;
     const priorProgress = readCalendarProgress(row.calendar_write_progress, progressVersion);
@@ -1266,7 +1266,7 @@ async function readClaimedSource(row: SourceReadInput, database: { attempts: num
     const checkpointSafe = extracted.complete !== false && !emptyButLive && !writeBacklog &&
       writeFailures.every(f => progress.get(f.externalId)?.conflicts) && !extracted.strategy.startsWith("rendered:");
     const pendingOnly = checkpointSafe && pending.length > 0;
-    const issues = [...(extracted.issues ?? []), ...(writeBacklog ? ["write_backlog"] : []), ...(pending.length ? ["calendar_write_retry_pending"] : []), ...writeFailures.map(f => `write_failed:${f.externalId}:${f.error}`)];
+    const issues = [...(writeBacklog ? ["write_backlog"] : []), ...(pending.length ? ["calendar_write_retry_pending"] : []), ...writeFailures.map(f => `write_failed:${f.externalId}:${f.error}`), ...(extracted.issues ?? [])];
     const deferredWrites = writeFailures.filter(f => isBudgetDeferral(f.error));
     const deferredCount = pending.length + deferredWrites.filter(f => !progress.get(f.externalId)?.conflicts).length;
     const failedWrites = writeFailures.filter(f => !isBudgetDeferral(f.error));
@@ -1323,6 +1323,9 @@ async function readClaimedSource(row: SourceReadInput, database: { attempts: num
       status: "active",
       next_poll_at: pendingOnly ? new Date(Math.min(sourcePollAt(extracted.events).getTime(), ...pending.map(entry => entry.until))).toISOString()
         : budgetDeferred ? new Date(Date.now() + 2 * 60 * 60_000).toISOString()
+        // Drain write_backlog every 2h before applying 3-day identityReview backoff,
+        // otherwise large calendars (e.g. radsport-events.de) livelock against the 7-day progress TTL.
+        : writeBacklog ? errorPollAt(1).toISOString()
         : identityReview || unsupportedDocument ? reviewPollAt().toISOString()
         : incomplete ? errorPollAt(1).toISOString() : emptyButLive
         ? // Soon, the way a fetch error is retried: the page is up, it
@@ -1385,9 +1388,12 @@ async function readClaimedSource(row: SourceReadInput, database: { attempts: num
   } catch (e) {
     const causeCode = e instanceof Error && e.cause instanceof Error
       ? (e.cause as Error & { code?: string }).code : undefined;
-    const tlsDetail = causeCode && /^(UNABLE_TO_|CERT_|ERR_TLS_)/.test(causeCode)
-      ? `; TLS certificate verification failed (${causeCode})` : "";
-    const message = (e instanceof Error ? e.message : "unknown error") + tlsDetail;
+    const causeDetail = causeCode
+      ? /^(UNABLE_TO_|CERT_|ERR_TLS_)/.test(causeCode)
+        ? `; TLS certificate verification failed (${causeCode})`
+        : ` (${causeCode})`
+      : "";
+    const message = (e instanceof Error ? e.message : "unknown error") + causeDetail;
     const now = Date.now();
     // Give a transient failure a quick retry. A source that is still failing
     // should not consume six slots a day while its provider is unavailable.
@@ -1794,7 +1800,15 @@ async function upsertParsedEvent(
   let ambiguousIdentity = false;
   const pickIncomingDuplicate: typeof pickBestDuplicate = (incoming, candidates) => {
     const eligible = calendarRowCandidates(ev.startDate, sharedCalendar, candidates);
-    const best = pickBestDuplicate(incoming, eligible);
+    let best = pickBestDuplicate(incoming, eligible);
+    // If an unmerged hidden row ties a public row on score, prefer the public row
+    // while still allowing a lone hidden/tbc race to match normally.
+    if (!best) {
+      const publicOnly = eligible.filter(c => (c.row as { visibility?: string } | undefined)?.visibility === "public");
+      if (publicOnly.length && publicOnly.length < eligible.length) {
+        best = pickBestDuplicate(incoming, publicOnly);
+      }
+    }
     if (!best && eligible.some(c => isLikelyDuplicate(incoming, c.event))) ambiguousIdentity = true;
     return best;
   };
@@ -1902,7 +1916,7 @@ async function upsertParsedEvent(
     const spanEnd = (ev.endDate ?? ev.startDate).slice(0, 10);
 
     const eventCols =
-      "id, name, start_date, end_date, disciplines, fingerprint, status, website_url, registration_url, series:series!events_series_id_fkey(name), location:locations(lat, lng, name, municipality, country_code), sources:event_sources(source_url)";
+      "id, name, start_date, end_date, disciplines, fingerprint, status, visibility, website_url, registration_url, series:series!events_series_id_fkey(name), location:locations(lat, lng, name, municipality, country_code), sources:event_sources(source_url)";
 
     const { data: nearbyDays, error: dayCandidateError } = await supabase
       .from("events")

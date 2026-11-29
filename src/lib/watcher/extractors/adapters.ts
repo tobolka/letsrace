@@ -43,6 +43,8 @@ import {
 } from "@/lib/watcher/extractors/hynek-series";
 import { parseCubeCup } from "@/lib/watcher/extractors/cubecup";
 import { parseTbcSerie } from "@/lib/watcher/extractors/tbcserie";
+import { isRoadCupUrl, parseRoadCup } from "@/lib/watcher/extractors/roadcup";
+import { dsergebnisParsedEvent, parseDsergebnisCalendar } from "@/lib/catalog/de-pl-portals";
 import {
   parseAlbGoldJuniors,
   parseAllgaeuKidsCup,
@@ -661,6 +663,15 @@ export async function extractWithAdapter(
   }
   if (isNaZavodyHost(host)) {
     return { events: await parseNaZavody(), strategy: "adapter:nazavody" };
+  }
+  if (isRoadCupUrl(url)) {
+    return { events: parseRoadCup(url, html), strategy: "adapter:roadcup" };
+  }
+  if (host === "dsergebnis.de" || host.endsWith(".dsergebnis.de")) {
+    return {
+      events: parseDsergebnisCalendar(html, url).map(dsergebnisParsedEvent),
+      strategy: "adapter:dsergebnis",
+    };
   }
   if (isPzkolHost(host)) {
     return { events: await parsePzkolSeasons(url, html), strategy: "adapter:pzkol" };

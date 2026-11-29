@@ -30,7 +30,7 @@ const MONTHS: Record<string, number> = {};
 const MONTH = Object.keys(MONTHS).sort((a, b) => b.length - a.length).join("|");
 
 /** A date in the coming year that belongs to something other than the race itself. */
-const NOT_THE_RACE = /registrac|registration|anmeld|iscrizion|inscription|prihlas|uzaverk|startovn|deadline|entry fee|payment|platba|sleva|early ?bird|fruhbucher|zapis|zgloszen|meldeschluss|nennung|nennschluss|vyhlasen|galavecer|valna hromada|schuze|hauptversammlung|assemblea|kurz|workshop|webinar|soustreden|trainingslager|\bcamp\b|oboz|ples\b|voucher|poukaz|gultig|platn[ey]\b|valid|predprodej|vorverkauf|after ?party|\bparty\b/;
+const NOT_THE_RACE = /registrac|registration|anmeld|iscrizion|inscription|prihlas|uzaverk|startovn|deadline|entry fee|payment|platba|sleva|early ?bird|fruhbucher|zapis|zgloszen|meldeschluss|nennung|nennschluss|vyhlasen|galavecer|valna hromada|schuze|hauptversammlung|assemblea|kurz|workshop|webinar|soustreden|trainingslager|\bcamp\b|oboz|ples\b|voucher|poukaz|gultig|platn[ey]\b|valid|predprodej|vorverkauf|after ?party|\bparty\b|aktualizovan|publikovan|vydano|veroffentlicht|zverejneno|last modified|\bstand:|vydej cisel|startnummernabholung|biuro zawodow|ritiro pettorali|technicka porada/;
 /**
  * A date the organiser gives as planned: "se plánuje na sobotu 12.června 2027", "voraussichtlich", "TBC".
  * Not an announcement, but not nothing either: it is kept as a provisional date with its page, and a later
@@ -43,8 +43,9 @@ const ANOTHER_ORGANISER = /poradaji?\b|poradat?el|spolupor|partner|veranstaltet|
 const POINTS_AT_EDITION = /rocnik|edycj|ausgabe|edizione|edition|save the date|termin|dalsi|pristi|nachst|next|tesime|wiedersehen|sehen uns|widzimy|appuntamento|konat|uskutecn|startuje|odbedzie|findet/;
 const SHORT_LINE = 60;
 const BARE_DATE_LINE = 24;
-/** A numbered round says which one it is; the organiser's other rounds share the whole site. */
-const ROUND_OF_SERIES = /#\s*\d|\b\d+\.?\s*(?:kolo|lauf|round|stage|etap)|\b(?:kolo|lauf|round|stage|etap[ae]?|wyscig|rennen|race)\s*\d|\bc\d\b/;
+/** A numbered round says which one it is; the organiser's other rounds share the whole site.
+ * Note: do not match UCI class labels (C1, C2, C3) as series round numbers. */
+const ROUND_OF_SERIES = /#\s*\d|\b\d+\.?\s*(?:kolo|lauf|round|stage|etap)|\b(?:kolo|lauf|round|stage|etap[ae]?|wyscig|rennen|race)\s*\d|\bc\.\s*\d\b/;
 /** Forums quote dates of anything; a two-letter domain abroad means the record's country is in doubt. */
 const NOT_THE_ORGANISER = /\/(?:forum|forums|topic|thread)s?(?:\/|$)/i;
 const GENERIC_COUNTRY_DOMAINS = new Set(["eu", "cc", "io", "tv", "me", "co"]);
@@ -132,17 +133,19 @@ export function literalEditionAnswer(input: { race: EditionRace & { end_date?: s
   if (NOT_A_RACE.test(fold(`${race.name} ${page.title ?? ""} ${path}`))) return { state: "wait", reason: "literal_not_a_race" };
   if (!ownPage && ROUND_OF_SERIES.test(fold(race.name))) return { state: "wait", reason: "literal_round_of_a_series" };
 
-  type Line = { text: string; date: Found };
+  type Line = { text: string; date: Found; heading: string };
   const lines: Line[] = [], planned: Line[] = [];
   const rawLines = page.text.split("\n").map(raw => raw.replace(/\s+/g, " ").trim()).filter(Boolean);
   for (const [index, text] of rawLines.entries()) {
     if (text.length > USABLE_LINE || !text.includes(String(year))) continue;
     const folded = fold(text);
     // A date alone on its line takes its meaning from what stands around it.
-    const around = text.length <= BARE_DATE_LINE ? fold(`${rawLines[index - 1] ?? ""} ${rawLines[index + 1] ?? ""}`) : "";
+    const prevRaw = rawLines[index - 1] ?? "";
+    const around = text.length <= BARE_DATE_LINE ? fold(`${prevRaw} ${rawLines[index + 1] ?? ""}`) : "";
+    const heading = text.length <= SHORT_LINE && prevRaw.length <= 100 && !prevRaw.includes(String(year)) ? prevRaw : "";
     for (const date of datesInLine(folded, year)) {
       if (NOT_THE_RACE.test(folded) || NOT_THE_RACE.test(around) || BOUNDARY_BEFORE.test(folded.slice(0, date.at))) continue;
-      (TENTATIVE_DATE.test(folded) || TENTATIVE_DATE.test(around) ? planned : lines).push({ text, date });
+      (TENTATIVE_DATE.test(folded) || TENTATIVE_DATE.test(around) ? planned : lines).push({ text, date, heading });
     }
   }
   if (!lines.length) {
@@ -156,23 +159,36 @@ export function literalEditionAnswer(input: { race: EditionRace & { end_date?: s
   }
 
   // A range and the days inside it are one date; several separate dates are a calendar.
-  const widest = [...lines].sort((a, b) => Number(Boolean(b.date.end)) - Number(Boolean(a.date.end)))[0]!;
-  const inside = (date: Found) => widest.date.end ? date.start >= widest.date.start && date.start <= widest.date.end : date.start === widest.date.start;
-  let chosen: Line;
-  if (lines.every(line => inside(line.date))) chosen = lines.find(line => line.date.start === widest.date.start && Boolean(line.date.end) === Boolean(widest.date.end))!;
-  else {
-    // On a calendar only the line that names this race can say which date is its own.
+  const collapseSingle = (group: Line[]): Line | null => {
+    if (!group.length) return null;
+    const widest = [...group].sort((a, b) => Number(Boolean(b.date.end)) - Number(Boolean(a.date.end)))[0]!;
+    const inside = (date: Found) => widest.date.end ? date.start >= widest.date.start && date.start <= widest.date.end : date.start === widest.date.start;
+    return group.every(l => inside(l.date))
+      ? group.find(l => l.date.start === widest.date.start && Boolean(l.date.end) === Boolean(widest.date.end))!
+      : null;
+  };
+  let chosen = collapseSingle(lines);
+  if (!chosen) {
+    // On a calendar only the line (or immediate heading + short date line) that names this race can say which date is its own.
     // The town alone will not do: a calendar's "26.9.2027 • Jesolo" fits every race held there.
     const town = fold(race.municipality);
     const distinctive = words.filter(word => !town.includes(word));
-    const own = distinctive.length ? lines.filter(line => named(distinctive, fold(line.text))) : [];
-    if (new Set(own.map(line => line.date.start)).size !== 1) return { state: "wait", reason: "literal_several_dates_on_page" };
-    chosen = own[0]!;
+    const own = distinctive.length ? lines.filter(line => named(distinctive, fold(line.heading ? `${line.heading} ${line.text}` : line.text))) : [];
+    chosen = collapseSingle(own);
+    if (!chosen && ownPage) {
+      // On a dedicated single-race page, a single explicit next-edition sentence beats unrelated dates elsewhere on the page.
+      const pointed = lines.filter(l => POINTS_AT_EDITION.test(fold(l.text)) && !ANOTHER_ORGANISER.test(fold(l.text)));
+      chosen = collapseSingle(pointed);
+    }
+    if (!chosen) return { state: "wait", reason: "literal_several_dates_on_page" };
   }
 
   const anniversary = new Date(`${race.start_date}T00:00:00Z`); anniversary.setUTCFullYear(year);
   const drift = Math.abs(Date.parse(`${chosen.date.start}T00:00:00Z`) - anniversary.getTime()) / 86_400_000;
-  if (!(drift <= MAX_DRIFT_DAYS)) return { state: "wait", reason: "literal_date_far_from_last_edition" };
+  const elapsedDays = (Date.parse(`${chosen.date.start}T00:00:00Z`) - Date.parse(`${race.start_date}T00:00:00Z`)) / 86_400_000;
+  const explicitlyNamedShift = drift <= 180 && elapsedDays >= 180
+    && named(words, fold(chosen.text)) && POINTS_AT_EDITION.test(fold(chosen.text)) && !ANOTHER_ORGANISER.test(fold(chosen.text));
+  if (!(drift <= MAX_DRIFT_DAYS) && !explicitlyNamedShift) return { state: "wait", reason: "literal_date_far_from_last_edition" };
 
   if (chosen.date.end) {
     const lastDays = (Date.parse(race.end_date ?? race.start_date) - Date.parse(race.start_date)) / 86_400_000 + 1;

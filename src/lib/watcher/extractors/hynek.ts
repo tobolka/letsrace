@@ -203,8 +203,126 @@ export function discoverHynekSeriesUrls(html: string): string[] {
   return [...urls];
 }
 
+const HYNEK_RAW_RUNNING_SERIES_IDS = new Set([10, 12, 13]); // Forestovo, Běžecký pohár Plzeňska, Běžec Chodska
+
+const HYNEK_RAW_SERIES_BY_ID: Record<number, { name: string; slug: string; code: string; audience?: "kids" | "mixed" }> = {
+  1: { name: "Pohár Plzeňského kraje horských kol (PPKBIKE)", slug: "ppkbike", code: "ppkbike" },
+  2: { name: "Talent Cup", slug: "talent-cup", code: "tc", audience: "kids" },
+  3: { name: "MTB Biatlon", slug: "mtb-biatlon", code: "mtbb" },
+  5: { name: "Český pohár MTB", slug: "cp-mtb", code: "čpXC" },
+  6: { name: "Pražský MTB pohár", slug: "prazsky-mtb-pohar", code: "pmtbp" },
+  8: { name: "Kolo pro život", slug: "kolo-pro-zivot", code: "kpz" },
+  9: { name: "Český pohár silnice", slug: "cp-silnice", code: "čp" },
+  11: { name: "Prima Cup", slug: "prima-cup", code: "prima" },
+  14: { name: "Mistrovství světa UCI", slug: "uci-wch", code: "uci" },
+  15: { name: "PKK HK / Pohár Karlovarského kraje horských kol", slug: "pkk-hk", code: "pkkhk" },
+  17: { name: "Český pohár v cyklokrosu", slug: "cp-cyklokros", code: "čpX" },
+  18: { name: "TBC série", slug: "tbc-serie", code: "tbc" },
+  22: { name: "UCI Cyclo-cross World Cup", slug: "uci-cx-wc", code: "uciX" },
+  24: { name: "UCI MTB World Series", slug: "uci-mtb-ws", code: "uciXC" },
+  25: { name: "Telenet Superprestige", slug: "superprestige", code: "sp" },
+  26: { name: "X2O Badkamers Trofee", slug: "x2o-trofee", code: "x2o" },
+};
+
+function padHynekDate(raw: string): string | null {
+  const m = String(raw ?? "").trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (!m) return null;
+  const year = Number(m[1]), month = Number(m[2]), day = Number(m[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+function parseHynekRaw(url: string, html: string): ParsedEvent[] | null {
+  const match = html.match(/const\s+RAW\s*=\s*(\[[\s\S]*?\]);/);
+  if (!match) return null;
+  let rows: unknown[];
+  try {
+    // Hynek's inline JS array has a trailing comma before the closing bracket.
+    rows = JSON.parse(match[1].replace(/,\s*\]$/, "]")) as unknown[];
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(rows) || !rows.length) return null;
+
+  const pageSeries = seriesFromUrl(url);
+  const urlCode = new URL(url, "https://hynekmusil.cz").searchParams.get("serialosss")?.trim() || null;
+  const events: ParsedEvent[] = [];
+
+  for (const entry of rows) {
+    if (!Array.isArray(entry) || entry.length < 5) continue;
+    const startDate = padHynekDate(String(entry[0] ?? ""));
+    if (!startDate) continue;
+    const seriesId = Number(entry[1]);
+    if (HYNEK_RAW_RUNNING_SERIES_IDS.has(seriesId)) continue;
+    const label = String(entry[2] ?? "").replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
+    const line1 = String(entry[3] ?? "").replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
+    const line2 = String(entry[4] ?? "").replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
+    const extUrl = typeof entry[6] === "string" && /^https?:\/\//i.test(entry[6].trim()) ? entry[6].trim() : undefined;
+
+    const rawSeries = HYNEK_RAW_SERIES_BY_ID[seriesId] ?? null;
+    if (urlCode && rawSeries && rawSeries.code.toLowerCase() !== urlCode.toLowerCase()) continue;
+    if (urlCode && !rawSeries && pageSeries && !label.toLowerCase().includes(urlCode.toLowerCase())) continue;
+
+    const blob = `${label} ${line1} ${line2} ${rawSeries?.name ?? ""}`;
+    if (SKIP.test(blob) && !BIKE_HINT.test(blob) && !rawSeries) continue;
+    if (!rawSeries && !BIKE_HINT.test(blob)) continue;
+
+    let place = "Czechia";
+    let name = line2 || line1 || label;
+    if (line1 && line2) {
+      if (
+        /uci|world cup|čp|cp\b|cup|kpž|kpz|pohár|pohar|maraton|tour|c1|c2|c3|superprestige|trofee/i.test(line1) &&
+        (/,/.test(line2) || /france|belgium|italy|germany|great britain|spain|netherlands|united states|canada|austria|czechia|czech republic|švýcar|slovakia|slovensko/i.test(line2))
+      ) {
+        name = line1;
+        place = line2;
+      } else {
+        place = line1;
+        name = line2;
+      }
+    } else if (line1) {
+      place = line1;
+      name = label || line1;
+    }
+
+    const series = pageSeries || (rawSeries ? { name: rawSeries.name, slug: rawSeries.slug, audience: rawSeries.audience } : canonicalizeSeries(label));
+    name = name.replace(/^\d+\.\s*Talent\s*Cup[:\s-]*/i, "").trim() || name;
+    if (isNonRaceEventName(name)) continue;
+    if (/^janev\s*cup(\s+uci)?(\s+c[123])?(\s+nz)?(\s*\(.*\))?$/i.test(name.trim()) && /^(czechia|česko|cesko)?$/i.test(place.trim())) continue;
+
+    const level = inferRaceLevel(`${series?.name ?? ""} ${label} ${name}`);
+    const disc = mapSeriesDisc(series?.name ?? label, `${label} ${name}`);
+    const audience: ParsedEvent["audience"] =
+      rawSeries?.audience === "kids" || pageSeries?.audience === "kids" || /talent|junior|žák|ml\+ž|mladez/i.test(`${series?.name ?? ""} ${label} ${name}`)
+        ? "kids"
+        : "mixed";
+    const foreign = /france|belgium|italy|germany|great britain|spain|netherlands|united states|canada|austria|switzerland|švýcar|slovakia|slovensko|slovenia|slovinsko|denmark|dánsko/i.test(place);
+    const provenanceUrl = rawSeries?.code
+      ? `https://hynekmusil.cz/?serialosss=${encodeURIComponent(rawSeries.code)}`
+      : url.split("#")[0];
+    const externalId = `hynek-${normalizeName(`${series?.slug ?? "x"}-${name}-${place}`)}-${startDate}`;
+    events.push({
+      externalId,
+      name: name.slice(0, 120),
+      startDate,
+      placeText: place.slice(0, 80),
+      countryHint: foreign ? undefined : "CZ",
+      discipline: disc,
+      audience,
+      seriesName: series?.name,
+      seriesSlug: series?.slug,
+      sourceUrl: provenanceUrl,
+      websiteUrl: extUrl,
+      confidence: level.uciClass || level.level === "international" || level.level === "world_cup" ? 0.84 : 0.8,
+    });
+  }
+  return dedupe(events).slice(0, 250);
+}
+
 export function parseHynekMusil(url: string, html: string): ParsedEvent[] {
   if (isHynekRunningSeriesUrl(url)) return [];
+  const fromRaw = parseHynekRaw(url, html);
+  if (fromRaw !== null) return fromRaw;
   const $ = cheerio.load(html);
   const year = yearHint(html);
   const events: ParsedEvent[] = [];

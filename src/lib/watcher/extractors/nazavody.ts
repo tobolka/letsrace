@@ -151,12 +151,16 @@ export async function parseNaZavody(): Promise<ParsedEvent[]> {
       accept: "application/json",
       timeoutMs: 20_000,
     });
-    if (!res.ok || !res.text) break;
+    if (!res.ok || !res.text) {
+      if (page === 0) throw new Error(`nazavody_api_http_${res.status || "empty"}: calendar API unavailable`);
+      break;
+    }
 
     let parsed: ApiPage;
     try {
       parsed = JSON.parse(res.text) as ApiPage;
     } catch {
+      if (page === 0) throw new Error("nazavody_api_invalid_json: calendar API returned non-JSON");
       break;
     }
 

@@ -105,7 +105,6 @@ export function parseEndureEvents(body: string): ParsedEvent[] {
       websiteUrl: website,
       registrationUrl: registration ?? (website && isRegistrationPlatformUrl(website) ? website : undefined),
       eventType: judged.kind === "ride" || (judged.kind === "unsure" && rtf) || germanTouring ? "ride" : undefined,
-      sourceWarnings: germanTouring ? ["listed only as Radmarathon in Germany: ranked race or touring ride is unstated"] : undefined,
       lat: typeof raw.location?.lat === "number" ? raw.location.lat : undefined,
       lng: typeof raw.location?.lng === "number" ? raw.location.lng : undefined,
       confidence: 0.85,
