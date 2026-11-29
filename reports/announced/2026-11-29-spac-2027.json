@@ -1,0 +1,71 @@
+{
+  "source": "https://spac-os.cz/",
+  "website": "https://spac-os.cz/",
+  "series": "slezsky-pohar-amaterskych-cyklistu",
+  "races": [
+    {
+      "start": "2027-05-08",
+      "name": "O pohár starosty Orlové",
+      "quote": "Předběžný kalendář závodů SPAC 2027: 8. 5. 2027 – O pohár starosty Orlové",
+      "previous": "o-pohar-starosty-orlove-2026",
+      "disciplines": ["road"],
+      "isNew": true
+    },
+    {
+      "start": "2027-05-29",
+      "name": "Velká cena Racingu Olešná",
+      "quote": "Předběžný kalendář závodů SPAC 2027: 29. 5. 2027 – Velká cena Racingu Olešná",
+      "previous": "velka-cena-racingu-olesna-2026",
+      "disciplines": ["tt"]
+    },
+    {
+      "start": "2027-05-30",
+      "name": "Velká cena Žabně",
+      "quote": "Předběžný kalendář závodů SPAC 2027: 30. 5. 2027 – Velká cena Žabně (mistrovství SPAC)",
+      "previous": "velka-cena-zabne-2026",
+      "disciplines": ["tt"]
+    },
+    {
+      "start": "2027-06-12",
+      "name": "M.A.D. Cyklokramo Suchdol nad Odrou",
+      "quote": "Předběžný kalendář závodů SPAC 2027: 12. 6. 2027 – Mistrovství S.A.C. – M.A.D. Cyklokramo Suchdol nad Odrou",
+      "previous": "m-a-d-cyklokramo-suchdol-nad-odrou-2026",
+      "disciplines": ["road"]
+    },
+    {
+      "start": "2027-06-13",
+      "name": "Bohumínská časovka",
+      "quote": "Předběžný kalendář závodů SPAC 2027: 13. 6. 2027 – Mistrovství S.A.C. – Bohumínská časovka",
+      "previous": "bohuminska-casovka-2026",
+      "disciplines": ["tt"]
+    },
+    {
+      "start": "2027-06-20",
+      "name": "Tour de Čupek",
+      "quote": "Předběžný kalendář závodů SPAC 2027: 20. 6. 2027 – Tour de Čupek",
+      "previous": "tour-de-cupek-2026",
+      "disciplines": ["road"]
+    },
+    {
+      "start": "2027-08-29",
+      "name": "Grand Prix Forman",
+      "quote": "Předběžný kalendář závodů SPAC 2027: 29. 8. 2027 – Grand Prix Forman",
+      "previous": "grand-prix-forman-2026",
+      "disciplines": ["road"]
+    },
+    {
+      "start": "2027-09-04",
+      "name": "Mokrolazecká 60",
+      "quote": "Předběžný kalendář závodů SPAC 2027: 4. 9. 2027 – Mokrolazecká 60",
+      "previous": "mokrolazecka-60-2026",
+      "disciplines": ["road"]
+    },
+    {
+      "start": "2027-09-18",
+      "name": "Do vrchu Pusteven",
+      "quote": "Předběžný kalendář závodů SPAC 2027: 18. 9. 2027 – Do vrchu Pusteven",
+      "previous": "do-vrchu-pusteven-2026",
+      "disciplines": ["tt", "hill_climb"]
+    }
+  ]
+}

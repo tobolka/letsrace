@@ -68,6 +68,46 @@ describe("shared annual identity", () => {
         [identity("new-4", "2027-06-02", "MTB Marathon Brno")],
       ),
     ).toBeNull();
+    // Country words alone must never match two different races in the same country.
+    expect(
+      findNextEdition(
+        { ...identity("old-5", "2026-08-15", "Grand Prix of Poland"), location: { lat: 52.17, lng: 20.81, country_code: "PL", municipality: "Pruszków" } },
+        [{ ...identity("new-5", "2027-06-26", "Race Around Poland"), location: { lat: 52.23, lng: 21.01, country_code: "PL", municipality: "Warszawa" } }],
+      ),
+    ).toBeNull();
+  });
+  it("matches recurring venue rounds across changed round numbers, compound spellings, and multi-day weekends", () => {
+    const winterberg26: EditionIdentity = {
+      id: "vpace-26", name: "VPACE Kids Cup #1 - Winterberg (GER)", start_date: "2026-05-08",
+      series_id: "vpace", disciplines: ["dh"],
+      location: { lat: 51.19, lng: 8.53, country_code: "DE", municipality: "Winterberg" },
+    };
+    const winterberg27: EditionIdentity = {
+      id: "vpace-27", name: "VPACE Kids Cup #6 - Winterberg (GER)", start_date: "2027-05-09",
+      series_id: "vpace", disciplines: ["dh"],
+      location: { lat: 51.19, lng: 8.53, country_code: "DE", municipality: "Winterberg" },
+    };
+    expect(findNextEdition(winterberg26, [winterberg26, winterberg27])?.id).toBe("vpace-27");
+
+    // Unknown "other" discipline matches concrete discipline; German ß -> ss & compound words match.
+    expect(
+      findNextEdition(
+        { ...identity("picin-26", "2026-06-07", "BSK GIRO Pičín 2026"), disciplines: ["other"] },
+        [{ ...identity("picin-27", "2027-06-20", "BSK Giro Pičín"), disciplines: ["xcm"] }],
+      )?.id,
+    ).toBe("picin-27");
+    expect(
+      findNextEdition(
+        { ...identity("walding-26", "2026-04-25", "Rundstreckenrennen Walding"), disciplines: ["road_race"], location: { lat: 48.35, lng: 14.16, country_code: "AT", municipality: "Walding" } },
+        [{ ...identity("walding-27", "2027-04-24", "5. Waldinger Rundstreckenrennen"), disciplines: ["road"], location: { lat: 48.35, lng: 14.16, country_code: "AT", municipality: "Walding" } }],
+      )?.id,
+    ).toBe("walding-27");
+
+    // Two-day weekend in 2027 (adjacent days) picks closest to annual cadence instead of returning null.
+    const erlauf26 = { ...identity("erlauf-26", "2026-05-02", "53. Int. Erlauftaler Radsporttage 2026"), disciplines: ["criterium"] };
+    const erlauf27a = { ...identity("erlauf-27a", "2027-05-15", "54. Int. Erlauftaler Radsporttage"), disciplines: ["criterium"] };
+    const erlauf27b = { ...identity("erlauf-27b", "2027-05-16", "54. Int. Erlauftaler Radsporttage"), disciplines: ["road"] };
+    expect(findNextEdition(erlauf26, [erlauf26, erlauf27a, erlauf27b])?.id).toBe("erlauf-27a");
   });
 });
 

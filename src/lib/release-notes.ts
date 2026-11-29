@@ -19,6 +19,17 @@ export type ReleaseNote = {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    date: "2026-11-29",
+    items: {
+      cs: [
+        "Stránky závodů teď spolehlivěji propojují loňský a příští ročník, i když se změní pořadové číslo kola, víkendový rozpis nebo název sponzora.",
+      ],
+      en: [
+        "Race pages now link last year's and next year's editions more reliably, even when a series round number, weekend schedule or sponsor name changes.",
+      ],
+    },
+  },
+  {
     date: "2026-11-25",
     items: {
       cs: [

@@ -46,7 +46,7 @@ async function readPublicEvents(
   for (let offset = 0; ; offset += 1000) {
     let query = db
       .from("events")
-      .select("id,name,start_date,series_id,disciplines,location:locations(lat,lng,municipality,country_code)")
+      .select("id,name,start_date,series_id,disciplines,website_url,location:locations(lat,lng,municipality,country_code)")
       .eq("visibility", "public")
       .is("merged_into_id", null)
       .gte("start_date", from)

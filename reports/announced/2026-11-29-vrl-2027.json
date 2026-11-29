@@ -1,0 +1,21 @@
+{
+  "source": "https://www.vychodroadliga.sk/",
+  "website": "https://www.vychodroadliga.sk/",
+  "series": "vychod-road-liga",
+  "races": [
+    {
+      "start": "2027-04-25",
+      "name": "VRL 2027 – 1. kolo: O pohár primátora mesta Sabinov",
+      "quote": "25. apríl 2027: VRL 2027 – 1. kolo: O pohár primátora mesta Sabinov (Sabinov - Buče)",
+      "previous": "vychod-road-liga-6-kolo-preteky-jednotlivcov-majstrovstva-2026",
+      "disciplines": ["road"]
+    },
+    {
+      "start": "2027-05-09",
+      "name": "VRL 2027 – 3. kolo: Cyklomaratón Kežmarok",
+      "quote": "09. máj 2027: VRL 2027 – 3. kolo: Cyklomaratón Kežmarok",
+      "previous": "kezmarsko-beliansky-cyklomaraton-vychod-road-liga-2-kolo-2026",
+      "disciplines": ["road"]
+    }
+  ]
+}

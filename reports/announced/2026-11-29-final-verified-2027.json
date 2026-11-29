@@ -1,0 +1,13 @@
+{
+  "source": "https://www.poharmtb.cz/",
+  "races": [
+    {
+      "start": "2027-07-24",
+      "name": "Šumavský MTB Maraton",
+      "quote": "24. 7. 2027: Šumavský MTB Maraton – Zadov",
+      "previous": "cez-sumavsky-mtb-maraton-skoda-auto-mistrovstvi-cr-v-2026",
+      "disciplines": ["xcm"],
+      "website": "https://www.poharmtb.cz/"
+    }
+  ]
+}

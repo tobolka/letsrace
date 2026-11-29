@@ -1,0 +1,31 @@
+{
+  "source": "https://www.ixsdownhillcup.com/",
+  "website": "https://www.ixsdownhillcup.com/",
+  "series": "ixs-dhc",
+  "races": [
+    {
+      "start": "2027-04-30",
+      "end": "2027-05-02",
+      "name": "iXS Downhill Cup #1 – Kouty nad Desnou",
+      "quote": "24th iXS Downhill Cup 2027: DHC #1 – Kouty nad Desnou (CZE): April 30 – May 2, 2027",
+      "previous": "ixs-dhc-1-kouty-nad-desnou-cze-2026",
+      "disciplines": ["dh"]
+    },
+    {
+      "start": "2027-07-23",
+      "end": "2027-07-25",
+      "name": "iXS Downhill Cup #4 – Špičák",
+      "quote": "24th iXS Downhill Cup 2027: DHC #4 – Špičák (CZE): July 23–25, 2027",
+      "update": "ixs-downhill-cup-2027",
+      "disciplines": ["dh"]
+    },
+    {
+      "start": "2027-08-20",
+      "end": "2027-08-22",
+      "name": "iXS Downhill Cup #5 – Semmering",
+      "quote": "24th iXS Downhill Cup 2027: DHC #5 – Semmering (AUT): August 20–22, 2027",
+      "previous": "ixs-dhc-3-semmering-aut-2026",
+      "disciplines": ["dh"]
+    }
+  ]
+}

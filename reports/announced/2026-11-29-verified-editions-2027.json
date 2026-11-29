@@ -1,0 +1,104 @@
+{
+  "source": "https://letsrace.cz/",
+  "races": [
+    {
+      "start": "2027-04-25",
+      "name": "CUBE Cup — Trieb",
+      "quote": "25.04 XCO Trieb",
+      "previous": "cube-cup-trieb-2026",
+      "disciplines": [
+        "xco"
+      ],
+      "website": "https://cup.cube.eu/"
+    },
+    {
+      "start": "2027-05-23",
+      "name": "VÝCHOD ROAD LIGA 2027 - 3. kolo - preteky jednotlivcov \" SVIDNÍK TOUR \"",
+      "quote": "23 Máj 2027",
+      "previous": "vychod-road-liga-3-kolo-preteky-jednotlivcov-svidnik-tour-2026",
+      "disciplines": [
+        "road"
+      ],
+      "website": "https://www.vychodroadliga.sk/vychod-road-liga-cestna-cyklistika"
+    },
+    {
+      "start": "2027-06-06",
+      "name": "Detská VRL — Hrabušice",
+      "quote": "06 Jún 2027",
+      "previous": "detska-vrl-hrabusice-2026",
+      "disciplines": [
+        "xco"
+      ],
+      "website": "https://vychodroadliga.sk/detska-liga-adriana-babica"
+    },
+    {
+      "start": "2027-08-22",
+      "name": "ADAC Cycling Tour Heilbronn",
+      "quote": "22. August 2027 vormerken",
+      "previous": "adac-cycling-tour-heilbronn-2026",
+      "disciplines": [
+        "road"
+      ],
+      "website": "https://www.adac.de/der-adac/regionalclubs/wuerttemberg/adac-wuerttemberg-radsommer-2026/"
+    },
+    {
+      "start": "2027-06-26",
+      "name": "CUBE Cup — Stammbach",
+      "quote": "26.06 XCO/Parcour Stammbach mit Ofr. Meisterschaft",
+      "previous": "cube-cup-stammbach-2026",
+      "disciplines": [
+        "xco"
+      ],
+      "website": "https://cup.cube.eu/"
+    },
+    {
+      "start": "2027-07-02",
+      "end": "2027-07-04",
+      "name": "iXS DHC #5 - Ilmenau (GER)",
+      "quote": "02.-04.07.2027",
+      "previous": "ixs-dhc-5-ilmenau-ger-2026",
+      "disciplines": [
+        "dh"
+      ],
+      "website": "https://www.lines-mag.at/ixs-downhill-cup-2027/"
+    },
+    {
+      "start": "2027-06-13",
+      "name": "Východ Road Liga — Lučivná",
+      "quote": "13 Jún 2027",
+      "previous": "vychod-road-liga-lucivna-2026",
+      "disciplines": [
+        "road"
+      ],
+      "website": "https://www.vychodroadliga.sk/vychod-road-liga-cestna-cyklistika"
+    },
+    {
+      "start": "2027-07-31",
+      "name": "Wybrzeże 500",
+      "quote": "Data 31 lipca 2027",
+      "previous": "wybrzeze-500-2026",
+      "website": "https://www.polishbiketour.pl/pbt-news/zapisy-na-sezon-2027"
+    },
+    {
+      "start": "2027-05-21",
+      "end": "2027-05-23",
+      "name": "iXS DHC #2 - Willingen (GER)",
+      "quote": "21.-23.05.2027",
+      "previous": "ixs-dhc-2-willingen-ger-2026",
+      "disciplines": [
+        "dh"
+      ],
+      "website": "https://www.lines-mag.at/ixs-downhill-cup-2027/"
+    },
+    {
+      "start": "2027-09-12",
+      "name": "Sasso MTB Race",
+      "quote": "12 settembre 2027 – Sasso MTB Race – Sasso Marconi (BO)",
+      "previous": "14-sassorace-2026",
+      "disciplines": [
+        "xcm"
+      ],
+      "website": "https://www.rampitek.it/"
+    }
+  ]
+}

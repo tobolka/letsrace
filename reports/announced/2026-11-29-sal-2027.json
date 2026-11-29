@@ -1,0 +1,21 @@
+{
+  "source": "https://www.amaterskaliga.cz/",
+  "website": "https://www.amaterskaliga.cz/",
+  "series": "severoceska-amaterska-liga",
+  "races": [
+    {
+      "start": "2027-04-17",
+      "name": "Bílinská časovka",
+      "quote": "LAWI CUP 2027: 17. 04. 2027 – Bílinská časovka",
+      "previous": "bilinska-casovka-2026",
+      "disciplines": ["tt"]
+    },
+    {
+      "start": "2027-05-16",
+      "name": "Krupka – Komáří Vížka",
+      "quote": "LAWI CUP 2027: 16. 05. 2027 – Krupka - Komáří Vížka",
+      "previous": "krupka-komari-vizka-2026",
+      "disciplines": ["road", "hill_climb"]
+    }
+  ]
+}
