@@ -22,7 +22,11 @@ export function editionKey(name: string): string {
     .replace(/\b\d+(?:st|nd|rd|th|e|er|eme)\b/g, " ")
     .replace(/\b\d+\s*[°ºª^](?=\s|$)/g, " ")
     .replace(/\b\d+\s*km\b/g, " ")
-    .replace(/\buci\s+\d\.\d\b/g, " ")
+    .replace(/\bsoucast\s+uci\s+gran\s*fondo\s+world\s+series\b/g, " ")
+    .replace(/\buci\s+(?:mountain\s*bike\s+)?(?:continental|junior|world)\s+series\b/g, " ")
+    .replace(/\buci\s+(?:class\s+)?(?:\d\.(?:\d|ncup|pro|uwt|wwt)|xco|xcm|xcc|xce|dhi|dh|c[123]|hc)(?:\s+(?:me|we|mj|wj|mu|wu|c[123]))*\b/g, " ")
+    .replace(/\b\d\.ncup\b/g, " ")
+    .replace(/\bnations['’]?\s*cup\b/g, " ")
     .replace(/\bgr\.\s*preis\b/g, "grosser preis")
     .replace(/\bixs\s+edc\b/g, "ixs european downhill cup")
     .replace(/\bixs\s+dhc\b/g, "ixs downhill cup")
@@ -65,6 +69,13 @@ function compatibleDisciplines(a: readonly string[] | null, b: readonly string[]
   if (hasGravel) {
     const other = fa.includes("gravel") ? fb : fa;
     return other.some(d => ["mtb", "xcm", "xco", "road", "gran_fondo", "gravel"].includes(d));
+  }
+  // Hill climbs (e.g. Schöckl Gipfelsturm, Glocknerkönig) are tagged hill_climb in one season
+  // and mtb/xcm or road in another.
+  const hasHillClimb = fa.includes("hill_climb") || fb.includes("hill_climb");
+  if (hasHillClimb) {
+    const other = fa.includes("hill_climb") ? fb : fa;
+    return other.some(d => ["mtb", "xcm", "xco", "road", "gran_fondo", "hill_climb"].includes(d));
   }
   // Pumptrack races are tagged as bmx in one season and mtb/xco in another.
   if (nameKey.includes("pumptrack")) {
@@ -307,6 +318,7 @@ function pickSingleOrWeekend<T extends EditionIdentity>(
 export function findPreviousEdition<T extends EditionIdentity>(event: EditionIdentity, candidates: T[], yearsBack = 1): T | null {
   const here = event.location;
   const key = editionKey(event.name);
+  const placeKey = editionKey(here?.municipality ?? "");
   const annualOffset = 365 * (yearsBack - 1);
   const targetDays = 365 * yearsBack;
   const withoutEdition = (name: string) => name
@@ -315,18 +327,21 @@ export function findPreviousEdition<T extends EditionIdentity>(event: EditionIde
 
   const eligible = candidates.filter(previous => {
     const days = (Date.parse(event.start_date) - Date.parse(previous.start_date)) / 86400_000;
+    if (days < 200 + annualOffset || days > 500 + annualOffset) return false;
     const there = previous.location;
     if (previous.id === event.id) return false;
     if (!here?.country_code || here.country_code !== there?.country_code) return false;
     if (hasPiccoloConflict(previous.name, event.name)) return false;
+    const inStandardWindow = days >= 300 + annualOffset && days <= 430 + annualOffset;
+    const near = samePlace(here, there);
     const prevKey = editionKey(previous.name);
     const exactKey = key.length >= 6 && prevKey === key;
-    const inStandardWindow = days >= 300 + annualOffset && days <= 430 + annualOffset;
-    const inExtendedWindow = exactKey && days >= 200 + annualOffset && days <= 500 + annualOffset;
+    const inExtendedWindow =
+      (exactKey && days >= 200 + annualOffset && days <= 500 + annualOffset)
+      || (near && days >= 220 + annualOffset && days <= 480 + annualOffset && similarEditionName(key, prevKey, placeKey));
     if (!inStandardWindow && !inExtendedWindow) return false;
     if (!compatibleDisciplines(previous.disciplines, event.disciplines, key)) return false;
 
-    const near = samePlace(here, there);
     // For recurring series rounds at the exact same venue (e.g. "VPACE Kids Cup #1 - Winterberg"
     // -> "VPACE Kids Cup #6 - Winterberg"), a changed round number is still the same annual stop
     // ONLY when both names explicitly carry the same venue/municipality token (never generic
@@ -356,7 +371,6 @@ export function findPreviousEdition<T extends EditionIdentity>(event: EditionIde
   }
   const bySeries = event.series_id ? eligible.filter(p => p.series_id === event.series_id && samePlace(here, p.location)) : [];
   if (bySeries.length) return pickSingleOrWeekend(bySeries, event.start_date, targetDays, -1);
-  const placeKey = editionKey(here?.municipality ?? "");
   const bySimilar = eligible.filter(p => similarEditionName(key, editionKey(p.name), placeKey));
   if (bySimilar.length) return pickSingleOrWeekend(bySimilar, event.start_date, targetDays, -1);
 
@@ -382,12 +396,15 @@ export function findNextEdition<T extends EditionIdentity>(event: EditionIdentit
   const placeKey = editionKey(event.location?.municipality ?? "");
   const host = websiteHost(event.website_url);
   const matches = candidates.filter(candidate => {
+    if (!event.location?.country_code || candidate.location?.country_code !== event.location.country_code) return false;
     const days = (Date.parse(candidate.start_date) - Date.parse(event.start_date)) / 86400_000;
     if (days < 200 + offset || days > 500 + offset) return false;
     const candidateKey = editionKey(candidate.name);
     const sameHost = Boolean(host && websiteHost(candidate.website_url) === host);
     if (days < 300 + offset || days > 430 + offset) {
-      if (!(key.length >= 6 && candidateKey === key)) return false;
+      const exactExtended = key.length >= 6 && candidateKey === key;
+      const nearSimilarExtended = !exactExtended && days >= 220 + offset && days <= 480 + offset && samePlace(event.location, candidate.location) && similarEditionName(key, candidateKey, placeKey);
+      if (!exactExtended && !nearSimilarExtended) return false;
     } else if (!similarEditionName(key, candidateKey, placeKey) && !(candidate.series_id && candidate.series_id === event.series_id) && !sameHost) {
       return false;
     }
