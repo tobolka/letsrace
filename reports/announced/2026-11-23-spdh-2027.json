@@ -1,0 +1,54 @@
+{
+  "source": "https://www.facebook.com/spdhi",
+  "facebook": "https://www.facebook.com/spdhi",
+  "website": "https://www.spdh.sk/",
+  "series": "spdh",
+  "races": [
+    {
+      "start": "2027-04-25",
+      "name": "SPDH 2027 – 1. kolo Košútka 1",
+      "quote": "KALENDÁR SPDH 2027 — 1 · 25. 4. 2027 KOŠÚTKA 1",
+      "previous": "kenda-weldtide-spdh-1-kolo-kosutka-i-2026",
+      "disciplines": [
+        "dh"
+      ],
+      "isNew": true
+    },
+    {
+      "start": "2027-05-23",
+      "name": "SPDH 2027 – 2. kolo Malinô Brdo",
+      "quote": "KALENDÁR SPDH 2027 — 2 · 23. 5. 2027 MALINÔ BRDO",
+      "previous": "kenda-weldtide-spdh-2-kolo-malino-brdo-2026",
+      "disciplines": [
+        "dh"
+      ]
+    },
+    {
+      "start": "2027-06-20",
+      "name": "SPDH 2027 – 3. kolo Kubínska hoľa (MSR)",
+      "quote": "KALENDÁR SPDH 2027 — 3 · 20. 6. 2027 KUBÍNSKA HOĽA MSR",
+      "previous": "kenda-weldtide-spdh-4-kolo-kubinska-hola-2026",
+      "disciplines": [
+        "dh"
+      ]
+    },
+    {
+      "start": "2027-08-08",
+      "name": "SPDH 2027 – 4. kolo Košútka 2",
+      "quote": "KALENDÁR SPDH 2027 — 4 · 8. 8. 2027 KOŠÚTKA 2",
+      "previous": "spdh-5-kosutka-2026",
+      "disciplines": [
+        "dh"
+      ]
+    },
+    {
+      "start": "2027-10-03",
+      "name": "SPDH 2027 – 5. kolo Donovaly",
+      "quote": "KALENDÁR SPDH 2027 — 5 · 3. 10. 2027 DONOVALY",
+      "locationId": "7ad86e7e-9b67-4517-9e5d-656f1a1cd0fc",
+      "disciplines": [
+        "dh"
+      ]
+    }
+  ]
+}

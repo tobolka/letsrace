@@ -1,0 +1,225 @@
+{
+ "at": "2026-11-21T16:53:24.352Z",
+ "dry": true,
+ "stats": {
+  "seriesPages": 60,
+  "seriesFilled": 30,
+  "eventPages": 0,
+  "eventsFilled": 0,
+  "eventsCoveredBySeries": 0,
+  "silent": 29,
+  "failed": 1
+ },
+ "found": [
+  {
+   "kind": "series",
+   "slug": "primacup",
+   "name": "Prima CUP",
+   "link": "https://www.facebook.com/profile.php?id=61587200469331",
+   "page": "https://www.iprimacup.cz/"
+  },
+  {
+   "kind": "series",
+   "slug": "uci-cx-world-cup",
+   "name": "UCI Cyclo-cross World Cup",
+   "link": "https://www.facebook.com/UCICycloCrossWorldCup",
+   "page": "https://www.ucicyclocrossworldcup.com/en/calendar"
+  },
+  {
+   "kind": "series",
+   "slug": "telenet-superprestige",
+   "name": "Telenet Superprestige",
+   "link": "https://www.facebook.com/TelenetSuperprestige",
+   "page": "https://www.superprestigecyclocross.be/nl/kalender"
+  },
+  {
+   "kind": "series",
+   "slug": "local-series-of-downhill-2027",
+   "name": "Local Series of Downhill 2027",
+   "link": "https://www.facebook.com/LSD.local.series.of.downhill",
+   "page": "https://localseriesofdownhill.com/"
+  },
+  {
+   "kind": "series",
+   "slug": "ppkbike",
+   "name": "PPKBIKE – Pohár Plzeňského kraje MTB XCO",
+   "link": "https://www.facebook.com/ppkbike",
+   "page": "https://ppkbike.cz/"
+  },
+  {
+   "kind": "series",
+   "slug": "tbc-cyclocross",
+   "name": "TBC série",
+   "link": "https://www.facebook.com/tbcserie",
+   "page": "https://www.tbcserie.cz/"
+  },
+  {
+   "kind": "series",
+   "slug": "cesky-pohar-mtbo",
+   "name": "Český pohár MTBO",
+   "link": "https://www.facebook.com/ceskyorientak",
+   "page": "https://mtbo.ceskyorientak.cz/"
+  },
+  {
+   "kind": "series",
+   "slug": "cesky-pohar-mtb",
+   "name": "Český pohár MTB XCO",
+   "link": "https://www.facebook.com/ceskypoharxco",
+   "page": "https://www.poharmtb.cz/cross-country"
+  },
+  {
+   "kind": "series",
+   "slug": "cycling-austria-cyclocross-cup",
+   "name": "Cycling Austria Cyclocross Cup",
+   "link": "https://www.facebook.com/cyclingaustria",
+   "page": "https://cyclingaustria.at/kalender/cups?catid=2&id=4518%3Acyclocross-cups&view=article"
+  },
+  {
+   "kind": "series",
+   "slug": "uci-mtb-world-series",
+   "name": "UCI MTB World Series",
+   "link": "https://www.facebook.com/ucimountainbikeworldseries",
+   "page": "https://www.ucimtbworldseries.com/calendar"
+  },
+  {
+   "kind": "series",
+   "slug": "polish-bike-tour",
+   "name": "Polish Bike Tour 2026",
+   "link": "https://www.facebook.com/PolishBikeTour",
+   "page": "https://www.polishbiketour.pl/"
+  },
+  {
+   "kind": "series",
+   "slug": "skoda-swiss-bike-cup",
+   "name": "Škoda Swiss Bike Cup",
+   "link": "https://www.facebook.com/swissbikecup.ch",
+   "page": "https://www.swissbikecup.ch/"
+  },
+  {
+   "kind": "series",
+   "slug": "road-stage",
+   "name": "Road Stage",
+   "link": "https://www.facebook.com/profile.php?id=61564204993947",
+   "page": "https://www.roadstage.cz/"
+  },
+  {
+   "kind": "series",
+   "slug": "vrcharska-sutaz-2027",
+   "name": "Východ Road Liga – Vrchárska súťaž 2027",
+   "link": "https://www.facebook.com/Vychodroadligaeu",
+   "page": "https://vychodroadliga.sk/vrcharska-sutaz"
+  },
+  {
+   "kind": "series",
+   "slug": "alpentour-trophy",
+   "name": "Alpentour Trophy",
+   "link": "https://www.facebook.com/AlpentourTrophy",
+   "page": "https://alpen-tour.at/"
+  },
+  {
+   "kind": "series",
+   "slug": "letape-czech-republic-by-tour-de-france",
+   "name": "L'Etape Czech Republic by Tour de France",
+   "link": "https://www.facebook.com/letapeczechrepublic",
+   "page": "https://www.letapeczech.cz/"
+  },
+  {
+   "kind": "series",
+   "slug": "peklo-severu-road",
+   "name": "Peklo Severu Road",
+   "link": "https://www.facebook.com/PekloSeveruRoad",
+   "page": "https://www.pekloseveruroad.cz/cz/"
+  },
+  {
+   "kind": "series",
+   "slug": "vychod-road-liga-2027",
+   "name": "Východ Road Liga 2027",
+   "link": "https://www.facebook.com/Vychodroadligaeu",
+   "page": "https://www.vychodroadliga.sk/pravidla-vrl"
+  },
+  {
+   "kind": "series",
+   "slug": "topsix-mountainbike-trophy",
+   "name": "TOPSIX Mountainbike Trophy",
+   "link": "https://www.facebook.com/topsixmtbmarathons",
+   "page": "https://topsix.at/"
+  },
+  {
+   "kind": "series",
+   "slug": "mtb-sachsen-cup",
+   "name": "MTB Sachsen Cup",
+   "link": "https://www.facebook.com/MtbSachsenCup",
+   "page": "https://www.mtb-sachsen-cup.de/startseite"
+  },
+  {
+   "kind": "series",
+   "slug": "detska-liga-adriana-babica-2027",
+   "name": "Detská liga Adriána Babiča 2027",
+   "link": "https://www.facebook.com/detskavrl",
+   "page": "https://vychodroadliga.sk/detska-liga-adriana-babica"
+  },
+  {
+   "kind": "series",
+   "slug": "gunsha-cross-challenge",
+   "name": "GUNSHA Cross Challenge",
+   "link": "https://www.facebook.com/gunshacc",
+   "page": "https://crosscup.org/"
+  },
+  {
+   "kind": "series",
+   "slug": "la-rioja-bike-race",
+   "name": "La Rioja Bike Race",
+   "link": "https://www.facebook.com/RiojaBikeRace",
+   "page": "https://riojabikeexperience.com/"
+  },
+  {
+   "kind": "series",
+   "slug": "nationalpark-bike-marathon",
+   "name": "Nationalpark Bike-Marathon",
+   "link": "https://www.facebook.com/NationalparkBikeMarathon",
+   "page": "https://www.bike-marathon.com/de"
+  },
+  {
+   "kind": "series",
+   "slug": "author-maraton-tour",
+   "name": "Author Maraton Tour",
+   "link": "https://www.facebook.com/Author.cz",
+   "page": "https://cz.author.eu/maraton-tour/author-maraton-tour-2026"
+  },
+  {
+   "kind": "series",
+   "slug": "kral-sumavy",
+   "name": "AUTHOR Král Šumavy",
+   "link": "https://www.facebook.com/authorkralsumavy",
+   "page": "https://www.authorkralsumavy.cz/"
+  },
+  {
+   "kind": "series",
+   "slug": "malevil-cup",
+   "name": "Malevil Cup",
+   "link": "https://www.facebook.com/malevilcup",
+   "page": "https://www.malevilcup.cz/"
+  },
+  {
+   "kind": "series",
+   "slug": "horal-mtb",
+   "name": "ŠKODA Horal MTB Marathon",
+   "link": "https://www.facebook.com/mtbhoral",
+   "page": "https://horal.sk/"
+  },
+  {
+   "kind": "series",
+   "slug": "italia-bike-cup",
+   "name": "Italia Bike Cup",
+   "link": "https://www.facebook.com/federazioneciclisticaitaliana",
+   "page": "https://www.federciclismo.it/fuoristrada/mtb-xco-xcm-dh-4x-ed/circuiti-mtb/italia-bike-cup/"
+  },
+  {
+   "kind": "series",
+   "slug": "transmaurienne-vanoise",
+   "name": "Transmaurienne Vanoise",
+   "link": "https://www.facebook.com/Transmaurienne",
+   "page": "https://www.transmaurienne-vanoise.com/"
+  }
+ ]
+}

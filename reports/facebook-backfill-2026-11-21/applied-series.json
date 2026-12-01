@@ -1,0 +1,736 @@
+{
+ "at": "2026-11-21T16:54:26.371Z",
+ "dry": false,
+ "stats": {
+  "seriesPages": 321,
+  "seriesFilled": 103,
+  "eventPages": 0,
+  "eventsFilled": 0,
+  "eventsCoveredBySeries": 0,
+  "silent": 196,
+  "failed": 17
+ },
+ "found": [
+  {
+   "kind": "series",
+   "slug": "primacup",
+   "name": "Prima CUP",
+   "link": "https://www.facebook.com/profile.php?id=61587200469331",
+   "page": "https://www.iprimacup.cz/"
+  },
+  {
+   "kind": "series",
+   "slug": "uci-cx-world-cup",
+   "name": "UCI Cyclo-cross World Cup",
+   "link": "https://www.facebook.com/UCICycloCrossWorldCup",
+   "page": "https://www.ucicyclocrossworldcup.com/en/calendar"
+  },
+  {
+   "kind": "series",
+   "slug": "telenet-superprestige",
+   "name": "Telenet Superprestige",
+   "link": "https://www.facebook.com/TelenetSuperprestige",
+   "page": "https://www.superprestigecyclocross.be/nl/kalender"
+  },
+  {
+   "kind": "series",
+   "slug": "ppkbike",
+   "name": "PPKBIKE – Pohár Plzeňského kraje MTB XCO",
+   "link": "https://www.facebook.com/ppkbike",
+   "page": "https://ppkbike.cz/"
+  },
+  {
+   "kind": "series",
+   "slug": "local-series-of-downhill-2027",
+   "name": "Local Series of Downhill 2027",
+   "link": "https://www.facebook.com/LSD.local.series.of.downhill",
+   "page": "https://localseriesofdownhill.com/"
+  },
+  {
+   "kind": "series",
+   "slug": "tbc-cyclocross",
+   "name": "TBC série",
+   "link": "https://www.facebook.com/tbcserie",
+   "page": "https://www.tbcserie.cz/"
+  },
+  {
+   "kind": "series",
+   "slug": "tbc-serie",
+   "name": "TBC série",
+   "link": "https://www.facebook.com/tbcserie",
+   "page": "https://tbcserie.cz/"
+  },
+  {
+   "kind": "series",
+   "slug": "gunsha-cross-challenge",
+   "name": "GUNSHA Cross Challenge",
+   "link": "https://www.facebook.com/gunshacc",
+   "page": "https://crosscup.org/"
+  },
+  {
+   "kind": "series",
+   "slug": "cesky-pohar-mtbo",
+   "name": "Český pohár MTBO",
+   "link": "https://www.facebook.com/ceskyorientak",
+   "page": "https://mtbo.ceskyorientak.cz/"
+  },
+  {
+   "kind": "series",
+   "slug": "cesky-pohar-mtb",
+   "name": "Český pohár MTB XCO",
+   "link": "https://www.facebook.com/ceskypoharxco",
+   "page": "https://www.poharmtb.cz/cross-country"
+  },
+  {
+   "kind": "series",
+   "slug": "uci-mtb-world-series",
+   "name": "UCI MTB World Series",
+   "link": "https://www.facebook.com/ucimountainbikeworldseries",
+   "page": "https://www.ucimtbworldseries.com/calendar"
+  },
+  {
+   "kind": "series",
+   "slug": "skoda-swiss-bike-cup",
+   "name": "Škoda Swiss Bike Cup",
+   "link": "https://www.facebook.com/swissbikecup.ch",
+   "page": "https://www.swissbikecup.ch/"
+  },
+  {
+   "kind": "series",
+   "slug": "cesky-pohar-mtb-xcm",
+   "name": "Český pohár MTB XCM",
+   "link": "https://www.facebook.com/ceskypoharxco",
+   "page": "https://www.poharmtb.cz/maraton"
+  },
+  {
+   "kind": "series",
+   "slug": "polish-bike-tour",
+   "name": "Polish Bike Tour 2026",
+   "link": "https://www.facebook.com/PolishBikeTour",
+   "page": "https://www.polishbiketour.pl/"
+  },
+  {
+   "kind": "series",
+   "slug": "road-stage",
+   "name": "Road Stage",
+   "link": "https://www.facebook.com/profile.php?id=61564204993947",
+   "page": "https://www.roadstage.cz/"
+  },
+  {
+   "kind": "series",
+   "slug": "polish-bike-tour-2026-gravel-komponent",
+   "name": "Polish Bike Tour 2026 – gravel komponent",
+   "link": "https://www.facebook.com/PolishBikeTour",
+   "page": "https://www.polishbiketour.pl/"
+  },
+  {
+   "kind": "series",
+   "slug": "vrcharska-sutaz-2027",
+   "name": "Východ Road Liga – Vrchárska súťaž 2027",
+   "link": "https://www.facebook.com/Vychodroadligaeu",
+   "page": "https://vychodroadliga.sk/vrcharska-sutaz"
+  },
+  {
+   "kind": "series",
+   "slug": "letape-czech-republic-by-tour-de-france",
+   "name": "L'Etape Czech Republic by Tour de France",
+   "link": "https://www.facebook.com/letapeczechrepublic",
+   "page": "https://www.letapeczech.cz/"
+  },
+  {
+   "kind": "series",
+   "slug": "alpentour-trophy",
+   "name": "Alpentour Trophy",
+   "link": "https://www.facebook.com/AlpentourTrophy",
+   "page": "https://alpen-tour.at/"
+  },
+  {
+   "kind": "series",
+   "slug": "peklo-severu-road",
+   "name": "Peklo Severu Road",
+   "link": "https://www.facebook.com/PekloSeveruRoad",
+   "page": "https://www.pekloseveruroad.cz/cz/"
+  },
+  {
+   "kind": "series",
+   "slug": "vychod-road-liga-2027",
+   "name": "Východ Road Liga 2027",
+   "link": "https://www.facebook.com/Vychodroadligaeu",
+   "page": "https://www.vychodroadliga.sk/pravidla-vrl"
+  },
+  {
+   "kind": "series",
+   "slug": "mtb-sachsen-cup",
+   "name": "MTB Sachsen Cup",
+   "link": "https://www.facebook.com/MtbSachsenCup",
+   "page": "https://www.mtb-sachsen-cup.de/startseite"
+  },
+  {
+   "kind": "series",
+   "slug": "topsix-mountainbike-trophy",
+   "name": "TOPSIX Mountainbike Trophy",
+   "link": "https://www.facebook.com/topsixmtbmarathons",
+   "page": "https://topsix.at/"
+  },
+  {
+   "kind": "series",
+   "slug": "detska-liga-adriana-babica-2027",
+   "name": "Detská liga Adriána Babiča 2027",
+   "link": "https://www.facebook.com/detskavrl",
+   "page": "https://vychodroadliga.sk/detska-liga-adriana-babica"
+  },
+  {
+   "kind": "series",
+   "slug": "la-rioja-bike-race",
+   "name": "La Rioja Bike Race",
+   "link": "https://www.facebook.com/RiojaBikeRace",
+   "page": "https://riojabikeexperience.com/"
+  },
+  {
+   "kind": "series",
+   "slug": "nationalpark-bike-marathon",
+   "name": "Nationalpark Bike-Marathon",
+   "link": "https://www.facebook.com/NationalparkBikeMarathon",
+   "page": "https://www.bike-marathon.com/de"
+  },
+  {
+   "kind": "series",
+   "slug": "author-maraton-tour",
+   "name": "Author Maraton Tour",
+   "link": "https://www.facebook.com/Author.cz",
+   "page": "https://cz.author.eu/maraton-tour/author-maraton-tour-2026"
+  },
+  {
+   "kind": "series",
+   "slug": "kral-sumavy",
+   "name": "AUTHOR Král Šumavy",
+   "link": "https://www.facebook.com/authorkralsumavy",
+   "page": "https://www.authorkralsumavy.cz/"
+  },
+  {
+   "kind": "series",
+   "slug": "malevil-cup",
+   "name": "Malevil Cup",
+   "link": "https://www.facebook.com/malevilcup",
+   "page": "https://www.malevilcup.cz/"
+  },
+  {
+   "kind": "series",
+   "slug": "schneefrasn",
+   "name": "schneefräsn powered by LINES",
+   "link": "https://www.facebook.com/LinesMagazine",
+   "page": "https://www.lines-mag.at/schneefraesn/"
+  },
+  {
+   "kind": "series",
+   "slug": "horal-mtb",
+   "name": "ŠKODA Horal MTB Marathon",
+   "link": "https://www.facebook.com/mtbhoral",
+   "page": "https://horal.sk/"
+  },
+  {
+   "kind": "series",
+   "slug": "hero-sudtirol-dolomites",
+   "name": "HERO Südtirol Dolomites",
+   "link": "https://www.facebook.com/herodolomites",
+   "page": "https://www.herodolomites.com/en/"
+  },
+  {
+   "kind": "series",
+   "slug": "transmaurienne-vanoise",
+   "name": "Transmaurienne Vanoise",
+   "link": "https://www.facebook.com/Transmaurienne",
+   "page": "https://www.transmaurienne-vanoise.com/"
+  },
+  {
+   "kind": "series",
+   "slug": "mtb-pomerania",
+   "name": "MTB Pomerania Maraton 2026",
+   "link": "https://www.facebook.com/MTBPomerania",
+   "page": "https://mtbpomerania.pl/"
+  },
+  {
+   "kind": "series",
+   "slug": "enduro-mtb-series",
+   "name": "Enduro MTB Series 2026",
+   "link": "https://www.facebook.com/EnduroMTBseries",
+   "page": "https://enduromtbseries.com.pl/pl/"
+  },
+  {
+   "kind": "series",
+   "slug": "garmin-gravel-race",
+   "name": "Garmin Gravel Race 2026",
+   "link": "https://www.facebook.com/garmingravelrace",
+   "page": "https://gravelrace.pl/"
+  },
+  {
+   "kind": "series",
+   "slug": "maratony-kresowe",
+   "name": "Maratony Kresowe 2026",
+   "link": "https://www.facebook.com/MaratonyKresowe",
+   "page": "https://maratonykresowe.pl/"
+  },
+  {
+   "kind": "series",
+   "slug": "junior-bike-cup",
+   "name": "Junior Bike Cup Salzburg",
+   "link": "https://www.facebook.com/profile.php?id=2127897487278397",
+   "page": "https://www.juniorbikecup.at/"
+  },
+  {
+   "kind": "series",
+   "slug": "szuter-master",
+   "name": "Szuter Master 2026",
+   "link": "https://www.facebook.com/profile.php?id=104836671287634",
+   "page": "https://szutermaster.pl/"
+  },
+  {
+   "kind": "series",
+   "slug": "kolo-pro-zivot",
+   "name": "Kolo pro život",
+   "link": "https://www.facebook.com/Koloprozivot",
+   "page": "https://www.kolopro.cz/"
+  },
+  {
+   "kind": "series",
+   "slug": "velobank-via-dolny-slask",
+   "name": "VeloBank VIA Dolny Śląsk 2026",
+   "link": "https://www.facebook.com/profile.php?id=1820725161478580",
+   "page": "https://viadolnyslask.pl/"
+  },
+  {
+   "kind": "series",
+   "slug": "bike-kingdom-kids-cup",
+   "name": "Bike Kingdom Kids Cup",
+   "link": "https://www.facebook.com/BikeKingdom",
+   "page": "https://www.bikekingdom.ch/en/Events/Kids-Cup"
+  },
+  {
+   "kind": "series",
+   "slug": "xco-bikecup",
+   "name": "XCO-Bikecup",
+   "link": "https://www.facebook.com/xcobikecup",
+   "page": "https://xco-bikecup.de/"
+  },
+  {
+   "kind": "series",
+   "slug": "gravelking-uci-gravel-world-series-germany",
+   "name": "Gravelking UCI Gravel World Series – Germany 2026",
+   "link": "https://www.facebook.com/ucigravelworldseries",
+   "page": "https://ucigravelworldseries.com/en/calendar/"
+  },
+  {
+   "kind": "series",
+   "slug": "sparkassen-kids-cup-albstadt",
+   "name": "Sparkassen-Kids-Cup Albstadt",
+   "link": "https://www.facebook.com/profile.php?id=1126376860717044",
+   "page": "https://www.albstadt-bike-marathon.de/"
+  },
+  {
+   "kind": "series",
+   "slug": "puchar-szlaku-solnego-mtb",
+   "name": "Puchar Szlaku Solnego MTB 2026",
+   "link": "https://www.facebook.com/pucharszlakusolnego",
+   "page": "https://szlaksolnymtb.pl/"
+  },
+  {
+   "kind": "series",
+   "slug": "czech-downhill-top-on-trail-cup",
+   "name": "Czech Downhill Top on Trail Cup",
+   "link": "https://www.facebook.com/topontrail",
+   "page": "https://www.topontrail.cz/czech-downhill-top-on-trail-cup"
+  },
+  {
+   "kind": "series",
+   "slug": "aciate-mazury-mtb",
+   "name": "Łaciate Mazury MTB 2026",
+   "link": "https://www.facebook.com/profile.php?id=1059102744136700",
+   "page": "https://www.mazurymtb.pl/"
+  },
+  {
+   "kind": "series",
+   "slug": "severoceska-amaterska-liga",
+   "name": "Severočeská amatérská liga (SAL)",
+   "link": "https://www.facebook.com/amaterskaliga",
+   "page": "https://www.amaterskaliga.cz/zavody/2026"
+  },
+  {
+   "kind": "series",
+   "slug": "uci-gravel-world-series-hlinsko",
+   "name": "Gravelking UCI Gravel World Series – Gravel Tour Hlinsko",
+   "link": "https://www.facebook.com/ucigravelworldseries",
+   "page": "https://ucigravelworldseries.com/en/gravel-tour-hlinsko/"
+  },
+  {
+   "kind": "series",
+   "slug": "interstuhl-cup",
+   "name": "INTERSTUHL CUP",
+   "link": "https://www.facebook.com/InterstuhlCup",
+   "page": "https://www.interstuhl-cup.de/"
+  },
+  {
+   "kind": "series",
+   "slug": "silesia-bike",
+   "name": "Silesia Bike MTB Maraton 2026",
+   "link": "https://www.facebook.com/silesiabikemaraton",
+   "page": "https://silesia.bike/"
+  },
+  {
+   "kind": "series",
+   "slug": "cpp-extraliga-masters",
+   "name": "ČPP Extraliga Masters",
+   "link": "https://www.facebook.com/ExtraligaMasters",
+   "page": "https://www.extraligamasters.cz/"
+  },
+  {
+   "kind": "series",
+   "slug": "uci-gran-fondo-world-series",
+   "name": "UCI Gran Fondo World Series",
+   "link": "https://www.facebook.com/millarsgranfondo",
+   "page": "https://www.millarsgranfondo.com/"
+  },
+  {
+   "kind": "series",
+   "slug": "cycling-cup-tirol",
+   "name": "Cycling Cup Tirol",
+   "link": "https://www.facebook.com/lrvtirol",
+   "page": "https://www.lrv-tirol.at/news_1/neues-vom-cycling-cup-tirol-2026/"
+  },
+  {
+   "kind": "series",
+   "slug": "gravelking-uci-gravel-world-series-worthersee-gravel-race",
+   "name": "Gravelking UCI Gravel World Series – Wörthersee Gravel Race",
+   "link": "https://www.facebook.com/ucigravelworldseries",
+   "page": "https://ucigravelworldseries.com/en/veldamworthersee/"
+  },
+  {
+   "kind": "series",
+   "slug": "rad-bundesliga",
+   "name": "Müller – Die lila Logistik Rad-Bundesliga",
+   "link": "https://www.facebook.com/RadBundesliga",
+   "page": "https://www.rad-bundesliga.net/"
+  },
+  {
+   "kind": "series",
+   "slug": "gravelking-uci-gravel-world-series-gravel-adventure",
+   "name": "Gravelking UCI Gravel World Series – Gravel Adventure",
+   "link": "https://www.facebook.com/ucigravelworldseries",
+   "page": "https://ucigravelworldseries.com/en/gravel-adventure/"
+  },
+  {
+   "kind": "series",
+   "slug": "fresh-enduro-tour",
+   "name": "Fresh Enduro Tour",
+   "link": "https://www.facebook.com/EnduroTrutnov",
+   "page": "https://www.ptbshop.cz/news/kalendar-mtb-enduro-a-dh-zavodu-2026"
+  },
+  {
+   "kind": "series",
+   "slug": "grevet-quartett-deutschland",
+   "name": "Grevet Quartett Deutschland 2026",
+   "link": "https://www.facebook.com/GrevetCycling",
+   "page": "https://grevet.de/quartett-uebersicht/"
+  },
+  {
+   "kind": "series",
+   "slug": "grevetserie-osterreich",
+   "name": "Grevetserie Österreich 2026",
+   "link": "https://www.facebook.com/GrevetCycling",
+   "page": "https://grevet.de/grevet-quartett-26/oesterreich-uebersicht-26/"
+  },
+  {
+   "kind": "series",
+   "slug": "sloxcup",
+   "name": "SloXcup",
+   "link": "https://www.facebook.com/sloxcup",
+   "page": "https://www.sloxcup.com/"
+  },
+  {
+   "kind": "series",
+   "slug": "austria-top-tour",
+   "name": "Austria Top Tour",
+   "link": "https://www.facebook.com/AustriaTopTour",
+   "page": "https://www.austria-top-tour.at/"
+  },
+  {
+   "kind": "series",
+   "slug": "czech-enduro-series",
+   "name": "Česká Enduro Serie",
+   "link": "https://www.facebook.com/ceskaenduroserie",
+   "page": "https://www.enduroserie.cz/"
+  },
+  {
+   "kind": "series",
+   "slug": "gravel-series",
+   "name": "Decathlon Gravel Series 2026",
+   "link": "https://www.facebook.com/gravelseries",
+   "page": "https://www.gravelseries.cz/"
+  },
+  {
+   "kind": "series",
+   "slug": "t-mobile-ceska-enduro-serie",
+   "name": "T-Mobile Česká Enduro Serie",
+   "link": "https://www.facebook.com/ceskaenduroserie",
+   "page": "https://www.enduroserie.cz/"
+  },
+  {
+   "kind": "series",
+   "slug": "pko-junior-race",
+   "name": "PKO Junior Race",
+   "link": "https://www.facebook.com/PKOUbezpieczenia.JuniorRace",
+   "page": "https://polandbike.pl/junior-race/"
+  },
+  {
+   "kind": "series",
+   "slug": "hornonitrianska-enduro-seria-2026-mtbiker-hes",
+   "name": "Hornonitrianska Enduro Séria 2026 (MTBIKER HES)",
+   "link": "https://www.facebook.com/hornonitrianskaenduroseria",
+   "page": "https://www.enduroseria.sk/"
+  },
+  {
+   "kind": "series",
+   "slug": "spen",
+   "name": "Slovenský pohár MTB Enduro 2026 (KENNY SPEN)",
+   "link": "https://www.facebook.com/hornonitrianskaenduroseria",
+   "page": "https://www.enduroseria.sk/"
+  },
+  {
+   "kind": "series",
+   "slug": "poland-bike",
+   "name": "LOTTO Poland Bike Marathon 2026",
+   "link": "https://www.facebook.com/Poland.Bike.Marathon",
+   "page": "https://polandbike.pl/"
+  },
+  {
+   "kind": "series",
+   "slug": "puchar-polski-xco",
+   "name": "Puchar Polski MTB XCO 2026",
+   "link": "https://www.facebook.com/pucharpolskimtbxco",
+   "page": "https://pucharmtb.pl/"
+  },
+  {
+   "kind": "series",
+   "slug": "road-classics",
+   "name": "Direct Road Classics",
+   "link": "https://www.facebook.com/roadclassics.cz",
+   "page": "https://www.roadclassics.cz/serial-roadclassics"
+  },
+  {
+   "kind": "series",
+   "slug": "legia-mtb-maraton",
+   "name": "Legia MTB Maraton 2026",
+   "link": "https://www.facebook.com/profile.php?id=205395126156824",
+   "page": "https://www.legia-mtbmaraton.pl/kalendarz/"
+  },
+  {
+   "kind": "series",
+   "slug": "mountainbike-challenge-de",
+   "name": "Mountainbike Challenge",
+   "link": "https://www.facebook.com/MTB.Challenge",
+   "page": "https://www.mountainbike-challenge.de/"
+  },
+  {
+   "kind": "series",
+   "slug": "mountainbike-challenge-de-at",
+   "name": "Mountainbike Challenge (DE/AT)",
+   "link": "https://www.facebook.com/MTB.Challenge",
+   "page": "https://www.mountainbike-challenge.de/"
+  },
+  {
+   "kind": "series",
+   "slug": "schwarzwaelder-mtb-cup",
+   "name": "Schwarzwälder ADAC Mountainbike Cup",
+   "link": "https://www.facebook.com/SchwarzwaelderMTBCup",
+   "page": "https://schwarzwaelder-mtb-cup.de/"
+  },
+  {
+   "kind": "series",
+   "slug": "puchar-strefy-mtb-sudety",
+   "name": "Puchar Strefy MTB Sudety 2026",
+   "link": "https://www.facebook.com/strefamtbsudety",
+   "page": "https://www.strefamtbsudety.pl/zaproszenie-na-puchar-strefy/"
+  },
+  {
+   "kind": "series",
+   "slug": "wood-bikerally-series",
+   "name": "Gergel Wood Bikerally Series (WBS)",
+   "link": "https://www.facebook.com/woodbikerallyseries.cz",
+   "page": "https://woodbikerallyseries.cz/"
+  },
+  {
+   "kind": "series",
+   "slug": "konarovicky-koren",
+   "name": "Konárovický kořen",
+   "link": "https://www.facebook.com/konarovickykoren",
+   "page": "https://www.k-koren.cz/"
+  },
+  {
+   "kind": "series",
+   "slug": "enduro-one",
+   "name": "Enduro One",
+   "link": "https://www.facebook.com/EnduroOne",
+   "page": "https://www.enduro-one.com/"
+  },
+  {
+   "kind": "series",
+   "slug": "bikeside-kids",
+   "name": "BikeSide Kids Race",
+   "link": "https://www.facebook.com/BikeSideMTBFestival",
+   "page": "https://www.bikeside.ch/"
+  },
+  {
+   "kind": "series",
+   "slug": "povltavsky-bikersky-pohar",
+   "name": "Povltavský bikerský pohár",
+   "link": "https://www.facebook.com/PovltavskySportovniKlubDaBa",
+   "page": "https://www.da-ba.com/"
+  },
+  {
+   "kind": "series",
+   "slug": "bike-revolution-kids",
+   "name": "BIKE REVOLUTION Kids Race",
+   "link": "https://www.facebook.com/bikerevolutionseries",
+   "page": "https://bike-revolution.ch/"
+  },
+  {
+   "kind": "series",
+   "slug": "3-nations-mtb-cup",
+   "name": "3 Nations MTB Cup",
+   "link": "https://www.facebook.com/3nationscupmtb",
+   "page": "https://www.3nationscup.eu/de/"
+  },
+  {
+   "kind": "series",
+   "slug": "peklo-severu",
+   "name": "Peklo Severu MTB",
+   "link": "https://www.facebook.com/PekloSeveru",
+   "page": "https://www.pekloseveru.cz/cz/"
+  },
+  {
+   "kind": "series",
+   "slug": "inspiro-mtb-cup",
+   "name": "Inspiro MTB Cup",
+   "link": "https://www.facebook.com/svcinspiro",
+   "page": "https://www.svcinspiro.cz/inspiro-mtb-cup"
+  },
+  {
+   "kind": "series",
+   "slug": "slovenia-downhill-cup",
+   "name": "Slovenia Downhill Cup",
+   "link": "https://www.facebook.com/20chocolateDownhillCup",
+   "page": "https://www.sloveniadownhillcup.si/"
+  },
+  {
+   "kind": "series",
+   "slug": "detska-tour-petra-sagana",
+   "name": "Detská Tour Petra Sagana 2026",
+   "link": "https://www.facebook.com/profile.php?id=669898986384837",
+   "page": "https://detskatour.sk/"
+  },
+  {
+   "kind": "series",
+   "slug": "mtb-race-series",
+   "name": "MTB Race Series",
+   "link": "https://www.facebook.com/mountainbikeraceseries",
+   "page": "https://mtbraceseries.ch/egg/"
+  },
+  {
+   "kind": "series",
+   "slug": "orient-gravel",
+   "name": "Orient Gravel 2026",
+   "link": "https://www.facebook.com/profile.php?id=61550319833411",
+   "page": "https://orientgravel.pl/"
+  },
+  {
+   "kind": "series",
+   "slug": "vlaanderen-mtb-kids",
+   "name": "Cycling Vlaanderen MTB Kids Series",
+   "link": "https://www.facebook.com/CyclingVlaanderen",
+   "page": "https://cycling.vlaanderen/competitie/mtb/kids-series"
+  },
+  {
+   "kind": "series",
+   "slug": "vlaanderen-mtb-xco",
+   "name": "Cycling Vlaanderen MTB XCO Series",
+   "link": "https://www.facebook.com/CyclingVlaanderen",
+   "page": "https://cycling.vlaanderen/competitie/mtb/xco-series"
+  },
+  {
+   "kind": "series",
+   "slug": "marathon-man",
+   "name": "MarathonMan Europe",
+   "link": "https://www.facebook.com/MarathonManEurope",
+   "page": "https://www.marathon-man.eu/"
+  },
+  {
+   "kind": "series",
+   "slug": "bayerwald-mtb-cup",
+   "name": "Bayerwald MTB Cup",
+   "link": "https://www.facebook.com/BayerwaldMTBCup",
+   "page": "https://www.bayerwald-mtb-cup.com/"
+  },
+  {
+   "kind": "series",
+   "slug": "alb-gold-juniors-cup",
+   "name": "ALB-GOLD Juniors-Cup",
+   "link": "https://www.facebook.com/albgoldjuniorscup",
+   "page": "https://albgold-juniorscup.de/"
+  },
+  {
+   "kind": "series",
+   "slug": "jarni-bahno",
+   "name": "Jarní Bahno",
+   "link": "https://www.facebook.com/bahnokv",
+   "page": "https://bahno.ambike.com/"
+  },
+  {
+   "kind": "series",
+   "slug": "cyklomanek",
+   "name": "Cyklománek Ori bikeservis cup",
+   "link": "https://www.facebook.com/profile.php?id=61592924619796",
+   "page": "https://www.cykloman.cz/cyklomanek-2026"
+  },
+  {
+   "kind": "series",
+   "slug": "mtb-hessencup",
+   "name": "MTB-Hessencup",
+   "link": "https://www.facebook.com/profile.php?id=109488003936387",
+   "page": "https://wp.mtb-hessencup.de/"
+  },
+  {
+   "kind": "series",
+   "slug": "vychod-road-liga",
+   "name": "Východ Road Liga",
+   "link": "https://www.facebook.com/Vychodroadligaeu",
+   "page": "https://www.vychodroadliga.sk/"
+  },
+  {
+   "kind": "series",
+   "slug": "cykloman-abner-cup",
+   "name": "Cykloman Abner Cup",
+   "link": "https://www.facebook.com/profile.php?id=61592924619796",
+   "page": "https://www.cykloman.cz/"
+  },
+  {
+   "kind": "series",
+   "slug": "sloenduro",
+   "name": "SloEnduro",
+   "link": "https://www.facebook.com/sloenduro",
+   "page": "https://www.sloenduro.com/"
+  },
+  {
+   "kind": "series",
+   "slug": "poland-bike-road",
+   "name": "Poland Bike Road 2026",
+   "link": "https://www.facebook.com/Poland.Bike.Road",
+   "page": "https://polandbikeroad.pl/"
+  },
+  {
+   "kind": "series",
+   "slug": "kids-bike-cup-valais",
+   "name": "Kids Bike Cup Valais/Wallis",
+   "link": "https://www.facebook.com/valais.wallis.cycling",
+   "page": "https://valais-cycling.ch/de/kids-bike-cup-valais-wallis/"
+  }
+ ]
+}

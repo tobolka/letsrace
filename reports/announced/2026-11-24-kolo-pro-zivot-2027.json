@@ -1,0 +1,15 @@
+{
+  "source": "https://www.kolopro.cz/zavody/",
+  "website": "https://www.kolopro.cz/",
+  "series": "kolo-pro-zivot",
+  "races": [
+    { "start": "2027-04-24", "name": "Bikemaraton Beroun", "quote": "24. dubna – Bikemaraton Beroun", "previous": "bikemaraton-beroun-2026" },
+    { "start": "2027-05-15", "name": "Mladá Boleslav Tour", "quote": "15. května – Mladá Boleslav Tour", "previous": "mlada-boleslav-tour-2026" },
+    { "start": "2027-05-22", "name": "Oderská mlýnice", "quote": "22. května – Oderská mlýnice", "previous": "oderska-mlynice-2026" },
+    { "start": "2027-06-26", "name": "Bikemaraton Drásal", "quote": "26. června – Bikemaraton Drásal", "previous": "bikemaraton-drasal-2026" },
+    { "start": "2027-08-14", "name": "Manitou Železné hory", "quote": "14. srpna – Manitou Železné hory", "previous": "manitou-zelezne-hory-2026" },
+    { "start": "2027-09-04", "name": "Znojmo Burčák Tour", "quote": "4. září – Znojmo Burčák Tour", "previous": "znojmo-burcak-tour-2026" },
+    { "start": "2027-09-11", "name": "Soumar Trophy Prachatice", "quote": "11. září – Soumar Trophy Prachatice", "previous": "soumar-trophy-prachatice-2026" },
+    { "start": "2027-09-25", "name": "Ralsko MTB Tour", "quote": "25. září – Ralsko MTB Tour", "previous": "ralsko-mtb-tour-2026" }
+  ]
+}

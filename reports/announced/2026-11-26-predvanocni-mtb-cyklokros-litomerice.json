@@ -1,0 +1,22 @@
+{
+  "source": "https://www.litomerice.cz/vypis-akci/details/2026-12-19/69754-predvanocni-mtb-cyklokros-1",
+  "website": "https://bmx-litomerice.webnode.cz/",
+  "races": [
+    {
+      "start": "2026-12-19",
+      "name": "Předvánoční MTB cyklokros",
+      "quote": "Sobota, 19. prosinec 2026 v 10:15",
+      "locationId": "7d5cfa46-5896-46bb-8cda-17bce66f7e86",
+      "disciplines": [
+        "cx"
+      ],
+      "ageCategories": [
+        "kids",
+        "youth",
+        "amateur"
+      ],
+      "level": "local",
+      "competitionType": "community"
+    }
+  ]
+}
