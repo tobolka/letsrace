@@ -150,6 +150,13 @@ function stepError({stderr='',output='',message='',code=null}={},maxChars=300){
  }
  return kept.length?kept.join(' | '):null;
 }
+/** Format a step failure with its captured stderr/stdout detail, without duplicating `e.message`. */
+function formatStepError(e){
+ const message=String(e?.message??e??'');
+ const detail=stepError({stderr:e?.stderr,output:e?.output,message,code:e?.code??1});
+ const trimmed=message.trim();
+ return detail&&detail!==trimmed&&detail!==sanitizeError(trimmed)?`${message}: ${detail}`:message;
+}
 /** What a step may say about itself on a line `step_outcome {"outcome":…,"reason":…}`. */
 const STEP_OUTCOMES=['done','partial','timeout','blocked','waiting','failed'];
 /**
@@ -266,7 +273,7 @@ async function main(){
  const season=editionSeason(),archive=path.join(data,`organiser-check-${season+1}`);const organiser={read:0,attempted:0,proposed:0,published:0,deferred:false};report.organiser=organiser;
  let remote,failed=null;
  // A step cut off because the Mac fell asleep did not fail; it simply runs again on the next cycle.
- const note=e=>{if(sleptInStage()){(report.sleptDuring??=[]).push(report.stage);console.warn(`Krok „${report.stage}“ přerušil spánek Macu: ${e.message}`);return;}const detail=stepError(e);const msg=detail?`${e.message}: ${detail}`:e.message;failed??=msg;console.error(`!!! ${msg}`);};
+ const note=e=>{if(sleptInStage()){(report.sleptDuring??=[]).push(report.stage);console.warn(`Krok „${report.stage}“ přerušil spánek Macu: ${e.message}`);return;}const msg=formatStepError(e);failed??=msg;console.error(`!!! ${msg}`);};
  try{
   stage('Zjišťuji, co je potřeba udělat');
   await run('/bin/bash',['scripts/local-db.sh','start']);
@@ -659,4 +666,4 @@ async function main(){
   console.log(`=== done ${report.finishedAt}\n=== failed steps: ${report.state==='attention'?1:0}\n=== deferred steps: 0`);
  }
 }
-module.exports={holdAfter,heldNow,sleptThrough,FAILURE_DELAYS_MS,stepOutcome,STEP_OUTCOMES,stepError,sanitizeError,acquireLock,run,organiserDue,targetNeeded,targetWanted,editionSeason,coverageFrom,aiAllowanceLeft,aiBudgetWait,nextPragueDay};if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1;});
+module.exports={holdAfter,heldNow,sleptThrough,FAILURE_DELAYS_MS,stepOutcome,STEP_OUTCOMES,stepError,formatStepError,sanitizeError,acquireLock,run,organiserDue,targetNeeded,targetWanted,editionSeason,coverageFrom,aiAllowanceLeft,aiBudgetWait,nextPragueDay};if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1;});

@@ -31,7 +31,7 @@ const changes = parse(join(directory, "changes.ndjson"));
 
 const PSQL = `${process.env.LOCAL_PG_BIN ?? "/opt/homebrew/opt/postgresql@17/bin"}/psql`;
 const catalogue = JSON.parse(execFileSync(PSQL, ["-h", "127.0.0.1", "-p", "54329", "-U", "postgres", "-d", process.argv.find(value => value.startsWith("--work="))?.slice(7) ?? "letsrace", "-qAt", "-c",
-  `select coalesce(json_agg(json_build_object('id', e.id, 'name', e.name, 'start_date', e.start_date, 'end_date', e.end_date, 'disciplines', e.disciplines, 'website_url', e.website_url, 'visibility', e.visibility,
+  `select coalesce(json_agg(json_build_object('id', e.id, 'name', e.name, 'start_date', e.start_date, 'end_date', e.end_date, 'slug', e.slug, 'disciplines', e.disciplines, 'website_url', e.website_url, 'visibility', e.visibility,
     'place', json_build_object('municipality', l.municipality, 'name', l.name, 'country_code', l.country_code, 'lat', l.lat, 'lng', l.lng))), '[]')
    from public.events e left join public.locations l on l.id = e.location_id where e.start_date >= current_date - 2`],
   { encoding: "utf8", maxBuffer: 2 ** 30, env: { ...process.env, LC_ALL: "en_US.UTF-8", NODE_OPTIONS: "" } })) as (KnownRace & { visibility: string })[];
@@ -41,7 +41,8 @@ const fromCopy = new Map(catalogue.map(row => [row.id, row.place]));
 // Two new records of one race must not both pass, so new races are compared with each other too.
 const target = process.argv.find(value => value.startsWith("--catalogue="))?.slice(12);
 if (target && !/^letsrace_[a-z0-9_]+$/.test(target)) throw Error("Invalid local catalogue name");
-const live = target ? JSON.parse(execFileSync(PSQL, ["-h","127.0.0.1","-p","54329","-U","postgres","-d",target,"-qAt","-c", `select coalesce(json_agg(json_build_object('id',e.id,'name',e.name,'start_date',e.start_date,'end_date',e.end_date,'disciplines',e.disciplines,'website_url',e.website_url,'visibility',e.visibility,'place',json_build_object('municipality',l.municipality,'name',l.name,'country_code',l.country_code,'lat',l.lat,'lng',l.lng))),'[]') from public.events e left join public.locations l on l.id=e.location_id where e.start_date>=current_date-2`], {encoding:"utf8",maxBuffer:2**30,env:{...process.env,LC_ALL:"en_US.UTF-8",NODE_OPTIONS:""}})) as typeof catalogue : [];
+const live = target ? JSON.parse(execFileSync(PSQL, ["-h","127.0.0.1","-p","54329","-U","postgres","-d",target,"-qAt","-c", `select coalesce(json_agg(json_build_object('id',e.id,'name',e.name,'start_date',e.start_date,'end_date',e.end_date,'slug',e.slug,'disciplines',e.disciplines,'website_url',e.website_url,'visibility',e.visibility,'place',json_build_object('municipality',l.municipality,'name',l.name,'country_code',l.country_code,'lat',l.lat,'lng',l.lng))),'[]') from public.events e left join public.locations l on l.id=e.location_id where e.start_date>=current_date-2`], {encoding:"utf8",maxBuffer:2**30,env:{...process.env,LC_ALL:"en_US.UTF-8",NODE_OPTIONS:""}})) as typeof catalogue : [];
+const targetSlugs = new Set<string>(target ? (JSON.parse(execFileSync(PSQL, ["-h", "127.0.0.1", "-p", "54329", "-U", "postgres", "-d", target, "-qAt", "-c", "select coalesce(json_agg(slug), '[]') from public.events where slug is not null"], { encoding: "utf8", maxBuffer: 2 ** 30, env: { ...process.env, LC_ALL: "en_US.UTF-8", NODE_OPTIONS: "" } })) as string[]) : []);
 // A hidden or unpublished record still represents an existing race. Publishing
 // a second ID would bypass the operator's earlier decision about that record.
 const known = [...new Map([...catalogue,...live].map(row=>[row.id,row])).values()];
@@ -141,6 +142,7 @@ for (const change of changes) {
   if (race.visibility === "public" && !sourced.has(race.id)) problems.push("no_source_read_in_this_pass");
   // Already on the server under this very source row: held as that, never as a possible double.
   if (race.visibility === "public" && madeOnServer.has(race.id)) { const at = problems.indexOf("may_already_be_listed"); if (at >= 0) problems.splice(at, 1); problems.push("already_on_server"); }
+  if (race.visibility === "public" && race.slug && targetSlugs.has(race.slug) && !problems.includes("may_already_be_listed") && !problems.includes("already_on_server")) problems.push("slug_already_on_server");
   if (race.visibility === "public" && onTarget) {
     const links = changes.filter(c=>c.tab==="public.event_sources" && (c.owner ?? c.after?.event_id)===race.id);
     for (const link of links) {
@@ -160,6 +162,7 @@ await mapPool(checked.filter(item => item.race.visibility === "public" && item.p
   const url = sourceUrls.get(race.id)!;
   if (await radsportRideSettled(url)) settledRideSources.add(url);
 });
+const seenBatchSlugs = new Set<string>();
 for (const { race, place, problems } of checked) {
   const dateSeen = dateSeenOn.get(race.id) ?? null;
   if(rideSources.has(sourceUrls.get(race.id) ?? ""))problems.push("listed_as_a_ride");
@@ -177,7 +180,15 @@ for (const { race, place, problems } of checked) {
     heldRaces.push({ name: race.name, date: race.start_date, because: problems, id: race.id, source: sourceUrls.get(race.id) ?? null, place: place?.municipality ?? place?.name ?? null, country: place?.country_code ?? null });
     for (const problem of problems) summary[problem] = (summary[problem] ?? 0) + 1;
   } else if (race.visibility === "public") {
-    kept.push({ name: race.name, date: race.start_date, place: place?.municipality ?? place?.name ?? null, country: place?.country_code ?? null, source: sourceUrls.get(race.id) ?? null, dateSeenOnSource: dateSeen, id: race.id, location: race.location_id ?? null });
+    if (race.slug && seenBatchSlugs.has(race.slug)) {
+      const heldProblems = ["may_already_be_listed"];
+      reasons.set(race.id, heldProblems);
+      heldRaces.push({ name: race.name, date: race.start_date, because: heldProblems, id: race.id, source: sourceUrls.get(race.id) ?? null, place: place?.municipality ?? place?.name ?? null, country: place?.country_code ?? null });
+      summary["may_already_be_listed"] = (summary["may_already_be_listed"] ?? 0) + 1;
+    } else {
+      if (race.slug) seenBatchSlugs.add(race.slug);
+      kept.push({ name: race.name, date: race.start_date, place: place?.municipality ?? place?.name ?? null, country: place?.country_code ?? null, source: sourceUrls.get(race.id) ?? null, dateSeenOnSource: dateSeen, id: race.id, location: race.location_id ?? null });
+    }
   }
 }
 

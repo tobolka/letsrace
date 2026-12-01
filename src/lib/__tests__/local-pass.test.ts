@@ -369,6 +369,46 @@ describe("last look at new races", () => {
     const known = { id: "merged-alias", name: "DWH Cross Wels", start_date: "2026-11-08", disciplines: ["cx"], website_url: "https://www.rc-ovilava-wels.at/", place: { municipality: "Wels", country_code: "AT" } };
     expect(check({ name: "DWH Cross Wels Nationales Rennen mit Jedermannfrau Gravel MTB Rennen und BOA Mini Grand Prix", start_date: "2026-11-08", disciplines: ["mtb", "road", "gravel"], website_url: "https://rc-ovilava-wels.at/" }, { municipality: "4600 Wels", country_code: "AT" }, [known])).toContain("may_already_be_listed");
   });
+  it("holds a race whose slug matches a known race even when disciplines and coordinates differ", () => {
+    const known: KnownRace = {
+      id: "old-radegund",
+      name: "Pump The Village St. Radegund",
+      start_date: "2027-05-22",
+      slug: "pump-the-village-st-radegund-2027",
+      disciplines: ["mtb"],
+      place: { municipality: "St. Radegund", country_code: "AT", lat: 48.097, lng: 12.765 },
+    };
+    const incoming = {
+      id: "new-radegund",
+      name: "Pump The Village St. Radegund",
+      start_date: "2027-05-22",
+      slug: "pump-the-village-st-radegund-2027",
+      disciplines: ["bmx"],
+    };
+    const styriaPlace = { municipality: "St. Radegund", country_code: "AT", lat: 47.181, lng: 15.489 };
+    expect(newRaceProblems(incoming, styriaPlace, [known], "2026-11-05")).toContain("may_already_be_listed");
+    // Even with unrelated name/date/place, identical slug still triggers may_already_be_listed.
+    expect(newRaceProblems({ ...incoming, name: "Different Race Name", start_date: "2027-08-01" }, { municipality: "Graz", country_code: "AT", lat: 47.07, lng: 15.44 }, [known], "2026-11-05")).toContain("may_already_be_listed");
+  });
+  it("does not hold a race with an identical slug when the pair is in separate", () => {
+    const known: KnownRace = {
+      id: "old-radegund",
+      name: "Pump The Village St. Radegund",
+      start_date: "2027-05-22",
+      slug: "pump-the-village-st-radegund-2027",
+      disciplines: ["mtb"],
+      place: { municipality: "St. Radegund", country_code: "AT", lat: 48.097, lng: 12.765 },
+    };
+    const incoming = {
+      id: "new-radegund",
+      name: "Pump The Village St. Radegund",
+      start_date: "2027-05-22",
+      slug: "pump-the-village-st-radegund-2027",
+      disciplines: ["bmx"],
+    };
+    const styriaPlace = { municipality: "St. Radegund", country_code: "AT", lat: 47.181, lng: 15.489 };
+    expect(newRaceProblems(incoming, styriaPlace, [known], "2026-11-05", new Set([[incoming.id, known.id].sort().join("|")]))).not.toContain("may_already_be_listed");
+  });
 });
 
 it("holds a source change with its race even when the link itself did not change", () => {

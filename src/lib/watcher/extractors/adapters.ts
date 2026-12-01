@@ -668,10 +668,23 @@ export async function extractWithAdapter(
     return { events: parseRoadCup(url, html), strategy: "adapter:roadcup" };
   }
   if (host === "dsergebnis.de" || host.endsWith(".dsergebnis.de")) {
-    return {
-      events: parseDsergebnisCalendar(html, url).map(dsergebnisParsedEvent),
-      strategy: "adapter:dsergebnis",
-    };
+    const rows = parseDsergebnisCalendar(html, url);
+    if (rows.length > 0) {
+      return {
+        events: rows.map(dsergebnisParsedEvent),
+        strategy: "adapter:dsergebnis",
+      };
+    }
+    let pathname = "/";
+    try {
+      pathname = new URL(url).pathname;
+    } catch {
+      /* keep "/" */
+    }
+    if (pathname === "/" || /^\/termine/i.test(pathname)) {
+      return { events: [], strategy: "adapter:dsergebnis" };
+    }
+    return null;
   }
   if (isPzkolHost(host)) {
     return { events: await parsePzkolSeasons(url, html), strategy: "adapter:pzkol" };

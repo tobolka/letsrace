@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { extractWithAdapter } from "@/lib/watcher/extractors/adapters";
 import {
   b4SportParsedEvent,
   b4SportSearchDateUrl,
@@ -109,6 +110,32 @@ describe("DE & PL cycling portals (dsergebnis.de & b4sportonline.pl)", () => {
       registrationUrl: "https://race-hub.io/org/dsergebnis",
       resultsUrl: "https://results.sporthive.com/for/PC234718",
     });
+  });
+
+  it("routes dsergebnis.de homepage and /termine through adapter:dsergebnis, but returns null on subpages without calendar lines", async () => {
+    const calendarHtml = `<div id="content_area"><div class="j-text">
+      <p>15.11.2026 BL Cyclo Cross Stahnsdorf</p>
+    </div></div>`;
+    const subpageHtml = `<div id="content_area"><div class="j-text">
+      <p>NRW Cross Cup 2026 — Termine und Ausschreibung</p>
+    </div></div>`;
+
+    const homeRes = await extractWithAdapter("dsergebnis.de", "https://www.dsergebnis.de/", calendarHtml);
+    expect(homeRes?.strategy).toBe("adapter:dsergebnis");
+    expect(homeRes?.events).toHaveLength(1);
+
+    const emptyHomeRes = await extractWithAdapter("dsergebnis.de", "https://www.dsergebnis.de/", subpageHtml);
+    expect(emptyHomeRes).toEqual({ events: [], strategy: "adapter:dsergebnis" });
+
+    const emptyTermineRes = await extractWithAdapter("dsergebnis.de", "https://www.dsergebnis.de/termine/", subpageHtml);
+    expect(emptyTermineRes).toEqual({ events: [], strategy: "adapter:dsergebnis" });
+
+    const subpageRes = await extractWithAdapter(
+      "dsergebnis.de",
+      "https://www.dsergebnis.de/nrw-cross-cup-2026/",
+      subpageHtml,
+    );
+    expect(subpageRes).toBeNull();
   });
 
   it("parses b4sportonline.pl search cards, formats Polish places, and excludes running events even with cycling organizer", () => {

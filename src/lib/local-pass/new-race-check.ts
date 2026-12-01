@@ -11,11 +11,11 @@ import { normalizeName } from "@/lib/domain";
 import { judgeRide } from "@/lib/pipeline2/rides";
 
 export type NewRace = {
-  id: string; name: string; start_date: string; end_date?: string | null; visibility?: string | null; event_type?: string | null;
+  id: string; name: string; start_date: string; end_date?: string | null; slug?: string | null; visibility?: string | null; event_type?: string | null;
   disciplines?: string[] | null; website_url?: string | null; location_id?: string | null;
 };
 export type Place = { municipality?: string | null; name?: string | null; country_code?: string | null; lat?: number | null; lng?: number | null };
-export type KnownRace = { id: string; name: string; start_date: string; end_date?: string | null; disciplines?: string[] | null; website_url?: string | null; place?: Place | null };
+export type KnownRace = { id: string; name: string; start_date: string; end_date?: string | null; slug?: string | null; disciplines?: string[] | null; website_url?: string | null; place?: Place | null };
 
 /** Only discipline or generic words: "SHORT TRACK" could be any race anywhere. */
 const ONLY_GENERIC_WORDS = /^(?:(?:short|track|xco|xcc|xcm|xce|xc|mtb|bmx|road|gravel|cyclocross|cyklokros|ciclocross|enduro|downhill|dh|race|rennen|zavod|závod|corsa|gara|wyscig|wyścig|maraton|marathon|cup|pohár|pohar|kriterium|kritérium|criterium|časovka|casovka|zeitfahren|gp|grand|prix|kids|dětský|detsky|junior|\d+\.?)\s*)+$/i;
@@ -53,6 +53,7 @@ export function newRaceProblems(race: NewRace, place: Place | null | undefined, 
   for (const known of catalogue) {
     if (known.id === race.id) continue;
     if (separate?.has(pairKey(race.id, known.id))) continue;
+    if (race.slug && known.slug && race.slug === known.slug) { problems.push("may_already_be_listed"); break; }
     if (!datesCompatible({ startDate: known.start_date, endDate: known.end_date }, { startDate: race.start_date, endDate: race.end_date }, 1)) continue;
     // A broad calendar title can label a CX event MTB/road/gravel. Conflicting
     // discipline tags must not silently resurrect a previously merged alias.

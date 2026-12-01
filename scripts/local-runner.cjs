@@ -56,6 +56,12 @@ function systemSample() {
  return out;
 }
 function managedCommand(root, override) { return override || path.join(root,'scripts/local-cycle.sh'); }
+/** Extract a clean error message from a runner log line, stripping any `!!! ` prefix. */
+function parseErrorLine(line) {
+ const raw = String(line ?? '');
+ if (!/^!!! |^Error:|^error:/i.test(raw)) return null;
+ return raw.replace(/^!!!\s*/, '').slice(0, 500) || null;
+}
 function main() {
  const root = path.resolve(__dirname, '..');
  const data = process.env.LETSRACE_DATA_DIR || path.join(os.homedir(),'Library/Application Support/LetsRace/data');
@@ -213,7 +219,7 @@ function main() {
     if(line.startsWith('pipeline_discovery ')){try{state.counters.leads+=Number(JSON.parse(line.slice(19)).leads||0);}catch{}}
     if(line.startsWith('pipeline_federation ')){try{const m=JSON.parse(line.slice(20)),old=json(path.join(data,'pipeline-browser-status.json'));atomic(path.join(data,'pipeline-browser-status.json'),{...m,at:new Date().toISOString(),log:state.logPath,lastReadAt:m.read>0?new Date().toISOString():old.lastReadAt,lastReadCount:m.read>0?m.read:old.lastReadCount});if(task==='federation'){state.counters.reads++;state.counters.created+=Number(m.created||0);state.counters.updated+=Number(m.updated||0);}}catch{}}
     if(line.startsWith('pipeline_candidates ')){try{state.counters.queued+=Number(JSON.parse(line.slice(20)).queued||0);}catch{}}
-    if(/^!!! |^Error:|^error:/i.test(line))state.lastError=line.slice(0,500);
+    const errorLine=parseErrorLine(line);if(errorLine)state.lastError=errorLine;
    }
   };
   child.stdout.on('data',record);child.stderr.on('data',record);
@@ -267,5 +273,5 @@ function main() {
  process.on('SIGTERM',shutdown);process.on('SIGINT',shutdown);
  save();tick();setInterval(tick,10000);
 }
-module.exports={managedCommand,health,isDeferredExit,alive,json,atomic,rememberResult,recentResults,normalizeResult};
+module.exports={managedCommand,health,isDeferredExit,alive,json,atomic,rememberResult,recentResults,normalizeResult,parseErrorLine};
 if(require.main===module)main();

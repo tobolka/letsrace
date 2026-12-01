@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 
 const require = createRequire(import.meta.url);
 const { nextRunAt, moreWorkLeft, CARRY_ON_MS, SHORTEST_WAIT_MS, LONGEST_WAIT_MS } = require("../../../scripts/local-schedule.cjs");
-const { organiserDue, targetNeeded, coverageFrom, run, stepError, sanitizeError } = require("../../../scripts/local-cycle.cjs");
+const { organiserDue, targetNeeded, coverageFrom, run, stepError, formatStepError, sanitizeError } = require("../../../scripts/local-cycle.cjs");
+const { parseErrorLine } = require("../../../scripts/local-runner.cjs");
 const { eventFills, locationFill } = require("../../../scripts/local-fills.cjs");
 const now = Date.parse("2026-11-05T12:00:00Z");
 const at = (ms: number) => new Date(now + ms).toISOString();
@@ -181,5 +182,36 @@ describe("capturing stderr and failure details from local-cycle steps", () => {
       code: 1,
       stderr: expect.stringContaining("UCI failed"),
     });
+  });
+
+  it("does not duplicate plain Error messages when stderr/output are absent or identical", () => {
+    const plain = new Error("Odeslání narazilo na konflikt; původní údaje zůstávají beze změny");
+    expect(formatStepError(plain)).toBe("Odeslání narazilo na konflikt; původní údaje zůstávají beze změny");
+    expect(formatStepError({ message: "Conflict on target", stderr: "Conflict on target\n", code: 1 })).toBe("Conflict on target");
+    expect(formatStepError({ message: "  Conflict on target  ", stderr: "Conflict on target", code: 1 })).toBe("  Conflict on target  ");
+  });
+
+  it("appends distinct stderr or output details in formatStepError", () => {
+    const err = Object.assign(new Error("local-sync.cjs: 1"), {
+      code: 1,
+      stderr: "duplicate key value violates unique constraint\n",
+      output: "",
+    });
+    expect(formatStepError(err)).toBe("local-sync.cjs: 1: duplicate key value violates unique constraint");
+    expect(
+      formatStepError({ message: "local-sync.cjs: 1", code: 1, stderr: "", output: "Something broke on stdout\n" }),
+    ).toBe("local-sync.cjs: 1: Something broke on stdout");
+  });
+
+  it("strips the leading !!! marker from runner error lines", () => {
+    expect(parseErrorLine("!!! Odeslání narazilo na konflikt; původní údaje zůstávají beze změny")).toBe(
+      "Odeslání narazilo na konflikt; původní údaje zůstávají beze změny",
+    );
+    expect(parseErrorLine("!!!   Extra spaces")).toBe("Extra spaces");
+    expect(parseErrorLine("Error: spawn ENOENT")).toBe("Error: spawn ENOENT");
+    expect(parseErrorLine("error: connection refused")).toBe("error: connection refused");
+    expect(parseErrorLine("=== Stage name (2026-12-01)")).toBeNull();
+    expect(parseErrorLine("!!! ")).toBeNull();
+    expect(parseErrorLine(`!!! ${"x".repeat(520)}`)).toHaveLength(500);
   });
 });
