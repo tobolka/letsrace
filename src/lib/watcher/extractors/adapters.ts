@@ -44,6 +44,7 @@ import {
 import { parseCubeCup } from "@/lib/watcher/extractors/cubecup";
 import { parseTbcSerie } from "@/lib/watcher/extractors/tbcserie";
 import { isRoadCupUrl, parseRoadCup } from "@/lib/watcher/extractors/roadcup";
+import { isKolarnaOderskyPoharUrl, parseKolarnaOderskyPohar } from "@/lib/watcher/extractors/kolarna";
 import { dsergebnisParsedEvent, parseDsergebnisCalendar } from "@/lib/catalog/de-pl-portals";
 import {
   parseAlbGoldJuniors,
@@ -666,6 +667,9 @@ export async function extractWithAdapter(
   }
   if (isRoadCupUrl(url)) {
     return { events: parseRoadCup(url, html), strategy: "adapter:roadcup" };
+  }
+  if (isKolarnaOderskyPoharUrl(url)) {
+    return { events: parseKolarnaOderskyPohar(url, html), strategy: "adapter:kolarna-odersky-pohar" };
   }
   if (host === "dsergebnis.de" || host.endsWith(".dsergebnis.de")) {
     return {
