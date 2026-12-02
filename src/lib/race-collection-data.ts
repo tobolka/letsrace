@@ -21,17 +21,24 @@ const loadSummaries = unstable_cache(async (window: CollectionWindow): Promise<C
 /** Cache the small counts, rather than megabytes of full race records. */
 export const listCollectionSummaries = cache(() => loadSummaries(collectionWindow()));
 
+const loadRaceCollection = unstable_cache(
+  async (slug: CollectionSlug, countryCode: string | null, window: CollectionWindow) => {
+    const { from, to } = collectionDates(slug, window);
+    const events = await listEvents({
+      countryCodes: (collectionFixedCountry(slug) ?? countryCode) ? [(collectionFixedCountry(slug) ?? countryCode)!] : undefined,
+      includeCategories: isSeasonCollection(slug),
+      disciplines: slug === "cz-mtb-2027" ? ["mtb"] : undefined,
+      dateFrom: from,
+      dateTo: to,
+      ageCategories: collectionAgeCategories(slug),
+    });
+    return { window, events: events.filter((event) => belongsToCollection(event, slug, window)) };
+  },
+  ["race-collection-v1"],
+  { revalidate: 60 * 60 * 6, tags: [PUBLIC_CATALOGUE_TAG, PUBLIC_CATALOGUE_VIEWS_TAG] },
+);
+
 /** Shared by metadata and the page, with the same membership rules as the sitemap. */
-export const getRaceCollection = cache(async (slug: CollectionSlug, countryCode?: string) => {
-  const window = collectionWindow();
-  const { from, to } = collectionDates(slug, window);
-  const events = await listEvents({
-    countryCodes: (collectionFixedCountry(slug) ?? countryCode) ? [collectionFixedCountry(slug) ?? countryCode!] : undefined,
-    includeCategories: isSeasonCollection(slug),
-    disciplines: slug === "cz-mtb-2027" ? ["mtb"] : undefined,
-    dateFrom: from,
-    dateTo: to,
-    ageCategories: collectionAgeCategories(slug),
-  });
-  return { window, events: events.filter((event) => belongsToCollection(event, slug, window)) };
-});
+export const getRaceCollection = cache((slug: CollectionSlug, countryCode?: string) =>
+  loadRaceCollection(slug, countryCode ?? null, collectionWindow()),
+);

@@ -1,11 +1,12 @@
 import { StalePublication } from "@/lib/pipeline/publication";
 import { fetchPublic } from "@/lib/http/safe-url";
-import { locales, type Locale } from "@/lib/i18n/messages";
+import { type Locale } from "@/lib/i18n/messages";
 import { localePath } from "@/lib/localized-paths";
 import { getSiteUrl } from "@/lib/seo";
 import { boundedBody } from "@/lib/watcher/http";
 
-export const publicationLocaleWaves = [locales.slice(0, 3), locales.slice(3)];
+export const publicationCheckLocales = ["cs", "en"] as const satisfies readonly Locale[];
+export const publicationLocaleWaves: readonly (readonly Locale[])[] = [publicationCheckLocales];
 export const DEFAULT_LOCALE_WAVE_DELAY_MS = 250;
 
 export class RateLimitedPublication extends Error {}
@@ -49,5 +50,5 @@ export async function checkPublicationLocales(
     if (rateLimited) throw rateLimited.reason;
     if (rejected[0]) throw rejected[0].reason;
   }
-  return [...locales];
+  return [...publicationCheckLocales];
 }

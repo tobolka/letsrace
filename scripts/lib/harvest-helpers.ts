@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { parse } from "dotenv";
 import type { ParsedEvent } from "../../src/lib/domain";
 import type { PracticalDetails } from "../../src/lib/practical-details";
@@ -52,18 +54,74 @@ export function loadLocalEnv() {
   } catch { /* runner provides env */ }
 }
 
-export async function loadCatalogue(sinceDate: string): Promise<CatalogueRow[]> {
+const HARVEST_CATALOGUE_TTL_MS = 4 * 60 * 60 * 1000;
+
+export type LoadCatalogueOptions = {
+  ttlMs?: number;
+  cacheDir?: string;
+  bypassCache?: boolean;
+  now?: number;
+};
+
+type CachedCatalogue = {
+  cachedAt: number;
+  sinceDate: string;
+  rows: CatalogueRow[];
+};
+
+/**
+ * Loads catalogue rows from Supabase starting at `sinceDate`, sharing a short-lived
+ * on-disk cache in `os.tmpdir()` so sequential daily harvest scripts reuse one pull.
+ */
+export async function loadCatalogue(sinceDate: string, options: LoadCatalogueOptions = {}): Promise<CatalogueRow[]> {
+  const ttlMs = options.ttlMs ?? HARVEST_CATALOGUE_TTL_MS;
+  const now = options.now ?? Date.now();
+  const cacheDir = options.cacheDir ?? tmpdir();
+  const safeDate = sinceDate.replace(/[^a-zA-Z0-9_-]/g, "_");
+  const cachePath = join(cacheDir, `letsrace-harvest-catalogue-${safeDate}.json`);
+
+  if (!options.bypassCache && ttlMs > 0) {
+    try {
+      const cached = JSON.parse(readFileSync(cachePath, "utf8")) as Partial<CachedCatalogue>;
+      if (
+        typeof cached?.cachedAt === "number" &&
+        Number.isFinite(cached.cachedAt) &&
+        now - cached.cachedAt >= 0 &&
+        now - cached.cachedAt < ttlMs &&
+        cached.sinceDate === sinceDate &&
+        Array.isArray(cached.rows)
+      ) {
+        return cached.rows;
+      }
+    } catch {
+      // Cache miss, expired, or unreadable: fall back to live Supabase read.
+    }
+  }
+
   const { createServerSupabase } = await import("../../src/lib/supabase/server");
   const { readAllRows } = await import("../../src/lib/supabase/read-all");
   const db = createServerSupabase();
-  return readAllRows((from, to) =>
+  const rows = (await readAllRows((from, to) =>
     db
       .from("events")
       .select("id,name,start_date,end_date,visibility,merged_into_id,public_revision,website_url,regulations_url,registration_url,registration_closes_at,location:locations(municipality,country_code)")
       .gte("start_date", sinceDate)
       .order("start_date")
       .range(from, to),
-  ) as unknown as Promise<CatalogueRow[]>;
+  )) as unknown as CatalogueRow[];
+
+  if (!options.bypassCache && ttlMs > 0) {
+    try {
+      mkdirSync(cacheDir, { recursive: true });
+      const tempPath = `${cachePath}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`;
+      writeFileSync(tempPath, JSON.stringify({ cachedAt: now, sinceDate, rows } satisfies CachedCatalogue), "utf8");
+      renameSync(tempPath, cachePath);
+    } catch {
+      // Cache persistence is best-effort.
+    }
+  }
+
+  return rows;
 }
 
 /** Finds an existing catalogue record matching this race (public, hidden, or merged). */

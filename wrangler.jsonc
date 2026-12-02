@@ -21,6 +21,12 @@
       "service": "letsrace"
     }
   ],
+  "r2_buckets": [
+    {
+      "binding": "NEXT_INC_CACHE_R2_BUCKET",
+      "bucket_name": "letsrace-inc-cache"
+    }
+  ],
   "vars": {
     "NEXT_PUBLIC_SITE_URL": "https://letsrace.cz",
     "NEXT_PUBLIC_SUPABASE_URL": "https://xlomrxswdcekarazaahx.supabase.co",

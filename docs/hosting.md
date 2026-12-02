@@ -62,8 +62,9 @@ logs; check the effect in the database (for example `weather_history_attempts.st
 
 ## Caching
 
-- Prerendered pages come from the static assets (`staticAssetsIncrementalCache` in
-  `open-next.config.ts`); they refresh only on deploy.
+- Incremental and `unstable_cache` entries live in the R2 bucket `letsrace-inc-cache`
+  (`NEXT_INC_CACHE_R2_BUCKET` via `withRegionalCache(r2IncrementalCache, { mode: "long-lived" })`
+  in `open-next.config.ts`).
 - `cloudflare-worker.ts` keeps public pages and API answers in the Workers cache for as long as
   `CDN-Cache-Control: public, s-maxage=N` says, capped at 30 minutes. There is no tag-based purge:
   a change reaches visitors after at most that time. Look for the response header `x-edge-cache: HIT`.

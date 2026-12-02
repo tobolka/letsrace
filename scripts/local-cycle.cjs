@@ -48,6 +48,7 @@ const FILLED_RACES_PER_CYCLE=60,FILLED_RACES_PER_DAY=300;
 /** An operator's pause reaches the reader without a whole catalogue dump. */
 const PAUSE_SYNC_MS=HOUR/2;
 const ASSESS_AT_LEAST_EVERY_MS=24*HOUR;
+const EDITION_COVERAGE_EVERY_MS=6*HOUR;
 const EDITION_ASSESSMENT_VERSION=2;
 /** How long a finished step's last lines may take to arrive. */
 const OUTPUT_DRAIN_MS=2000;
@@ -569,7 +570,7 @@ async function main(){
   if(report.targetRead&&!failed){state.heldRaces=report.heldRaces;saveState();}
   // Edition coverage counts the live server catalogue (including manually added races), not just the Mac copy.
   const coverageFile=path.join(data,'edition-coverage.json');
-  if(report.publishedNewRaces>0||dueEvery(state.editionCoverageAt,HOUR)||!fs.existsSync(coverageFile)){
+  if(report.publishedNewRaces>0||dueEvery(state.editionCoverageAt,EDITION_COVERAGE_EVERY_MS)||!fs.existsSync(coverageFile)){
    try{
     const updated=await node(tsx,['scripts/update-edition-coverage.ts',`--season=${season}`,`--countries=${COUNTRIES}`,`--out=${coverageFile}`],{timeout:60_000});
     const line=updated.output.split('\n').find(text=>text.startsWith('edition_coverage '));

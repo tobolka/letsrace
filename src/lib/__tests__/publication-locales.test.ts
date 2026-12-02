@@ -1,11 +1,10 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { locales } from "@/lib/i18n/messages";
 import { localePath } from "@/lib/localized-paths";
 
 const state = vi.hoisted(() => ({ fetchPublic: vi.fn() }));
 vi.mock("@/lib/http/safe-url", () => ({ fetchPublic: state.fetchPublic }));
 vi.mock("@/lib/seo", () => ({ getSiteUrl: () => "https://letsrace.test" }));
-import { checkPublicationLocales } from "@/lib/pipeline/publication-locales";
+import { checkPublicationLocales, publicationCheckLocales, publicationLocaleWaves } from "@/lib/pipeline/publication-locales";
 
 beforeEach(() => {
   state.fetchPublic.mockReset().mockImplementation(async (url: string) =>
@@ -13,11 +12,15 @@ beforeEach(() => {
   );
 });
 
-it("verifies each locale using its normal public address", async () => {
+it("verifies only the primary locales (cs, en) in a single wave using their normal public addresses", async () => {
   const verify = vi.fn();
-  expect(await checkPublicationLocales("series/cup", 2000, verify)).toEqual([...locales]);
-  expect(state.fetchPublic.mock.calls.map(([url]) => url)).toEqual(locales.map(locale => `https://letsrace.test${localePath(locale, "series/cup")}`));
-  expect(verify.mock.calls.map(([, , locale]) => locale)).toEqual(expect.arrayContaining([...locales]));
+  expect(publicationCheckLocales).toEqual(["cs", "en"]);
+  expect(publicationLocaleWaves).toEqual([["cs", "en"]]);
+  expect(await checkPublicationLocales("series/cup", 2000, verify)).toEqual(["cs", "en"]);
+  expect(state.fetchPublic.mock.calls.map(([url]) => url)).toEqual(
+    ["cs", "en"].map(locale => `https://letsrace.test${localePath(locale, "series/cup")}`),
+  );
+  expect(verify.mock.calls.map(([, , locale]) => locale)).toEqual(["cs", "en"]);
 });
 
 it("cannot finish when a locale silently falls back to a different language", async () => {
