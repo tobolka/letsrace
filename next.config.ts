@@ -98,6 +98,17 @@ const nextConfig: NextConfig = {
         destination: "https://letsrace.cz/:path*",
         permanent: true,
       },
+      // Rebranded 2027 edition & series: ČT Author Cup → ČT Jizercup (2 Dec 2026).
+      {
+        source: "/:locale/:section(zavod|race|pretek|wyscig|rennen|e)/ct-author-cup-2027",
+        destination: "/:locale/:section/ct-jizercup-2027",
+        permanent: true,
+      },
+      {
+        source: "/:locale/:section(serie|series|seria)/ct-author-cup",
+        destination: "/:locale/:section/ct-jizercup",
+        permanent: true,
+      },
     ];
   },
   async headers() {
