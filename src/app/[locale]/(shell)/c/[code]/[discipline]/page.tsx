@@ -5,7 +5,6 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { listHubEvents } from "@/lib/race-hub-data";
-import { thisWeekendRange } from "@/lib/date-presets";
 import { countryDisplayName, isListedCountry } from "@/lib/geo/europe";
 import { defaultLocale, locales, messages, type Locale } from "@/lib/i18n/messages";
 import { absoluteUrl, brandedTitle, counted, fillCopy, hubCopy, inCountry, localeAlternates, localeOgImagePath, SITE_NAME, socialCard } from "@/lib/seo";
@@ -127,7 +126,7 @@ async function DisciplineHub({
   const where = inCountry(code, name, locale);
   const heading = fillCopy(copy.title, { in: where });
   const countryHeading = fillCopy(hubCopy[locale].countryTitle, { in: where });
-  const weekend = thisWeekendRange();
+  const today = new Date().toISOString().slice(0, 10);
   const hasSeries = events.some((e) => e.series);
   const outside = paginated.events.filter((e) => !e.series);
 
@@ -157,7 +156,7 @@ async function DisciplineHub({
       <div className="mx-auto max-w-3xl px-4 pb-12 pt-4 sm:px-6">
         <BrowseIntro title={`${heading} ${seasonLabel()}`} description={fill(rc.hubIntro, { count: events.length })}>
           <Button asChild>
-            <Link href={`/${locale}?country=${code}&disciplines=${discipline}&dateFrom=${weekend.from}&dateTo=${weekend.to}`}>
+            <Link href={`/${locale}?country=${code}&disciplines=${discipline}&dateFrom=${today}&dateTo=`}>
               <MapPinned data-icon="inline-start" />
               {t.viewOnMap}
             </Link>
