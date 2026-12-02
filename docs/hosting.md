@@ -26,7 +26,7 @@ This is the one page to read for "where does it run and how do I change it".
 - Each deploy starts with an empty page cache (the cache key includes the deployment id), so
   group app changes into one push. Docs, reports and agent/CI files do not rebuild the site:
   `docs/**`, `reports/**`, `.agents/**` and `.github/**` are excluded under Worker → Settings → Builds →
-  Build watch paths (set 2026-11-20). `scripts/**` is not excluded: the build uses it.
+  Build watch paths. On 2026-12-01 the exclusions were extended to `scripts/local-*.cjs`, `scripts/test-*.cjs`, `macos/**`, `AGENTS.md`, `CLAUDE.md` and `.codex/**`. `scripts/**` is not excluded: the build uses it.
 - The bundle is about 7.3 MB gzipped; the Workers Paid limit is 10 MB. If a deploy fails with
   a size error, look at what was newly imported into server code.
 

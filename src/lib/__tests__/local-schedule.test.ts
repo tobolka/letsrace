@@ -92,6 +92,12 @@ describe("details found on the Mac for races on the server", () => {
 
 describe("what a cycle needs from elsewhere", () => {
   const fresh = { targetCheckedAt: at(-4 * 3_600_000), eventsAtLastPlan: "10:x", deferredNewRaces: 0, sendFailed: false };
+  it("waits three hours after a failed first read or failed publication", () => {
+    const attempt = {targetAttemptedAt: at(-60_000), sendFailed: true};
+    expect(targetNeeded(attempt, "10:x", now)).toBe(false);
+    expect(targetNeeded({...fresh, ...attempt}, "11:y", now)).toBe(false);
+    expect(targetNeeded(attempt, "10:x", now + 3 * 3_600_000)).toBe(true);
+  });
   it("does not read the server while nothing here could be sent", () => expect(targetNeeded(fresh, "10:x", now)).toBe(false));
   it("reads it for a new local race, waiting races, a failed send, or when the copy got old", () => {
     expect(targetNeeded(fresh, "11:y", now)).toBe(true);

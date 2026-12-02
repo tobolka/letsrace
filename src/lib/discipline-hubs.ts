@@ -13,7 +13,7 @@
 import { unstable_cache } from "next/cache";
 import { PUBLIC_CATALOGUE_TAG, PUBLIC_CATALOGUE_VIEWS_TAG } from "@/lib/catalogue-cache";
 import { PUBLIC_COUNTRY_CODES } from "@/lib/geo/europe";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { createServerSupabase, hasServiceRole } from "@/lib/supabase/server";
 import type { Discipline } from "@/lib/taxonomy";
 import type { Locale } from "@/lib/i18n/messages";
 
@@ -107,12 +107,10 @@ export type HubCombo = { countryCode: string; discipline: HubDiscipline; races: 
 /** Upcoming races per country and per discipline family, from one query. */
 export type CountryTally = { countryCode: string; races: number; families: Partial<Record<HubDiscipline, number>> };
 
-// Store the small aggregate, not thousands of race rows per page/language.
-// The day is an argument so yesterday's races leave the counts at midnight.
-const loadUpcomingTallies = unstable_cache(async (today: string): Promise<CountryTally[]> => {
-  const supabase = createServerSupabase();
-
-  const rows: { disciplines: string[] | null; locations: { country_code?: string } | null }[] = [];
+// Keep the row reader available while the new function rolls out, and for
+// environments configured with only the anonymous key.
+async function readTalliesFromEvents(supabase: ReturnType<typeof createServerSupabase>, today: string): Promise<CountryTally[]> {
+  const tallies = new Map<string, CountryTally>();
   for (let from = 0; ; from += 1000) {
     const { data, error } = await supabase
       .from("events")
@@ -125,29 +123,44 @@ const loadUpcomingTallies = unstable_cache(async (today: string): Promise<Countr
       .order("id", { ascending: true })
       .range(from, from + 999);
     if (error) throw new Error(error.message);
-    rows.push(...(data ?? []));
+    for (const row of data ?? []) {
+      const countryCode = row.locations?.country_code;
+      if (!countryCode) continue;
+      const family = HUB_DISCIPLINES.find((f) => FAMILY_LEAVES[f].some((d) => row.disciplines?.includes(d)));
+      addTally(tallies, countryCode, family, 1);
+    }
     if (!data || data.length < 1000) break;
   }
+  return [...tallies.values()];
+}
 
-  const by = new Map<string, CountryTally>();
-  for (const row of rows) {
-    const cc = row.locations?.country_code;
-    if (!cc) continue;
-    const t = by.get(cc) ?? { countryCode: cc, races: 0, families: {} };
-    t.races += 1;
-    const disciplines = row.disciplines ?? [];
-    // A race counts once per family, and MTB wins over road when a listing
-    // carries both — the specific family is what the visitor came for.
-    for (const family of HUB_DISCIPLINES) {
-      if (FAMILY_LEAVES[family].some((d) => disciplines.includes(d))) {
-        t.families[family] = (t.families[family] ?? 0) + 1;
-        break;
-      }
-    }
-    by.set(cc, t);
+function addTally(tallies: Map<string, CountryTally>, countryCode: string, family: HubDiscipline | undefined, races: number) {
+  const tally = tallies.get(countryCode) ?? { countryCode, races: 0, families: {} };
+  tally.races += races;
+  if (family) tally.families[family] = (tally.families[family] ?? 0) + races;
+  tallies.set(countryCode, tally);
+}
+
+// Array order assigns a multi-discipline race to the first matching family.
+const TALLY_FAMILIES = HUB_DISCIPLINES.map((family) => ({ family, disciplines: FAMILY_LEAVES[family] }));
+
+// The day is an argument so yesterday's races leave the counts at midnight.
+const loadUpcomingTallies = unstable_cache(async (today: string): Promise<CountryTally[]> => {
+  const supabase = createServerSupabase("public-web");
+  if (!hasServiceRole()) return readTalliesFromEvents(supabase, today);
+
+  const { data, error } = await supabase.rpc("public_country_discipline_tallies", {
+    p_today: today, p_countries: [...PUBLIC_COUNTRY_CODES], p_families: TALLY_FAMILIES,
+  });
+  if (error?.code === "PGRST202" || error?.code === "42883") return readTalliesFromEvents(supabase, today);
+  if (error) throw new Error(error.message);
+
+  const tallies = new Map<string, CountryTally>();
+  for (const { country_code, family, races } of data ?? []) {
+    addTally(tallies, country_code, family && isHubDiscipline(family) ? family : undefined, races);
   }
-  return [...by.values()];
-}, ["upcoming-country-tallies-v1"], { revalidate: 60 * 60 * 24 * 7, tags: [PUBLIC_CATALOGUE_TAG, PUBLIC_CATALOGUE_VIEWS_TAG] });
+  return [...tallies.values()];
+}, ["upcoming-country-tallies-v2"], { revalidate: 60 * 60 * 24 * 7, tags: [PUBLIC_CATALOGUE_TAG, PUBLIC_CATALOGUE_VIEWS_TAG] });
 
 async function tallyUpcoming(countryCodes: string[]): Promise<CountryTally[]> {
   if (!countryCodes.length) return [];

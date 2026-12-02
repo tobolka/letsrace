@@ -286,6 +286,20 @@ export type EditionIdentity = {
   location: { lat: number | null; lng: number | null; country_code: string | null; municipality: string | null } | null;
 };
 
+export function editionDayWindow(years: number) {
+  const offset = 365 * (years - 1);
+  return {
+    earliest: 200 + offset, latest: 500 + offset,
+    standardEarliest: 300 + offset, standardLatest: 430 + offset,
+    similarEarliest: 220 + offset, similarLatest: 480 + offset,
+  };
+}
+
+export function canMatchDistantEdition(name: string): boolean {
+  const key = editionKey(name);
+  return key.length >= 10 && distinctiveTokens(key).length > 0;
+}
+
 /** When multiple candidates are just adjacent days of the same multi-day weekend (1..4 days apart, never same-day duplicates),
  * or one candidate is uniquely on the exact annual cadence (within ±7 days of 365*years and >=10 days closer than the runner-up),
  * pick the closest to the annual cadence. Same-day duplicates always return null. */
@@ -319,7 +333,7 @@ export function findPreviousEdition<T extends EditionIdentity>(event: EditionIde
   const here = event.location;
   const key = editionKey(event.name);
   const placeKey = editionKey(here?.municipality ?? "");
-  const annualOffset = 365 * (yearsBack - 1);
+  const window = editionDayWindow(yearsBack);
   const targetDays = 365 * yearsBack;
   const withoutEdition = (name: string) => name
     .replace(/\b\d+\.?\s*(?:ročník|rocnik|edition|edycja|edizione|ausgabe)\b/gi, "")
@@ -327,18 +341,18 @@ export function findPreviousEdition<T extends EditionIdentity>(event: EditionIde
 
   const eligible = candidates.filter(previous => {
     const days = (Date.parse(event.start_date) - Date.parse(previous.start_date)) / 86400_000;
-    if (days < 200 + annualOffset || days > 500 + annualOffset) return false;
+    if (days < window.earliest || days > window.latest) return false;
     const there = previous.location;
     if (previous.id === event.id) return false;
     if (!here?.country_code || here.country_code !== there?.country_code) return false;
     if (hasPiccoloConflict(previous.name, event.name)) return false;
-    const inStandardWindow = days >= 300 + annualOffset && days <= 430 + annualOffset;
+    const inStandardWindow = days >= window.standardEarliest && days <= window.standardLatest;
     const near = samePlace(here, there);
     const prevKey = editionKey(previous.name);
     const exactKey = key.length >= 6 && prevKey === key;
     const inExtendedWindow =
-      (exactKey && days >= 200 + annualOffset && days <= 500 + annualOffset)
-      || (near && days >= 220 + annualOffset && days <= 480 + annualOffset && similarEditionName(key, prevKey, placeKey));
+      (exactKey && days >= window.earliest && days <= window.latest)
+      || (near && days >= window.similarEarliest && days <= window.similarLatest && similarEditionName(key, prevKey, placeKey));
     if (!inStandardWindow && !inExtendedWindow) return false;
     if (!compatibleDisciplines(previous.disciplines, event.disciplines, key)) return false;
 
@@ -390,7 +404,7 @@ export function findPreviousEdition<T extends EditionIdentity>(event: EditionIde
 /** Reverse the same identity check; ambiguous future editions never become links. */
 export function findNextEdition<T extends EditionIdentity>(event: EditionIdentity, candidates: T[], yearsAhead = 1): T | null {
   const pool: EditionIdentity[] = candidates.some(row => row.id === event.id) ? candidates : [...candidates, event];
-  const offset = 365 * (yearsAhead - 1);
+  const window = editionDayWindow(yearsAhead);
   const targetDays = 365 * yearsAhead;
   const key = editionKey(event.name);
   const placeKey = editionKey(event.location?.municipality ?? "");
@@ -398,12 +412,12 @@ export function findNextEdition<T extends EditionIdentity>(event: EditionIdentit
   const matches = candidates.filter(candidate => {
     if (!event.location?.country_code || candidate.location?.country_code !== event.location.country_code) return false;
     const days = (Date.parse(candidate.start_date) - Date.parse(event.start_date)) / 86400_000;
-    if (days < 200 + offset || days > 500 + offset) return false;
+    if (days < window.earliest || days > window.latest) return false;
     const candidateKey = editionKey(candidate.name);
     const sameHost = Boolean(host && websiteHost(candidate.website_url) === host);
-    if (days < 300 + offset || days > 430 + offset) {
+    if (days < window.standardEarliest || days > window.standardLatest) {
       const exactExtended = key.length >= 6 && candidateKey === key;
-      const nearSimilarExtended = !exactExtended && days >= 220 + offset && days <= 480 + offset && samePlace(event.location, candidate.location) && similarEditionName(key, candidateKey, placeKey);
+      const nearSimilarExtended = !exactExtended && days >= window.similarEarliest && days <= window.similarLatest && samePlace(event.location, candidate.location) && similarEditionName(key, candidateKey, placeKey);
       if (!exactExtended && !nearSimilarExtended) return false;
     } else if (!similarEditionName(key, candidateKey, placeKey) && !(candidate.series_id && candidate.series_id === event.series_id) && !sameHost) {
       return false;

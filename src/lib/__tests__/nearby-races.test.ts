@@ -1,6 +1,8 @@
-import { describe, expect, it } from "vitest";
-import type { EventListItem } from "@/lib/events";
-import { boxAround, pickNearbyRaces, sharesRiders } from "@/lib/nearby-races";
+import { describe, expect, it, vi } from "vitest";
+import { listEvents, type EventListItem } from "@/lib/events";
+import { boxAround, listNearbyRaces, NEARBY_RADIUS_KM, pickNearbyRaces, sharesRiders } from "@/lib/nearby-races";
+
+vi.mock("@/lib/events", () => ({ listEvents: vi.fn() }));
 
 let n = 0;
 function race(over: Partial<EventListItem> & { lat?: number; lng?: number } = {}): EventListItem {
@@ -39,6 +41,24 @@ function race(over: Partial<EventListItem> & { lat?: number; lng?: number } = {}
 }
 
 const today = "2027-01-01";
+
+describe("listNearbyRaces", () => {
+  it("reads only the nearby box from today and keeps distance and ranking checks", async () => {
+    const here = race();
+    const inCircle = race({ lat: 50.1 });
+    const inBoxButOutsideCircle = race({ lat: 50.65, lng: 15 });
+    vi.mocked(listEvents).mockResolvedValueOnce([here, inCircle, inBoxButOutsideCircle]);
+
+    expect(await listNearbyRaces(here, today)).toEqual(pickNearbyRaces(here, [here, inCircle], today));
+    expect(listEvents).toHaveBeenLastCalledWith({ dateFrom: today, ...boxAround(50, 14, NEARBY_RADIUS_KM) });
+  });
+
+  it("skips the database for a race without coordinates", async () => {
+    vi.mocked(listEvents).mockClear();
+    expect(await listNearbyRaces(race({ location: null }), today)).toEqual([]);
+    expect(listEvents).not.toHaveBeenCalled();
+  });
+});
 
 describe("pickNearbyRaces", () => {
   it("prefers the same kind of racing for the same riders, soonest first", () => {

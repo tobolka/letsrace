@@ -1202,8 +1202,15 @@ const listCalendarHosts = unstable_cache(async function listCalendarHosts(): Pro
   return [...new Set((data ?? []).map((row) => hostOfUrl(row.url)).filter((h): h is string => Boolean(h)))];
 }, ["calendar-hosts-v1"], { revalidate: 86_400 });
 
-const upcomingRacesByOrganiserHost = unstable_cache(async (today: string) => {
+const URL_AUTHORITY_END = String.raw`(?::[0-9]*)?(?:[/?#]|$)`;
+const STANDARD_WEB_AUTHORITY = String.raw`https?://(?:[a-z0-9-]+\.)*[a-z][a-z0-9-]*\.?`;
+
+const upcomingRacesForOrganiserHost = unstable_cache(async (today: string, host: string) => {
   const supabase = createServerSupabase("public-web");
+  const escapedHost = host.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  // Filter ordinary web URLs by hostname. Keep unusual authorities (e.g.
+  // Unicode, credentials, encoded characters) for WHATWG URL parsing below.
+  const candidatePattern = String.raw`^(?:https?://(?:www\.)?${escapedHost}${URL_AUTHORITY_END}|(?!${STANDARD_WEB_AUTHORITY}${URL_AUTHORITY_END}))`;
   const query = supabase
     .from("events")
     .select(
@@ -1216,22 +1223,25 @@ const upcomingRacesByOrganiserHost = unstable_cache(async (today: string) => {
     .in("status", [...PUBLIC_EVENT_STATUSES])
     .gte("start_date", today)
     .not("website_url", "is", null)
+    .regexIMatch("website_url", candidatePattern)
     .order("start_date")
     .order("id");
-  const rows = await readAllRows((from, to) => query.range(from, to), { throwOnError: true });
-  const byHost = new Map<string, EventListItem[]>();
-  for (const row of rows) {
-    const host = hostOfUrl(row.website_url);
-    if (!host || PLATFORM_HOSTS.includes(host)) continue;
-    const races = byHost.get(host) ?? [];
-    if (races.length > ORGANISER_MAX_RACES) continue;
-    const race = mapEventRow(row as unknown as Record<string, unknown>);
-    if (hostOfUrl(race.websiteUrl) !== host) continue;
-    races.push(race);
-    byHost.set(host, races);
+
+  const races: EventListItem[] = [];
+  const pageSize = ORGANISER_MAX_RACES + 1;
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await query.range(from, from + pageSize - 1);
+    if (error) throw new Error(error.message);
+    for (const row of data ?? []) {
+      if (hostOfUrl(row.website_url) !== host) continue;
+      const race = mapEventRow(row as unknown as Record<string, unknown>);
+      if (hostOfUrl(race.websiteUrl) !== host) continue;
+      races.push(race);
+      if (races.length > ORGANISER_MAX_RACES) return [];
+    }
+    if (!data || data.length < pageSize) return races;
   }
-  return Object.fromEntries([...byHost].filter(([, races]) => races.length <= ORGANISER_MAX_RACES));
-}, ["public-organiser-races-by-host-v1"], {
+}, ["public-organiser-races-for-host-v1"], {
   revalidate: 6 * 60 * 60,
   tags: [PUBLIC_CATALOGUE_TAG, PUBLIC_CATALOGUE_VIEWS_TAG],
 });
@@ -1245,10 +1255,8 @@ export async function listOrganiserRaces(event: EventListItem, limit = 6): Promi
   const host = hostOfUrl(event.websiteUrl);
   if (!host || PLATFORM_HOSTS.includes(host)) return [];
   if ((await listCalendarHosts()).includes(host)) return [];
-  const today = new Date().toISOString().slice(0, 10);
-  const byHost = await upcomingRacesByOrganiserHost(today);
-  if (!Object.hasOwn(byHost, host)) return [];
-  return byHost[host]!
+  const races = await upcomingRacesForOrganiserHost(new Date().toISOString().slice(0, 10), host);
+  return races
     .filter((e) => e.id !== event.id && (!event.series || e.series?.id !== event.series.id))
     .slice(0, limit);
 }

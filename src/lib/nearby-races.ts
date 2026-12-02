@@ -1,4 +1,4 @@
-import type { EventListItem } from "@/lib/events";
+import { listEvents, type EventListItem } from "@/lib/events";
 import { distanceKm } from "@/lib/dedup";
 import { AGE_BAND_PARENT, eventDisciplineFamily, type AgeCategory } from "@/lib/taxonomy";
 
@@ -27,6 +27,14 @@ export function sharesRiders(a: EventListItem, b: EventListItem): boolean {
 }
 
 export type NearbyRace = { event: EventListItem; km: number };
+
+/** Read the same box used by the distance and ranking checks below. */
+export async function listNearbyRaces(race: EventListItem, today: string): Promise<NearbyRace[]> {
+  const here = race.location;
+  if (here?.lat == null || here.lng == null) return [];
+  const candidates = await listEvents({ dateFrom: today, ...boxAround(here.lat, here.lng, NEARBY_RADIUS_KM) });
+  return pickNearbyRaces(race, candidates, today);
+}
 
 /**
  * Races near this one that the same rider would want: the same kind of racing

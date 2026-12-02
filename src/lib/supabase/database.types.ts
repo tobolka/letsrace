@@ -1512,8 +1512,16 @@ export type Database = {
         Args: { p_source: string; p_key: string; p_token: string; p_url: string; p_ids: string[] }
         Returns: number
       }
+      public_country_discipline_tallies: {
+        Args: { p_today: string; p_countries: string[]; p_families: Json }
+        Returns: { country_code: string; family: string | null; races: number }[]
+      }
       public_edition_candidates: {
         Args: { p_country: string; p_from: string; p_until: string; p_after?: string }
+        Returns: { id: string; name: string; slug: string; start_date: string; series_id: string | null; disciplines: string[] | null; status: string; visibility: string; location: Json }[]
+      }
+      public_nearby_edition_candidates: {
+        Args: { p_country: string; p_from: string; p_until: string; p_windows: Json; p_focus?: string; p_after?: string }
         Returns: { id: string; name: string; slug: string; start_date: string; series_id: string | null; disciplines: string[] | null; status: string; visibility: string; location: Json }[]
       }
       public_series_round_rows: {

@@ -219,7 +219,8 @@ function targetWanted(state,eventsNow,now=Date.now()){
 }
 function targetNeeded(state,eventsNow,now=Date.now()){
  if(!targetWanted(state,eventsNow,now))return false;
- return !state.targetCheckedAt||now-Date.parse(state.targetCheckedAt)>=TARGET_MIN_GAP_MS;
+ const last=Math.max(Date.parse(state.targetAttemptedAt)||0,Date.parse(state.targetCheckedAt)||0);
+ return now-last>=TARGET_MIN_GAP_MS;
 }
 const dueEvery=(at,every,now=Date.now())=>!at||now-Date.parse(at)>=every;
 function syncPauses(state){
@@ -499,14 +500,15 @@ async function main(){
   const eventsNow=sql('letsrace',`select (select count(*)||':'||coalesce(max(created_at)::text,'') from public.events)||'|'||(select count(*) from public.event_facts)||'|'||(select count(*) from public.event_categories)||'|'||(select count(*) from public.locations where lat is not null)`).trim();
   if(targetNeeded(state,eventsNow)){
    try{
+    state.targetAttemptedAt=new Date().toISOString();saveState();
     stage('Načítám aktuální katalog ze serveru');report.targetRead=true;
-    await run(process.execPath,['scripts/local-pull.cjs','--target-only'],{timeout:120000});
     remote=`letsrace_auto_${process.pid}_${Date.now()}`;
     sql('postgres',`create database ${remote} template letsrace_baseline`);
     // This disposable target is the only database cleared here. The working
     // catalogue, baseline and previous pass snapshots are never deleted.
     sql(remote,`truncate ${COPY.map(t=>`public.${t}`).join(',')} restart identity cascade`);
-    await run(`${BIN}/pg_restore`,['-h','127.0.0.1','-p','54329','-U','postgres','-d',remote,'--data-only','--disable-triggers','--no-owner',path.join(data,'local-copy/target.dump')],{timeout:120000});
+    const delta=await run(process.execPath,['scripts/local-target-delta.cjs',remote],{timeout:120000});
+    report.targetTransfer=JSON.parse(delta.output.trim());
     applyPauses(JSON.parse(sql(remote,"select coalesce(json_agg(id),'[]') from public.watched_urls where status<>'active'")));
     state.pausesSyncedAt=new Date().toISOString();
     stage('Kontroluji nové závody proti aktuálnímu katalogu');
@@ -629,7 +631,10 @@ async function main(){
   const nextPoll=sql('letsrace',"select coalesce(min(next_poll_at),now()+interval '6 hours') from public.watched_urls where status='active' and next_poll_at>now()").trim();
   const moments=[Date.parse(nextPoll.replace(' ','T').replace(/([+-]\d\d)$/,'$1:00'))];
   if(organiser.nextDueAt)moments.push(Math.max(Date.parse(organiser.nextDueAt),state.organiserPassAt?Date.parse(state.organiserPassAt)+ORGANISER_GAP_MS:0));
-  if(state.targetCheckedAt)moments.push(Date.parse(state.targetCheckedAt)+(targetWanted(state,eventsNow,Date.parse(state.targetCheckedAt))?TARGET_MIN_GAP_MS:TARGET_MAX_AGE_MS));
+  if(state.targetCheckedAt||state.targetAttemptedAt){
+   const checked=Date.parse(state.targetCheckedAt)||0,attempt=Date.parse(state.targetAttemptedAt)||0;
+   moments.push(Math.max(attempt+TARGET_MIN_GAP_MS,checked+(targetWanted(state,eventsNow,checked)?TARGET_MIN_GAP_MS:TARGET_MAX_AGE_MS)));
+  }
   for(const [name,key,every] of [
    ['siteDetails','siteDetailsAt',SITE_DETAILS_EVERY_MS],
    ['agent','agentAt',AGENT_EVERY_MS],

@@ -71,5 +71,5 @@ renameSync(join(directory, 'catalogue-baseline.dump.tmp'), join(directory, 'cata
 console.log(`Copied structure and ${COPY.length} tables to ${directory}; ${LEAVE_OUT.length} tables left out.`);
 
 }
-module.exports = {COPY,LEAVE_OUT,TARGET,serverEnvironment,copyCatalogue,copyTarget};
+module.exports = {COPY,LEAVE_OUT,TARGET,checkTables,serverEnvironment,copyCatalogue,copyTarget};
 if(require.main===module)(process.argv.includes('--target-only')?copyTarget:copyCatalogue)();

@@ -9,8 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { ExplainedBadge } from "@/components/explore/explained-badge";
 import { MetaRow } from "@/components/explore/meta-row";
 import { findRacesForMissingSlug, getPublicEventBySlug, getSeriesBySlug, hostOfUrl, listOrganiserRaces, type EventListItem } from "@/lib/events";
-import { pickNearbyRaces } from "@/lib/nearby-races";
-import { upcomingCatalogue } from "@/lib/upcoming-catalogue";
+import { listNearbyRaces } from "@/lib/nearby-races";
 import { RaceWeather, RaceWeatherSection } from "@/components/race/race-weather";
 import { windyLabel, windyUrl } from "@/lib/windy";
 import { categoryDetail, distinctCategories } from "@/lib/category-detail";
@@ -177,13 +176,11 @@ async function Race({ locale, event }: { locale: Locale; event: EventListItem })
   // What links this page into the rest of the site: its series' other rounds,
   // similar races nearby, and the hub for its kind of racing.
   const here = event.location;
-  const [seriesData, hubs, around, editions, organiserRaces, holidays] = await Promise.all([
+  const [seriesData, hubs, nearby, editions, organiserRaces, holidays] = await Promise.all([
     event.series ? getSeriesBySlug(event.series.slug).catch(() => null) : Promise.resolve(null),
     hubCountry ? listQualifyingHubs([hubCountry]).catch(() => []) : Promise.resolve([]),
     // A race already run still points on to the next ones like it.
-    here?.lat != null && here.lng != null
-      ? upcomingCatalogue().catch(() => [])
-      : Promise.resolve([]),
+    listNearbyRaces(event, today).catch(() => []),
     getRaceEditionLinks(event).catch((error: unknown) => {
       console.error("race_edition_links_failed", event.slug, error);
       return { previous: [], next: [] };
@@ -193,7 +190,6 @@ async function Race({ locale, event }: { locale: Locale; event: EventListItem })
       ? Promise.resolve([] as string[])
       : raceHolidays({ startDate: event.startDate, endDate: event.endDate, countryCode: event.location?.countryCode ?? null }, locale).catch(() => []),
   ]);
-  const nearby = pickNearbyRaces(event, around, today);
   const categories = distinctCategories(event.categories ?? []);
   const summary = routeSummary(event, locale);
   // One row per website: a calendar we read several pages of is one source,
