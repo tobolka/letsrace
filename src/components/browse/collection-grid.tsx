@@ -6,7 +6,7 @@ import { collectionCopy, collectionFixedCountry, COLLECTION_SLUGS } from "@/lib/
 import { collectionPath } from "@/lib/localized-paths";
 import { listCollectionSummaries } from "@/lib/race-collection-data";
 
-const ICONS = { "cz-2027": CalendarDays, "cz-mtb-2027": Bike, "kids-2027": Baby, kids: Baby, "kids-weekend": CalendarHeart, youth: Users, amateur: Bike, weekend: CalendarDays };
+const ICONS = { "cz-2027": CalendarDays, "cz-mtb-2027": Bike, "kids-2027": Baby, kids: Baby, "kids-weekend": CalendarHeart, youth: Users, amateur: Bike, "road-amateur": Bike, weekend: CalendarDays };
 
 export async function CollectionGrid({ locale, countryCode }: { locale: Locale; countryCode?: string }) {
   const summaries = await listCollectionSummaries().catch(() => []);

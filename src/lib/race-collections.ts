@@ -4,7 +4,7 @@ import { ageCategoryMatch, matchesDisciplineFilter } from "@/lib/taxonomy";
 import { addDaysIso } from "@/lib/seo-race-copy";
 import { counted, fillCopy } from "@/lib/seo";
 
-export const COLLECTION_SLUGS = ["cz-2027", "cz-mtb-2027", "kids-2027", "weekend", "kids-weekend", "kids", "youth", "amateur"] as const;
+export const COLLECTION_SLUGS = ["cz-2027", "cz-mtb-2027", "kids-2027", "weekend", "kids-weekend", "kids", "youth", "amateur", "road-amateur"] as const;
 export type CollectionSlug = (typeof COLLECTION_SLUGS)[number];
 export const MIN_COLLECTION_RACES = 8;
 
@@ -38,6 +38,7 @@ export const collectionCopy: Record<Locale, CollectionCopy> = {
       "kids-weekend": { label: "Děti tento víkend", title: "Dětské cyklistické závody tento víkend {in}", description: "Závody s dětskými kategoriemi, které startují tento víkend {in}. Termíny, místa a odkazy na přihlášky na jednom místě.", note: "Závody s potvrzenými dětskými kategoriemi (zhruba do 11 let), které startují tuto sobotu nebo neděli. Přehled se každý týden posune na aktuální víkend." },
       youth: { label: "Mládež", title: "Cyklistické závody pro mládež {in}", description: "Závody s kategoriemi pro žáky a kadety {in}: MTB, silnice i cyklokros. Termíny, místa, kategorie a odkazy na přihlášky.", note: "Vybíráme závody s potvrzenými mládežnickými kategoriemi (žáci a kadeti, zhruba U13–U17). Přesné věkové rozdělení najdeš v detailu závodu a v propozicích pořadatele." },
       amateur: { label: "Amatéři a hobby", title: "Amatérské cyklistické závody {in}", description: "Amatérské a hobby cyklistické závody {in}: MTB, silnice i gravel. Termíny, místa a odkazy na přihlášky a propozice.", note: "Závody pro amatéry a podniky s potvrzenou hobby kategorií. Podmínky účasti a případnou licenci si ověř v propozicích pořadatele." },
+      "road-amateur": { label: "Silniční amatéři", title: "Silniční amatérské závody {in}", description: "Amatérské silniční závody, gran fonda, časovky a kritéria {in}. Termíny, místa, propozice a přihlášky na jednom místě.", note: "Silniční závody pro amatéry a podniky s potvrzenou hobby kategorií napříč Evropou. Podmínky účasti a případnou licenci si ověř v propozicích pořadatele." },
       weekend: { label: "Tento víkend", title: "Cyklistické závody tento víkend {in}", description: "Cyklistické závody se startem tento víkend {in}. Porovnej termíny, místa, disciplíny a kategorie a vyber si, kam vyrazit.", note: "Závody, které startují tuto sobotu nebo neděli. Přehled se každý týden posune na aktuální víkend." },
     },
   },
@@ -58,6 +59,7 @@ export const collectionCopy: Record<Locale, CollectionCopy> = {
       "kids-weekend": { label: "Kids this weekend", title: "Kids' cycling races this weekend {in}", description: "Races with children's categories starting this weekend {in}. Dates, venues and entry links in one place.", note: "Races with confirmed children's categories (roughly up to 11) starting this Saturday or Sunday. The collection moves to the current weekend each week." },
       youth: { label: "Youth", title: "Youth cycling races {in}", description: "Races with youth categories {in}: MTB, road and cyclocross. Dates, venues, age categories and entry links.", note: "Races with confirmed youth categories (roughly U13–U17). Find the exact age groups on the race page and in the organiser's regulations." },
       amateur: { label: "Amateur racing", title: "Amateur cycling races {in}", description: "Amateur cycling races {in}: MTB, road and gravel. Dates, venues and links to entry and regulations.", note: "Amateur races and events with a confirmed amateur category. Check the organiser's regulations for entry conditions and licence requirements." },
+      "road-amateur": { label: "Amateur road", title: "Amateur road cycling races {in}", description: "Amateur road races, gran fondos, time trials and criteriums {in}. Dates, venues, regulations and entry links in one place.", note: "Road races for amateurs and events with a confirmed hobby category across Europe. Check the organiser's regulations for entry conditions and licence requirements." },
       weekend: { label: "This weekend", title: "Cycling races this weekend {in}", description: "Cycling races starting this weekend {in}. Compare dates, places, disciplines and categories and choose where to race.", note: "Races starting this Saturday or Sunday. The collection moves to the current weekend each week." },
     },
   },
@@ -78,6 +80,7 @@ export const collectionCopy: Record<Locale, CollectionCopy> = {
       "kids-weekend": { label: "Deti tento víkend", title: "Detské cyklistické preteky tento víkend {in}", description: "Preteky s detskými kategóriami, ktoré štartujú tento víkend {in}. Termíny, miesta a odkazy na prihlášky na jednom mieste.", note: "Preteky s potvrdenými detskými kategóriami (zhruba do 11 rokov), ktoré štartujú túto sobotu alebo nedeľu. Prehľad sa každý týždeň posunie na aktuálny víkend." },
       youth: { label: "Mládež", title: "Cyklistické preteky pre mládež {in}", description: "Preteky s kategóriami pre žiakov a kadetov {in}: MTB, cesta aj cyklokros. Termíny, miesta, kategórie a odkazy na prihlášky.", note: "Vyberáme preteky s potvrdenými mládežníckymi kategóriami (žiaci a kadeti, zhruba U13–U17). Presné vekové rozdelenie nájdeš v detaile pretekov a v propozíciách organizátora." },
       amateur: { label: "Amatéri a hobby", title: "Amatérske cyklistické preteky {in}", description: "Amatérske a hobby cyklistické preteky {in}: MTB, cesta aj gravel. Termíny, miesta a odkazy na prihlášky a propozície.", note: "Preteky pre amatérov a podujatia s potvrdenou hobby kategóriou. Podmienky účasti a prípadnú licenciu si over v propozíciách organizátora." },
+      "road-amateur": { label: "Cestní amatéri", title: "Cestné amatérske preteky {in}", description: "Amatérske cestné preteky, gran fondá, časovky a kritériá {in}. Termíny, miesta, propozície a prihlášky na jednom mieste.", note: "Cestné preteky pre amatérov a podujatia s potvrdenou hobby kategóriou naprieč Európou. Podmienky účasti a prípadnú licenciu si over v propozíciách organizátora." },
       weekend: { label: "Tento víkend", title: "Cyklistické preteky tento víkend {in}", description: "Cyklistické preteky so štartom tento víkend {in}. Porovnaj termíny, miesta, disciplíny a kategórie a vyber si, kam vyraziť.", note: "Preteky, ktoré štartujú túto sobotu alebo nedeľu. Prehľad sa každý týždeň posunie na aktuálny víkend." },
     },
   },
@@ -98,6 +101,7 @@ export const collectionCopy: Record<Locale, CollectionCopy> = {
       "kids-weekend": { label: "Dzieci w ten weekend", title: "Wyścigi dla dzieci w ten weekend {in}", description: "Wyścigi z kategoriami dziecięcymi ze startem w ten weekend {in}. Terminy, miejsca i linki do zapisów w jednym miejscu.", note: "Wyścigi z potwierdzonymi kategoriami dziecięcymi (mniej więcej do 11 lat) startujące w tę sobotę lub niedzielę. Kolekcja jest co tydzień aktualizowana na bieżący weekend." },
       youth: { label: "Młodzież", title: "Wyścigi kolarskie dla młodzieży {in}", description: "Wyścigi z kategoriami młodzieżowymi {in}: MTB, szosa i przełaje. Terminy, miejsca, kategorie wiekowe i linki do zapisów.", note: "Wyścigi z potwierdzonymi kategoriami młodzieżowymi (żacy i kadeci, mniej więcej U13–U17). Dokładne grupy wiekowe znajdziesz na stronie wyścigu i w regulaminie organizatora." },
       amateur: { label: "Wyścigi amatorskie", title: "Amatorskie wyścigi kolarskie {in}", description: "Amatorskie wyścigi kolarskie {in}: MTB, szosa i gravel. Terminy, miejsca oraz linki do zapisów i regulaminów.", note: "Wyścigi amatorskie i imprezy z potwierdzoną kategorią amatorską. Warunki udziału i wymagania dotyczące licencji sprawdź w regulaminie organizatora." },
+      "road-amateur": { label: "Szosa amatorzy", title: "Amatorskie wyścigi szosowe {in}", description: "Amatorskie wyścigi szosowe, gran fondo, czasówki i kryteria {in}. Terminy, miejsca, regulaminy i zapisy w jednym miejscu.", note: "Wyścigi szosowe dla amatorów i imprezy z potwierdzoną kategorią amatorską w całej Europie. Warunki udziału i wymagania dotyczące licencji sprawdź w regulaminie organizatora." },
       weekend: { label: "Ten weekend", title: "Wyścigi kolarskie w ten weekend {in}", description: "Wyścigi kolarskie ze startem w ten weekend {in}. Porównaj terminy, miejsca, dyscypliny i kategorie i wybierz swój wyścig.", note: "Wyścigi startujące w tę sobotę lub niedzielę. Kolekcja jest co tydzień aktualizowana na bieżący weekend." },
     },
   },
@@ -118,6 +122,7 @@ export const collectionCopy: Record<Locale, CollectionCopy> = {
       "kids-weekend": { label: "Kinder dieses Wochenende", title: "Kinderradrennen dieses Wochenende {in}", description: "Rennen mit Kinderklassen, die dieses Wochenende {in} starten. Termine, Orte und Anmeldelinks an einem Ort.", note: "Rennen mit bestätigten Kinderklassen (etwa bis 11 Jahre), die diesen Samstag oder Sonntag starten. Die Sammlung wird jede Woche auf das aktuelle Wochenende umgestellt." },
       youth: { label: "Jugend", title: "Radrennen für Jugendliche {in}", description: "Rennen mit Jugendklassen {in}: MTB, Straße und Cyclocross. Termine, Orte, Altersklassen und Anmeldelinks.", note: "Rennen mit bestätigten Jugendklassen (Schüler und Jugend, etwa U13–U17). Die genauen Altersgruppen findest du auf der Rennseite und in der Ausschreibung des Veranstalters." },
       amateur: { label: "Amateure und Hobby", title: "Amateur- und Hobbyradrennen {in}", description: "Amateur- und Hobbyradrennen {in}: MTB, Straße und Gravel. Termine, Orte und Links zu Anmeldung und Ausschreibung.", note: "Amateurrennen und Veranstaltungen mit bestätigter Hobbyklasse. Prüfe die Teilnahmebedingungen und Lizenzanforderungen in der Ausschreibung." },
+      "road-amateur": { label: "Rennrad Amateure", title: "Amateur-Rennradrennen {in}", description: "Amateur-Straßenrennen, Gran Fondos, Zeitfahren und Kriterien {in}. Termine, Orte, Ausschreibungen und Anmeldung an einem Ort.", note: "Straßenrennen für Amateure und Veranstaltungen mit bestätigter Hobbyklasse in ganz Europa. Prüfe die Teilnahmebedingungen und Lizenzanforderungen in der Ausschreibung." },
       weekend: { label: "Dieses Wochenende", title: "Radrennen dieses Wochenende {in}", description: "Radrennen mit Start an diesem Wochenende {in}. Vergleiche Termine, Orte, Disziplinen und Klassen und wähle dein Rennen.", note: "Rennen, die diesen Samstag oder Sonntag starten. Die Sammlung wird jede Woche auf das aktuelle Wochenende umgestellt." },
     },
   },
@@ -160,7 +165,14 @@ export function belongsToCollection(event: EventListItem, slug: CollectionSlug, 
   const ages = collectionAgeCategories(slug);
   if (ages) return ageCategoryMatch(event, ages) === "match";
   if (slug === "weekend") return true;
-  return event.level === "amateur" || event.competitionType === "amateur" || ageCategoryMatch(event, ["amateur"]) === "match";
+  const isAmateur =
+    event.level === "amateur" ||
+    event.competitionType === "amateur" ||
+    ageCategoryMatch(event, ["amateur"]) === "match";
+  if (slug === "road-amateur") {
+    return matchesDisciplineFilter(event.disciplines, ["road"]) && isAmateur;
+  }
+  return isAmateur;
 }
 
 export function collectionPeriod(slug: CollectionSlug, count: number, locale: Locale, window: CollectionWindow): string {

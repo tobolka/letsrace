@@ -61,6 +61,10 @@ function mapHref(locale: Locale, slug: CollectionSlug, window: CollectionWindow,
   if (ages) query.set("categories", ages.join(","));
   if (slug === "cz-mtb-2027") query.set("disciplines", "mtb");
   if (slug === "amateur") query.set("levels", "amateur");
+  if (slug === "road-amateur") {
+    query.set("disciplines", "road");
+    query.set("levels", "amateur");
+  }
   if (countryCode) query.set("country", countryCode);
   return `/${locale}?${query}`;
 }

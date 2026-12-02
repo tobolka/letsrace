@@ -16,7 +16,7 @@ const loadSummaries = unstable_cache(async (window: CollectionWindow): Promise<C
       ...(collectionFixedCountry(slug) ? [] : PUBLIC_COUNTRY_CODES.map((countryCode) => ({ slug, countryCode, count: matches.filter((event) => event.location?.countryCode === countryCode).length }))),
     ];
   });
-}, ["race-collection-summaries-v3"], { revalidate: 60 * 60 * 24 * 7, tags: [PUBLIC_CATALOGUE_TAG, PUBLIC_CATALOGUE_VIEWS_TAG] });
+}, ["race-collection-summaries-v4"], { revalidate: 60 * 60 * 24 * 7, tags: [PUBLIC_CATALOGUE_TAG, PUBLIC_CATALOGUE_VIEWS_TAG] });
 
 /** Cache the small counts, rather than megabytes of full race records. */
 export const listCollectionSummaries = cache(() => loadSummaries(collectionWindow()));
@@ -27,14 +27,14 @@ const loadRaceCollection = unstable_cache(
     const events = await listEvents({
       countryCodes: (collectionFixedCountry(slug) ?? countryCode) ? [(collectionFixedCountry(slug) ?? countryCode)!] : undefined,
       includeCategories: isSeasonCollection(slug),
-      disciplines: slug === "cz-mtb-2027" ? ["mtb"] : undefined,
+      disciplines: slug === "cz-mtb-2027" ? ["mtb"] : slug === "road-amateur" ? ["road"] : undefined,
       dateFrom: from,
       dateTo: to,
       ageCategories: collectionAgeCategories(slug),
     });
     return { window, events: events.filter((event) => belongsToCollection(event, slug, window)) };
   },
-  ["race-collection-v1"],
+  ["race-collection-v2"],
   { revalidate: 60 * 60 * 6, tags: [PUBLIC_CATALOGUE_TAG, PUBLIC_CATALOGUE_VIEWS_TAG] },
 );
 
