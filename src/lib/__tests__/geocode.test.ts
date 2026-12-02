@@ -58,3 +58,19 @@ describe("Austrian club names as places", () => {
     expect(geocodeFromGazetteer("POWIAT WOŁOMIŃSKI", "PL")?.countryCode).toBe("PL");
   });
 });
+
+describe("placeholder race venues", () => {
+  it.each(["TBC", "TBC, Poland", "TBA", "TBD", "N/A", "...", "lokalita v jednání"])(
+    "does not geocode placeholder %s",
+    async (place) => {
+      expect(cleanGeocodeQuery(place, "CZ").query).toBe("");
+      expect(geocodeFromGazetteer(place, "CZ")).toBeNull();
+      expect(await geocodePlace(place, "CZ")).toBeNull();
+    },
+  );
+
+  it("still geocodes a real town when prefixed by TBC series name", () => {
+    expect(cleanGeocodeQuery("TBC – Vimperk", "CZ").query).toBe("Vimperk");
+    expect(geocodeFromGazetteer("TBC – Vimperk", "CZ")?.countryCode).toBe("CZ");
+  });
+});

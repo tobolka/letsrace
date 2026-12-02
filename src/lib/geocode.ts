@@ -6,6 +6,7 @@ import {
   isPlaceSearchStopword,
   resolveCoveragePlace,
 } from "@/lib/coverage";
+import { isPlaceholderPlace } from "@/lib/places";
 import { EUROPE_COUNTRY_CODES, isInEuropeMap, isOmittedMapCountry } from "@/lib/geo/europe";
 import type { Row } from "@/lib/supabase/tables";
 
@@ -1389,6 +1390,10 @@ export function cleanGeocodeQuery(
     .replace(/^[\s,.-]+|[\s,.-]+$/g, "")
     .trim();
 
+  if (isPlaceholderPlace(text)) {
+    return { query: "", countryCode: cc };
+  }
+
   // Prefer last segment after " - " when it looks like a city (… - Ústí nad Labem)
   let primary = text;
   // Normalize Czech "n/Lužnicí" / "p/Čerch" before any `/` split
@@ -1416,10 +1421,11 @@ export function cleanGeocodeQuery(
     primary = trailingProv[1]!.trim();
   }
 
-  // Reject garbage / category-only labels
+  // Reject garbage / category-only / placeholder labels
   if (
     !primary ||
     primary.length < 2 ||
+    isPlaceholderPlace(primary) ||
     /^(uci(\s+(c1|c2|c3|cn))?|cn|c1|c2|c3|czech|czechia|unknown|silnice|—|-|\?+)$/i.test(
       primary,
     ) ||
@@ -1660,6 +1666,7 @@ async function nominatimOnly(query: string, countryCode: string): Promise<Geocod
         lat,
         lng,
         displayName: data2[0].display_name,
+        ...(foundCc ? { countryCode: foundCc } : {}),
       };
     }
     return null;

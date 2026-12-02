@@ -124,6 +124,12 @@ export function formatPlaceName(raw: string | null | undefined): string | null {
 const PLACEHOLDER =
   /^(?:\.{2,}|…|\[\?\]|\?+|-+|tb[acd]|n\/?a|unknown|lokalita v jednání|místo bude upřesněno|bude upřesněno|upřesníme|ort folgt|ort tba)$/i;
 
+/** True when a place string is empty or a known "not decided yet" placeholder. */
+export function isPlaceholderPlace(raw: string | null | undefined): boolean {
+  const value = (raw ?? "").replace(/\s+/g, " ").trim();
+  return !value || PLACEHOLDER.test(value);
+}
+
 /** Regions a source appends after the town ("Söll, Tirol"). Cities that share a region's name are left out. */
 const REGIONS = [
   "tirol", "tyrol", "niederosterreich", "oberosterreich", "karnten", "steiermark", "vorarlberg", "burgenland",
