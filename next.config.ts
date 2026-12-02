@@ -6,30 +6,43 @@ const scriptSrc =
     ? "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://stats.letsrace.cz"
     : "script-src 'self' 'unsafe-inline' https://stats.letsrace.cz";
 
-const securityHeaders = [
-  { key: "X-Frame-Options", value: "DENY" },
+const cspDirectives = [
+  "default-src 'self'",
+  scriptSrc,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://stats.letsrace.cz",
+  "worker-src 'self' blob:",
+  "child-src 'self' blob:",
+  "base-uri 'self'",
+  "form-action 'self' https://accounts.google.com https://*.supabase.co",
+  "frame-src 'self' https://accounts.google.com https://*.supabase.co",
+];
+
+const commonSecurityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   {
     key: "Permissions-Policy",
     value: "camera=(), microphone=(), geolocation=(self), interest-cohort=()",
   },
+];
+
+const securityHeaders = [
+  { key: "X-Frame-Options", value: "DENY" },
+  ...commonSecurityHeaders,
   {
     key: "Content-Security-Policy",
-    value: [
-      "default-src 'self'",
-      scriptSrc,
-      "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: blob: https:",
-      "font-src 'self' data:",
-      "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://stats.letsrace.cz",
-      "worker-src 'self' blob:",
-      "child-src 'self' blob:",
-      "frame-ancestors 'none'",
-      "base-uri 'self'",
-      "form-action 'self' https://accounts.google.com https://*.supabase.co",
-      "frame-src 'self' https://accounts.google.com https://*.supabase.co",
-    ].join("; "),
+    value: [...cspDirectives, "frame-ancestors 'none'"].join("; "),
+  },
+];
+
+const embedSecurityHeaders = [
+  ...commonSecurityHeaders,
+  {
+    key: "Content-Security-Policy",
+    value: [...cspDirectives, "frame-ancestors *"].join("; "),
   },
 ];
 
@@ -90,8 +103,12 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        source: "/:path*",
+        source: "/((?!embed(?:/|$)).*)",
         headers: securityHeaders,
+      },
+      {
+        source: "/embed/:path*",
+        headers: embedSecurityHeaders,
       },
       {
         source: "/maps/light-v1/:path*",

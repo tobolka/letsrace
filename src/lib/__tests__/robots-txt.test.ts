@@ -24,6 +24,20 @@ describe("GET /robots.txt", () => {
     }
   });
 
+  it("allows public race endpoints before disallowing /api/ under User-agent: *", async () => {
+    const text = await GET().text();
+    const wildcard = text.split(/\n\n+/).find((s) => s.includes("User-agent: *")) ?? "";
+    const lines = wildcard.split("\n");
+    const disallowApiIdx = lines.indexOf("Disallow: /api/");
+
+    expect(disallowApiIdx).toBeGreaterThan(-1);
+    for (const allowed of ["Allow: /api/events", "Allow: /api/series", "Allow: /api/races.ics"]) {
+      const idx = lines.indexOf(allowed);
+      expect(idx).toBeGreaterThan(-1);
+      expect(idx).toBeLessThan(disallowApiIdx);
+    }
+  });
+
   it("blocks high-volume non-referring bots", async () => {
     const text = await GET().text();
     for (const bot of ["meta-externalagent", "ExaSearchBot", "ExaSearchBot-Images", "Bytespider"]) {

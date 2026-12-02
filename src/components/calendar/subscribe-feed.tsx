@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarPlus, Check, Copy } from "lucide-react";
+import Link from "next/link";
+import { CalendarPlus, Check, Code2, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,6 +13,8 @@ import {
 } from "@/components/ui/input-group";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { messagesFor } from "@/lib/i18n/messages";
+import { localePath } from "@/lib/localized-paths";
+import { widgetCopy } from "@/lib/widget";
 
 export type FeedFilters = {
   categories: string[];
@@ -96,6 +99,15 @@ export function SubscribeFeed({ locale, filters }: { locale: string; filters: Fe
             </InputGroupButton>
           </InputGroupAddon>
         </InputGroup>
+        <div className="border-t pt-2.5">
+          <Link
+            href={localePath(locale, "widget")}
+            className="inline-flex items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <Code2 className="size-3.5" aria-hidden />
+            {widgetCopy(locale).subscribeLink}
+          </Link>
+        </div>
       </PopoverContent>
     </Popover>
   );

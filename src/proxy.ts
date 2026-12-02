@@ -47,7 +47,7 @@ export function preferredLocale(acceptLanguage: string | null): Locale | null {
 }
 
 /** Top-level routes outside the language segment that the matcher lets through. */
-const ROOT_ROUTES = new Set(["docs", "auth", "race-card", "opengraph-image"]);
+const ROOT_ROUTES = new Set(["docs", "auth", "race-card", "opengraph-image", "embed"]);
 
 function isAccountPath(pathname: string): boolean {
   const [, locale, section] = pathname.split("/");

@@ -19,6 +19,17 @@ export type ReleaseNote = {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    date: "2026-12-02",
+    items: {
+      cs: [
+        "Cyklistické kluby a pořadatelé si teď mohou na vlastní web vložit živý přehled nadcházejících závodů nebo odznak s odkazem na stránku svého závodu.",
+      ],
+      en: [
+        "Cycling clubs and organisers can now add a live list of upcoming races or a badge linking to their race directly on their own website.",
+      ],
+    },
+  },
+  {
     date: "2026-11-29",
     items: {
       cs: [

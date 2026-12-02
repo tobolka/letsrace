@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DOC_WIDTH } from "@/components/account/panel";
 import { LegalLinks } from "@/components/legal/legal-doc";
 import { asLocale, locales, type Locale } from "@/lib/i18n/messages";
+import { localePath } from "@/lib/localized-paths";
 import { RELEASE_NOTES, releaseNoteHeadings, releaseNoteItems, type ReleaseNote } from "@/lib/release-notes";
 import { absoluteUrl, getSiteUrl, localeAlternates, localeOgImagePath, SITE_AUTHOR, SITE_NAME, SITE_PROFILES, socialCard } from "@/lib/seo";
+import { widgetCopy } from "@/lib/widget";
 
 const CONTACT = "info@letsrace.cz";
 const UPDATED = RELEASE_NOTES[0]!.date;
@@ -262,6 +265,7 @@ export default async function AboutPage({ params }: Props) {
   if (!locales.includes(raw as Locale)) notFound();
   const locale = raw as Locale;
   const doc = DOCS[locale];
+  const widget = widgetCopy(locale);
   const notesHeading = releaseNoteHeadings(locale);
   const site = getSiteUrl();
   const jsonLd = {
@@ -324,6 +328,18 @@ export default async function AboutPage({ params }: Props) {
             </section>
           ))}
         </div>
+        <section className="flex flex-col gap-3 rounded-xl border bg-muted/30 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-base font-semibold">{widget.aboutSectionTitle}</h2>
+            <p className="text-sm leading-relaxed text-pretty text-muted-foreground">{widget.aboutSectionBody}</p>
+          </div>
+          <Link
+            href={localePath(locale, "widget")}
+            className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+          >
+            {widget.aboutSectionCta}
+          </Link>
+        </section>
         <section id="whats-new" aria-labelledby="whats-new-h" className="flex flex-col gap-6 border-t pt-7 md:pt-9">
           <h2 id="whats-new-h" className="text-2xl font-semibold tracking-tight">{notesHeading.title}</h2>
           <div className="flex flex-col gap-6">

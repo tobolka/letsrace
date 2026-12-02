@@ -735,7 +735,7 @@ export async function findRacesForMissingSlug(
  * out: an empty page earns nothing and dilutes the rest.
  */
 export async function listSitemapSeries(
-  limit = 500,
+  limit = 2500,
 ): Promise<{ slug: string; updatedAt: string | null }[]> {
   const supabase = createServerSupabase();
   const today = new Date().toISOString().slice(0, 10);
@@ -785,6 +785,9 @@ export async function listSitemapEvents(limit = 10000): Promise<
   const data = await readAllRows<{
     id: string;
     slug: string;
+    name: string;
+    status: string;
+    visibility: string;
     start_date: string;
     updated_at: string | null;
     website_url: string | null;
@@ -795,9 +798,11 @@ export async function listSitemapEvents(limit = 10000): Promise<
       supabase
         .from("events")
         .select(
-          "id, slug, start_date, updated_at, website_url, registration_url, location:locations(country_code)",
+          "id, slug, name, status, visibility, start_date, updated_at, website_url, registration_url, location:locations(country_code)",
         )
         .eq("visibility", PUBLIC_VISIBILITY)
+        .is("merged_into_id", null)
+        .neq("event_type", "ride")
         .in("status", [...PUBLIC_EVENT_STATUSES])
         .gte("start_date", today)
         .order("start_date", { ascending: true })
@@ -807,6 +812,7 @@ export async function listSitemapEvents(limit = 10000): Promise<
   );
   return data
     .filter((row) => {
+      if (shouldHideFromMap(row.name, row.status, row.visibility)) return false;
       const loc = row.location as { country_code?: string } | { country_code?: string }[] | null;
       const countryCode = Array.isArray(loc) ? loc[0]?.country_code : loc?.country_code;
       if (countryCode && !isListedCountry(countryCode)) return false;

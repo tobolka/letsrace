@@ -1,6 +1,11 @@
 # Let's Race
 
-Map-first cycling race finder for kids and adults across Central Europe (CZ, DE, AT, SK, PL, IT, FR). Road, gravel, XC, XCM, and more — not just mountain bike.
+Map-first cycling race calendar and finder for kids and adults across Central Europe (CZ, SK, DE, AT, PL, CH, IT) — MTB, road, gravel, cyclocross, BMX and track.
+
+- **Live site**: [letsrace.cz](https://letsrace.cz) ([Czech](https://letsrace.cz/cs) · [English](https://letsrace.cz/en) · [Slovak](https://letsrace.cz/sk) · [Polish](https://letsrace.cz/pl) · [German](https://letsrace.cz/de))
+- **Embeddable race calendar & organiser badges**: [letsrace.cz/en/widget](https://letsrace.cz/en/widget) ([CZ](https://letsrace.cz/cs/widget))
+- **Public iCal feed (`.ics`)**: [letsrace.cz/api/races.ics](https://letsrace.cz/api/races.ics)
+- **Public JSON API**: [letsrace.cz/docs/api](https://letsrace.cz/docs/api)
 
 ## Stack
 
