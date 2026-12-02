@@ -430,16 +430,16 @@ export function WidgetBuilder({ locale }: { locale: Locale }) {
                 </a>
               </Button>
               <Button asChild size="sm" variant="outline">
-                <Link href="/docs/api">
+                <Link href={`/${locale}/docs/api`}>
                   {locale === "cs"
-                    ? "Dokumentace API (/docs/api)"
+                    ? "Dokumentace API"
                     : locale === "sk"
-                      ? "Dokumentácia API (/docs/api)"
+                      ? "Dokumentácia API"
                       : locale === "de"
-                        ? "API-Dokumentation (/docs/api)"
+                        ? "API-Dokumentation"
                         : locale === "pl"
-                          ? "Dokumentacja API (/docs/api)"
-                          : "API documentation (/docs/api)"}
+                          ? "Dokumentacja API"
+                          : "API documentation"}
                 </Link>
               </Button>
             </div>

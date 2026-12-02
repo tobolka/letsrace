@@ -405,7 +405,7 @@ export default async function AboutPage({ params }: Props) {
             </p>
           </div>
           <Link
-            href="/docs/api"
+            href={`/${locale}/docs/api`}
             className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:bg-accent"
           >
             {doc.api.cta}
