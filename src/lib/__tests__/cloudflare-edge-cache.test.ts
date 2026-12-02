@@ -20,9 +20,13 @@ describe("cloudflare edge cache guard", () => {
     expect(cacheKey(req, "v1").url).toBe("https://edge-cache.invalid/v1/cs/zavod/peklo-severu-road-n-2-2027");
   });
 
-  it("allows Accept: application/json on API, .well-known, and openapi.json while bypassing HTML content negotiation", () => {
-    expect(cacheable(new Request("https://letsrace.cz/api/events?country=CZ", { headers: { accept: "application/json" } }))).toBe(true);
-    expect(cacheable(new Request("https://letsrace.cz/api/series/cup", { headers: { accept: "application/json" } }))).toBe(true);
+  it("keeps gated /api/events, /api/series, /api/v1/*, and keyed requests out of public edge cache while caching public feeds", () => {
+    expect(cacheable(new Request("https://letsrace.cz/api/events?country=CZ", { headers: { accept: "application/json" } }))).toBe(false);
+    expect(cacheable(new Request("https://letsrace.cz/api/series/cup", { headers: { accept: "application/json" } }))).toBe(false);
+    expect(cacheable(new Request("https://letsrace.cz/api/v1/events?country=CZ", { headers: { accept: "application/json" } }))).toBe(false);
+    expect(cacheable(new Request("https://letsrace.cz/api/places?q=Praha", { headers: { "x-api-key": "k" } }))).toBe(false);
+    expect(cacheable(new Request("https://letsrace.cz/api/races.ics?lang=cs"))).toBe(true);
+    expect(cacheable(new Request("https://letsrace.cz/api/places?q=Praha", { headers: { accept: "application/json" } }))).toBe(true);
     expect(cacheable(new Request("https://letsrace.cz/.well-known/ai-catalog.json", { headers: { accept: "application/json" } }))).toBe(true);
     expect(cacheable(new Request("https://letsrace.cz/openapi.json", { headers: { accept: "application/json" } }))).toBe(true);
 

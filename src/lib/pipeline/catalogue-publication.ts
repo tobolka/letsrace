@@ -56,8 +56,12 @@ export async function publishCatalogueBatch() {
       body: JSON.stringify({ key: task.key, token: task.token, revision: payload.revision }), signal: AbortSignal.timeout(10_000),
     });
     if (!refreshed.ok) throw Error(`Catalogue publication returned HTTP ${refreshed.status}`);
-    // This must be the ordinary public URL, without a cache-busting query or auth.
-    const page = await fetch(`${getSiteUrl()}/api/events?catalogue=1`, { redirect: "manual", signal: AbortSignal.timeout(25_000) });
+    // This must be the ordinary site URL, without a cache-busting query or API key auth.
+    const page = await fetch(`${getSiteUrl()}/api/events?catalogue=1`, {
+      headers: { Referer: `${getSiteUrl()}/` },
+      redirect: "manual",
+      signal: AbortSignal.timeout(25_000),
+    });
     pageHeaders = page.headers;
     if (!page.ok) throw Error(`Public catalogue returned HTTP ${page.status}`);
     const actual: unknown = JSON.parse(new TextDecoder().decode(await boundedBody(page, 8 * 1024 * 1024)));

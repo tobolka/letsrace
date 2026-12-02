@@ -3,35 +3,46 @@ import { agentSiteUrl } from "@/lib/agent-discovery";
 
 export function GET() {
   const base = agentSiteUrl();
-  const body = `# auth.md — Let's Race public agent access
+  const body = `# auth.md — Let's Race API access
 
 ## Access policy
 
-Agents can read public race data without registration, an API key, or an access token.
-No OAuth authorization server or agent credential issuance is provided for this API.
+The structured JSON API (\`/api/v1/*\`) is a paid service that requires an API key.
+No self-service OAuth authorization server or anonymous agent credential issuance is provided.
+To request an API key, contact [info@letsrace.cz](mailto:info@letsrace.cz).
 
-## Public endpoints
+## Authentication
 
-- [GET /api/events](${base}/api/events) — search cycling events by date, location, and discipline.
-- [GET /api/series](${base}/api/series) — list race series.
-- GET /api/places?q= — geocode a place name (at least three characters).
+Pass your paid API key in either header:
 
-Send \`Accept: application/json\`. No \`Authorization\` header is required.
+- \`X-API-Key: <your-key>\`
+- \`Authorization: Bearer <your-key>\`
+
+Send \`Accept: application/json\`. Requests without a valid API key return HTTP \`401\`.
+
+## Paid JSON endpoints
+
+- \`GET ${base}/api/v1/events\` — search cycling events by date, location, and discipline.
+- \`GET ${base}/api/v1/events/{slug}\` — full event details, timetable, fees, and categories.
+- \`GET ${base}/api/v1/series\` — list race series.
+- \`GET ${base}/api/v1/series/{slug}\` — series details and linked races.
+
 See [the API documentation](${base}/docs/api) and [OpenAPI schema](${base}/openapi.json) for parameters.
 
-## Agent registration
+## Free public options
 
-Registration, identity assertions, claim ceremonies, and credential revocation do not apply to public reads.
-Use the endpoints directly; do not attempt to register an agent or request OAuth tokens.
+- [Embeddable calendar widget](${base}/en/widget) ([Czech](${base}/cs/widget)) — free HTML snippet and organiser badge.
+- [Public iCal feed](${base}/api/races.ics) — free \`.ics\` calendar subscription.
+- \`GET ${base}/api/places?q=\` — geocode a place name (at least three characters).
 
 ## Personal accounts
 
 Human users can sign in through the website to manage a personal plan.
-That browser session is separate from public agent access. Account, admin, and other write operations are outside the public read API documented here.
+That browser session is separate from the paid JSON API. Account, admin, and other write operations are outside the API documented here.
 
 ## Agent skills
 
-See [/.well-known/agent-skills/index.json](${base}/.well-known/agent-skills/index.json) for machine-readable skills.
+See [/.well-known/agent-skills/index.json](${base}/.well-known/agent-skills/index.json) for machine-readable discovery metadata.
 `;
 
   return new NextResponse(body, {

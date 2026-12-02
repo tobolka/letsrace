@@ -41,11 +41,19 @@ import { POST as postSubmission } from "@/app/api/submissions/route";
 import { PATCH as patchAdminEvents } from "@/app/api/admin/events/route";
 
 let ip = 0;
-function request(url: string, init?: { method?: string; body?: unknown }) {
+function request(
+  url: string,
+  init?: { method?: string; body?: unknown; headers?: Record<string, string> },
+) {
   return new NextRequest(`https://letsrace.test${url}`, {
     method: init?.method ?? "GET",
     // A fresh address per request: the in-process rate limit must not interfere.
-    headers: { "x-forwarded-for": `10.0.0.${++ip}`, "content-type": "application/json" },
+    headers: {
+      "x-forwarded-for": `10.0.0.${++ip}`,
+      "content-type": "application/json",
+      "sec-fetch-site": "same-origin",
+      ...init?.headers,
+    },
     body: init?.body === undefined ? undefined : JSON.stringify(init.body),
   });
 }
@@ -94,6 +102,16 @@ describe("GET /api/events", () => {
     const res = await getEvents(request(url));
     expect(res.status).toBe(400);
     expect((await res.json()).error).toBe(message);
+    expect(listEvents).not.toHaveBeenCalled();
+  });
+
+  it("rejects external unauthenticated requests with 401", async () => {
+    const res = await getEvents(
+      new NextRequest("https://letsrace.test/api/events", {
+        headers: { "x-forwarded-for": `10.0.0.${++ip}` },
+      }),
+    );
+    expect(res.status).toBe(401);
     expect(listEvents).not.toHaveBeenCalled();
   });
 

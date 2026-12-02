@@ -6,6 +6,9 @@ const QUERYLESS_ROUTE =
   /^\/(?:(?:cs|en|sk|de|pl)\/(?:e|race|zavod|pretek|rennen|wyscig|series|serie|seria|list|seznam|zoznam|liste|lista|schedule|calendar|kalendar|kalender|kalendarz|about|o-projektu|o-projekte|ueber|o-projekcie|privacy|soukromi|sukromie|datenschutz|prywatnosc|terms|podminky|podmienky|nutzungsbedingungen|regulamin)(?:\/|$)|robots\.txt$|sitemap\.xml$|sitemaps\/)/;
 const LOCALE_HOME = /^\/(?:cs|en|sk|de|pl)\/?$/;
 const MACHINE_ROUTE = /^\/(?:api(?:\/|$)|\.well-known(?:\/|$)|openapi\.json$)/;
+// Gated JSON endpoints depend on Origin/Referer/Sec-Fetch-Site or X-API-Key/Authorization,
+// which are not part of the edge cache key; keep them out of the shared public cache.
+const GATED_API_ROUTE = /^\/api\/(?:v1|events|series)(?:\/|$)/;
 
 const RSC_HEADERS = [
   "rsc",
@@ -51,13 +54,14 @@ export function cacheKey(request: Request, version = "dev"): Request {
 
 export function cacheable(request: Request): boolean {
   if (request.method !== "GET") return false;
-  if (request.headers.has("authorization")) return false;
+  if (request.headers.has("authorization") || request.headers.has("x-api-key")) return false;
   // Next.js App Router RSC/prefetch requests share the page URL (and QUERYLESS_ROUTE
   // strips ?_rsc=...), so caching them here would poison HTML page entries with text/x-component.
   for (const header of RSC_HEADERS) {
     if (request.headers.has(header)) return false;
   }
   const url = new URL(request.url);
+  if (GATED_API_ROUTE.test(url.pathname)) return false;
   if (url.searchParams.has("_rsc")) return false;
   // Markdown, RSC flight and other content negotiation share a URL with the HTML page.
   const accept = request.headers.get("accept") ?? "";

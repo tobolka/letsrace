@@ -24,6 +24,7 @@ type Doc = {
   nextRaces: string;
   browse: string;
   sections: { h: string; p: string[] }[];
+  api: { h: string; pPrefix: string; pMiddle: string; pSuffix: string; widgetLabel: string; andWord: string; icalLabel: string; cta: string };
 };
 
 /**
@@ -67,6 +68,16 @@ const DOCS: Record<Locale, Doc> = {
         ],
       },
     ],
+    api: {
+      h: "Data a API",
+      pPrefix: "Strukturované JSON API nabízíme jako placenou službu s API klíčem na vyžádání na ",
+      pMiddle: ". ",
+      pSuffix: " zůstávají pro oddíly a jezdce zdarma.",
+      widgetLabel: "Kalendář na web (widget)",
+      andWord: " a ",
+      icalLabel: "iCal kanál",
+      cta: "Dokumentace API",
+    },
   },
   en: {
     title: "About",
@@ -103,6 +114,16 @@ const DOCS: Record<Locale, Doc> = {
         ],
       },
     ],
+    api: {
+      h: "Data & API",
+      pPrefix: "Our structured JSON API is available as a paid service with an API key upon request at ",
+      pMiddle: ". The ",
+      pSuffix: " remain free to use.",
+      widgetLabel: "website widget",
+      andWord: " and ",
+      icalLabel: "iCal feed",
+      cta: "API documentation",
+    },
   },
   pl: {
     title: "O projekcie",
@@ -139,6 +160,16 @@ const DOCS: Record<Locale, Doc> = {
         ],
       },
     ],
+    api: {
+      h: "Dane i API",
+      pPrefix: "Ustrukturyzowane JSON API jest dostępne jako płatna usługa z kluczem API na zapytanie pod adresem ",
+      pMiddle: ". ",
+      pSuffix: " pozostają darmowe.",
+      widgetLabel: "Widżet na stronę",
+      andWord: " oraz ",
+      icalLabel: "kanał iCal",
+      cta: "Dokumentacja API",
+    },
   },
   sk: {
     title: "O projekte",
@@ -175,6 +206,16 @@ const DOCS: Record<Locale, Doc> = {
         ],
       },
     ],
+    api: {
+      h: "Dáta a API",
+      pPrefix: "Štruktúrované JSON API ponúkame ako platenú službu s API kľúčom na vyžiadanie na ",
+      pMiddle: ". ",
+      pSuffix: " zostávajú zadarmo.",
+      widgetLabel: "Kalendár na web (widget)",
+      andWord: " a ",
+      icalLabel: "iCal kanál",
+      cta: "Dokumentácia API",
+    },
   },
   de: {
     title: "Über das Projekt",
@@ -211,6 +252,16 @@ const DOCS: Record<Locale, Doc> = {
         ],
       },
     ],
+    api: {
+      h: "Daten & API",
+      pPrefix: "Unsere strukturierte JSON-API steht als kostenpflichtiger Dienst mit API-Schlüssel auf Anfrage unter ",
+      pMiddle: " zur Verfügung. Das ",
+      pSuffix: " bleiben kostenlos.",
+      widgetLabel: "Website-Widget",
+      andWord: " und der ",
+      icalLabel: "iCal-Feed",
+      cta: "API-Dokumentation",
+    },
   },
 };
 
@@ -338,6 +389,26 @@ export default async function AboutPage({ params }: Props) {
             className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:bg-accent"
           >
             {widget.aboutSectionCta}
+          </Link>
+        </section>
+        <section className="flex flex-col gap-3 rounded-xl border bg-muted/30 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-base font-semibold">{doc.api.h}</h2>
+            <p className="text-sm leading-relaxed text-pretty text-muted-foreground">
+              {doc.api.pPrefix}
+              <a href={`mailto:${CONTACT}`} className="underline underline-offset-2">{CONTACT}</a>
+              {doc.api.pMiddle}
+              <Link href={localePath(locale, "widget")} className="underline underline-offset-2">{doc.api.widgetLabel}</Link>
+              {doc.api.andWord}
+              <a href="/api/races.ics" className="underline underline-offset-2">{doc.api.icalLabel}</a>
+              {doc.api.pSuffix}
+            </p>
+          </div>
+          <Link
+            href="/docs/api"
+            className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+          >
+            {doc.api.cta}
           </Link>
         </section>
         <section id="whats-new" aria-labelledby="whats-new-h" className="flex flex-col gap-6 border-t pt-7 md:pt-9">

@@ -1,17 +1,13 @@
-import { NextResponse } from "next/server";
-import { getSeriesBySlug } from "@/lib/events";
+import { NextRequest } from "next/server";
+import { handleSeriesBySlugGet } from "@/lib/api/catalogue-endpoints";
+import { requireSiteOrApiKey } from "@/lib/api/public-api-auth";
 
 export async function GET(
-  _req: Request,
+  req: NextRequest,
   { params }: { params: Promise<{ slug: string }> },
 ) {
+  const denied = requireSiteOrApiKey(req);
+  if (denied) return denied;
   const { slug } = await params;
-  const data = await getSeriesBySlug(slug);
-  if (!data) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  return NextResponse.json(data, {
-    headers: {
-      "Cache-Control": "public, max-age=60, stale-while-revalidate=600",
-      "CDN-Cache-Control": "public, s-maxage=1800",
-    },
-  });
+  return handleSeriesBySlugGet(slug, "site");
 }

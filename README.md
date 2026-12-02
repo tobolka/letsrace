@@ -5,7 +5,7 @@ Map-first cycling race calendar and finder for kids and adults across Central Eu
 - **Live site**: [letsrace.cz](https://letsrace.cz) ([Czech](https://letsrace.cz/cs) · [English](https://letsrace.cz/en) · [Slovak](https://letsrace.cz/sk) · [Polish](https://letsrace.cz/pl) · [German](https://letsrace.cz/de))
 - **Embeddable race calendar & organiser badges**: [letsrace.cz/en/widget](https://letsrace.cz/en/widget) ([CZ](https://letsrace.cz/cs/widget))
 - **Public iCal feed (`.ics`)**: [letsrace.cz/api/races.ics](https://letsrace.cz/api/races.ics)
-- **Public JSON API**: [letsrace.cz/docs/api](https://letsrace.cz/docs/api)
+- **Paid JSON API**: [letsrace.cz/docs/api](https://letsrace.cz/docs/api)
 
 ## Stack
 
@@ -48,6 +48,14 @@ npm run dev
 `GET/POST /api/cron/watch` with `Authorization: Bearer $CRON_SECRET`
 
 Polls due `watched_urls`, hashes content, extracts events, discovers child links, respects locked overrides. Cron runs twice daily (05:00 and 17:00 UTC) on the Hobby plan.
+
+## Paid JSON API
+
+Structured JSON endpoints under `/api/v1/*` (`GET /api/v1/events`, `GET /api/v1/events/[slug]`, `GET /api/v1/series`, `GET /api/v1/series/[slug]`) require a paid API key passed via `X-API-Key` or `Authorization: Bearer <key>`.
+
+- Request access: `info@letsrace.cz` (docs at [letsrace.cz/docs/api](https://letsrace.cz/docs/api), spec at [letsrace.cz/openapi.json](https://letsrace.cz/openapi.json)).
+- Configure keys via `API_KEYS` (comma-separated list) as a Cloudflare Worker secret (`npx wrangler secret put API_KEYS`) or in `.env.local` for local development.
+- Internal `/api/events` and `/api/series` endpoints accept same-origin browser/Googlebot requests or a valid API key, while the website widget and `/api/races.ics` remain free and public.
 
 ## Locales
 

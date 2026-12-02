@@ -1,24 +1,19 @@
-import { NextResponse } from "next/server";
-import { getPublicEventBySlug } from "@/lib/events";
+import { NextRequest } from "next/server";
+import { handleEventBySlugGet } from "@/lib/api/catalogue-endpoints";
+import { requireSiteOrApiKey } from "@/lib/api/public-api-auth";
 
 /**
  * One race with everything its own page knows — the timetable, fees,
  * categories, organiser — for the race card on the map, which opens from the
- * slimmer list rows. Read from the same cached loader as the race page and
- * held on the CDN, so opening a card costs no database read once someone has
- * opened it before.
+ * slimmer list rows. Read from the same cached loader as the race page so
+ * opening a card costs no database read once cached.
  */
 export async function GET(
-  _req: Request,
+  req: NextRequest,
   { params }: { params: Promise<{ slug: string }> },
 ) {
+  const denied = requireSiteOrApiKey(req);
+  if (denied) return denied;
   const { slug } = await params;
-  const event = await getPublicEventBySlug(slug);
-  if (!event) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  return NextResponse.json(event, {
-    headers: {
-      "Cache-Control": "public, max-age=300, stale-while-revalidate=3600",
-      "CDN-Cache-Control": "public, s-maxage=86400, stale-while-revalidate=86400",
-    },
-  });
+  return handleEventBySlugGet(slug, "site");
 }
