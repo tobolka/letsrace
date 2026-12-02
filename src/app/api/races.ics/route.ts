@@ -92,7 +92,10 @@ export async function GET(req: NextRequest) {
     to.search = canonical.toString();
     return NextResponse.redirect(to, {
       status: 308,
-      headers: { "Cache-Control": "public, s-maxage=86400" },
+      headers: {
+        "Cache-Control": "public, s-maxage=86400",
+        "CDN-Cache-Control": "public, s-maxage=1800",
+      },
     });
   }
 
@@ -145,6 +148,7 @@ export async function GET(req: NextRequest) {
       // Calendar apps poll on their own clock; one answer serves them all for an
       // hour, and a stale one is served while the next is fetched.
       "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+      "CDN-Cache-Control": "public, s-maxage=1800",
     },
   });
 }

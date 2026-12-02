@@ -8,5 +8,10 @@ export async function GET(
   const { slug } = await params;
   const data = await getSeriesBySlug(slug);
   if (!data) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  return NextResponse.json(data);
+  return NextResponse.json(data, {
+    headers: {
+      "Cache-Control": "public, max-age=60, stale-while-revalidate=600",
+      "CDN-Cache-Control": "public, s-maxage=1800",
+    },
+  });
 }

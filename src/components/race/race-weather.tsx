@@ -191,17 +191,19 @@ const fill = (s: string, values: Record<string, number | string>) =>
 // The line and the chart on one page ask the same question once.
 const loadWeather = createWeatherLoader();
 
+export const WEATHER_POLL_INTERVAL_MS = 5 * 60_000;
+
 function useWeather(lat: number, lng: number, date: string) {
   const key = `${lat.toFixed(2)},${lng.toFixed(2)}:${date}`;
   const [weather, setWeather] = useState<{ key: string; data: Weather | null } | null>(null);
   useEffect(() => {
     let live = true;
     const refresh = () => {
-      if (document.visibilityState === "hidden") return;
+      if (document.hidden || document.visibilityState === "hidden") return;
       loadWeather(lat, lng, date).then((w) => live && setWeather({ key, data: w }));
     };
     refresh();
-    const interval = window.setInterval(refresh, 60_000);
+    const interval = window.setInterval(refresh, WEATHER_POLL_INTERVAL_MS);
     document.addEventListener("visibilitychange", refresh);
     return () => {
       live = false;

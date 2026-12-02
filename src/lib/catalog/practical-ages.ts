@@ -134,7 +134,7 @@ export async function fillAgesFromRegulations(opts?: { dryRun?: boolean; log?: (
   const result = { read: 0, updated: 0 };
   for (let from = 0; ; from += 1000) {
     const { data, error } = await db.from("events")
-      .select("id,public_revision,name,start_date,age_categories,age_confidence,practical_details,overrides:event_overrides(locked_fields),facts:event_facts(field,quote,method,created_at)")
+      .select("id,public_revision,name,start_date,age_categories,age_confidence,categories:practical_details->categories,fees:practical_details->fees,schedule:practical_details->schedule,overrides:event_overrides(locked_fields),facts:event_facts(field,quote,method,created_at)")
       .eq("facts.field", "age_categories")
       .eq("visibility", "public").is("merged_into_id", null).in("status", [...ACTIVE_EVENT_STATUSES])
       .gte("start_date", new Date().toISOString().slice(0, 10)).neq("practical_details", "{}")
@@ -144,7 +144,7 @@ export async function fillAgesFromRegulations(opts?: { dryRun?: boolean; log?: (
       // A person set these classes by hand; the regulations do not overrule them.
       const locked = (row.overrides as { locked_fields: string[] | null } | null)?.locked_fields ?? [];
       if (locked.some((field) => ["age_categories", "age_confidence", "audience", "categories"].includes(field))) continue;
-      const read = regulationAges(row.practical_details as never, Number(row.start_date.slice(0, 4)));
+      const read = regulationAges({ categories: row.categories, fees: row.fees, schedule: row.schedule } as never, Number(row.start_date.slice(0, 4)));
       if (!read?.ages.length) continue;
       result.read++;
       type Fact = { quote: string | null; method: string | null; created_at: string };

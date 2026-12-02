@@ -1,8 +1,71 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
-export type AuthUser = { authed: boolean | null; email: string | null };
+export type AuthUser = {
+  authed: boolean | null;
+  email: string | null;
+  userId: string | null;
+};
+
+const SERVER_STATE: AuthUser = { authed: null, email: null, userId: null };
+let state: AuthUser = SERVER_STATE;
+let started: Promise<void> | null = null;
+const listeners = new Set<() => void>();
+
+function setAuthState(next: AuthUser) {
+  if (
+    state.authed === next.authed &&
+    state.email === next.email &&
+    state.userId === next.userId
+  ) {
+    return;
+  }
+  state = next;
+  listeners.forEach((listener) => listener());
+}
+
+/**
+ * Starts the single client-side auth bootstrap (`getUser` + `onAuthStateChange`)
+ * once per browser session so multiple subscribers share one check.
+ */
+function startAuth(): Promise<void> {
+  started ??= (async () => {
+    const { createBrowserSupabase } = await import("@/lib/supabase/browser");
+    const supabase = createBrowserSupabase();
+    try {
+      const { data } = await supabase.auth.getUser();
+      setAuthState({
+        authed: Boolean(data.user),
+        email: data.user?.email ?? null,
+        userId: data.user?.id ?? null,
+      });
+    } catch {
+      setAuthState({ authed: false, email: null, userId: null });
+    }
+    supabase.auth.onAuthStateChange((_event, session) => {
+      setAuthState({
+        authed: Boolean(session?.user),
+        email: session?.user?.email ?? null,
+        userId: session?.user?.id ?? null,
+      });
+    });
+  })().catch(() => {
+    setAuthState({ authed: false, email: null, userId: null });
+  });
+  return started;
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  void startAuth();
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+const getSnapshot = () => state;
+const getServerSnapshot = () => SERVER_STATE;
 
 /**
  * Who is signed in, or `authed: null` while nobody knows yet.
@@ -12,29 +75,5 @@ export type AuthUser = { authed: boolean | null; email: string | null };
  * than shipped with it.
  */
 export function useAuthUser(): AuthUser {
-  const [state, setState] = useState<AuthUser>({ authed: null, email: null });
-
-  useEffect(() => {
-    let alive = true;
-    let unsubscribe: (() => void) | undefined;
-    void (async () => {
-      const { createBrowserSupabase } = await import("@/lib/supabase/browser");
-      if (!alive) return;
-      const supabase = createBrowserSupabase();
-      const { data } = await supabase.auth.getUser();
-      if (!alive) return;
-      setState({ authed: Boolean(data.user), email: data.user?.email ?? null });
-      const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
-        if (alive) setState({ authed: Boolean(session?.user), email: session?.user?.email ?? null });
-      });
-      unsubscribe = () => sub.subscription.unsubscribe();
-      if (!alive) unsubscribe();
-    })();
-    return () => {
-      alive = false;
-      unsubscribe?.();
-    };
-  }, []);
-
-  return state;
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }

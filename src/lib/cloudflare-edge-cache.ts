@@ -1,8 +1,11 @@
 export const MAX_EDGE_SECONDS = 1800;
+const MAX_404_EDGE_SECONDS = 300;
 
 const TRACKING_PARAM = /^(?:utm_[a-z0-9_]+|fbclid|gclid|dclid|msclkid|mc_cid|mc_eid|srsltid|_gl)$/i;
 const QUERYLESS_ROUTE =
-  /^\/(?:(?:cs|en|sk|de|pl)\/(?:e|zavod|preteky|rennen|wyscigi|series|serie|seria|about|o-projektu|o-projekte|ueber|o-projekcie|privacy|soukromi|sukromie|datenschutz|prywatnosc|terms|podminky|podmienky|nutzungsbedingungen|regulamin)(?:\/|$)|robots\.txt$|sitemap\.xml$|sitemaps\/)/;
+  /^\/(?:(?:cs|en|sk|de|pl)\/(?:e|race|zavod|pretek|rennen|wyscig|series|serie|seria|list|seznam|zoznam|liste|lista|schedule|calendar|kalendar|kalender|kalendarz|about|o-projektu|o-projekte|ueber|o-projekcie|privacy|soukromi|sukromie|datenschutz|prywatnosc|terms|podminky|podmienky|nutzungsbedingungen|regulamin)(?:\/|$)|robots\.txt$|sitemap\.xml$|sitemaps\/)/;
+const LOCALE_HOME = /^\/(?:cs|en|sk|de|pl)\/?$/;
+const MACHINE_ROUTE = /^\/(?:api(?:\/|$)|\.well-known(?:\/|$)|openapi\.json$)/;
 
 const RSC_HEADERS = [
   "rsc",
@@ -13,20 +16,29 @@ const RSC_HEADERS = [
 ];
 
 export function edgeSeconds(response: Response): number {
-  if (response.status !== 200 || response.headers.has("set-cookie")) return 0;
+  if (
+    (response.status !== 200 && response.status !== 308 && response.status !== 404) ||
+    response.headers.has("set-cookie")
+  ) {
+    return 0;
+  }
   // Never store Next.js RSC flight payloads under the HTML page's cache key.
   const contentType = response.headers.get("content-type") ?? "";
   if (/text\/x-component/i.test(contentType)) return 0;
   const control = response.headers.get("cdn-cache-control") ?? "";
   if (!/\bpublic\b/i.test(control)) return 0;
   const seconds = Number(/s-maxage=(\d+)/i.exec(control)?.[1] ?? 0);
-  return Math.min(seconds, MAX_EDGE_SECONDS);
+  const cap = response.status === 404 ? Math.min(MAX_EDGE_SECONDS, MAX_404_EDGE_SECONDS) : MAX_EDGE_SECONDS;
+  return Math.min(seconds, cap);
 }
 
 export function cacheKey(request: Request, version = "dev"): Request {
   const url = new URL(request.url);
+  const queryless =
+    QUERYLESS_ROUTE.test(url.pathname) ||
+    (LOCALE_HOME.test(url.pathname) && !url.searchParams.has("e"));
   let search = "";
-  if (url.search && !QUERYLESS_ROUTE.test(url.pathname)) {
+  if (url.search && !queryless) {
     const kept = new URLSearchParams();
     for (const [k, v] of [...url.searchParams.entries()].sort(([a], [b]) => a.localeCompare(b))) {
       if (!TRACKING_PARAM.test(k)) kept.append(k, v);
@@ -50,6 +62,12 @@ export function cacheable(request: Request): boolean {
   // Markdown, RSC flight and other content negotiation share a URL with the HTML page.
   const accept = request.headers.get("accept") ?? "";
   if (/text\/x-component/i.test(accept)) return false;
-  if (/markdown|json|text\/plain/i.test(accept) && !/text\/html/i.test(accept)) return false;
+  if (
+    !MACHINE_ROUTE.test(url.pathname) &&
+    /markdown|json|text\/plain/i.test(accept) &&
+    !/text\/html/i.test(accept)
+  ) {
+    return false;
+  }
   return true;
 }

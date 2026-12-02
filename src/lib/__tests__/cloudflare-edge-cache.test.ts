@@ -20,6 +20,54 @@ describe("cloudflare edge cache guard", () => {
     expect(cacheKey(req, "v1").url).toBe("https://edge-cache.invalid/v1/cs/zavod/peklo-severu-road-n-2-2027");
   });
 
+  it("allows Accept: application/json on API, .well-known, and openapi.json while bypassing HTML content negotiation", () => {
+    expect(cacheable(new Request("https://letsrace.cz/api/events?country=CZ", { headers: { accept: "application/json" } }))).toBe(true);
+    expect(cacheable(new Request("https://letsrace.cz/api/series/cup", { headers: { accept: "application/json" } }))).toBe(true);
+    expect(cacheable(new Request("https://letsrace.cz/.well-known/ai-catalog.json", { headers: { accept: "application/json" } }))).toBe(true);
+    expect(cacheable(new Request("https://letsrace.cz/openapi.json", { headers: { accept: "application/json" } }))).toBe(true);
+
+    expect(cacheable(new Request("https://letsrace.cz/cs", { headers: { accept: "text/markdown" } }))).toBe(false);
+    expect(cacheable(new Request("https://letsrace.cz/cs/zavod/race-1", { headers: { accept: "application/json" } }))).toBe(false);
+    expect(cacheable(new Request("https://letsrace.cz/en", { headers: { accept: "text/plain" } }))).toBe(false);
+    expect(cacheable(new Request("https://letsrace.cz/cs", { headers: { accept: "text/html, text/markdown" } }))).toBe(true);
+  });
+
+  it("strips query params on localized race, list, schedule, and non-deep-link locale home routes", () => {
+    for (const path of [
+      "/en/race/cup-2027?utm_source=x&foo=bar",
+      "/cs/zavod/cup-2027?foo=bar",
+      "/sk/pretek/cup-2027?foo=bar",
+      "/pl/wyscig/cup-2027?foo=bar",
+      "/de/rennen/cup-2027?foo=bar",
+      "/en/list?country=CZ&dateFrom=2027-01-01",
+      "/cs/seznam?disciplines=mtb&q=praha",
+      "/sk/zoznam?west=14",
+      "/de/liste?levels=amateur",
+      "/pl/lista?country=PL",
+      "/en/calendar?country=CZ",
+      "/cs/kalendar?dateFrom=2027-05-01",
+      "/sk/kalendar?country=SK",
+      "/de/kalender?disciplines=road",
+      "/pl/kalendarz?country=PL",
+      "/en/schedule?country=CZ",
+      "/cs?country=CZ&dateFrom=2027-01-01",
+      "/en/?west=12&east=18",
+    ]) {
+      const cleanPath = path.split("?")[0];
+      expect(cacheKey(new Request(`https://letsrace.cz${path}`), "v1").url).toBe(`https://edge-cache.invalid/v1${cleanPath}`);
+    }
+
+    // Locale home deep link (?e=...) must retain its query params (minus tracking).
+    expect(cacheKey(new Request("https://letsrace.cz/cs?e=race-1&dateFrom=2027-05-01&utm_source=ig"), "v1").url)
+      .toBe("https://edge-cache.invalid/v1/cs?dateFrom=2027-05-01&e=race-1");
+
+    // Paginated country hubs in SK/PL must preserve ?page=N.
+    expect(cacheKey(new Request("https://letsrace.cz/sk/preteky/sk?page=2&fbclid=abc"), "v1").url)
+      .toBe("https://edge-cache.invalid/v1/sk/preteky/sk?page=2");
+    expect(cacheKey(new Request("https://letsrace.cz/pl/wyscigi/pl?page=3"), "v1").url)
+      .toBe("https://edge-cache.invalid/v1/pl/wyscigi/pl?page=3");
+  });
+
   it("refuses to store text/x-component responses even when CDN-Cache-Control is public", () => {
     const rscRes = new Response('5:[["children",{"s":"__PAGE__"}]]', {
       status: 200,
@@ -38,5 +86,52 @@ describe("cloudflare edge cache guard", () => {
       },
     });
     expect(edgeSeconds(htmlRes)).toBe(1800);
+  });
+
+  it("caches 308 and 404 responses with public CDN-Cache-Control and caps 404 TTL at 300s", () => {
+    const redirect308 = new Response(null, {
+      status: 308,
+      headers: {
+        location: "https://letsrace.cz/cs/zavod/cup-2027",
+        "cdn-cache-control": "public, s-maxage=604800",
+      },
+    });
+    expect(edgeSeconds(redirect308)).toBe(1800);
+
+    const redirect307 = new Response(null, {
+      status: 307,
+      headers: {
+        location: "https://letsrace.cz/cs",
+        "cdn-cache-control": "public, s-maxage=604800",
+      },
+    });
+    expect(edgeSeconds(redirect307)).toBe(0);
+
+    const notFoundHigh = new Response("Not found", {
+      status: 404,
+      headers: {
+        "content-type": "text/html; charset=utf-8",
+        "cdn-cache-control": "public, s-maxage=604800",
+      },
+    });
+    expect(edgeSeconds(notFoundHigh)).toBe(300);
+
+    const notFoundLow = new Response("Not found", {
+      status: 404,
+      headers: {
+        "content-type": "text/html; charset=utf-8",
+        "cdn-cache-control": "public, s-maxage=60",
+      },
+    });
+    expect(edgeSeconds(notFoundLow)).toBe(60);
+
+    const notFoundWithCookie = new Response("Not found", {
+      status: 404,
+      headers: {
+        "set-cookie": "a=b",
+        "cdn-cache-control": "public, s-maxage=600",
+      },
+    });
+    expect(edgeSeconds(notFoundWithCookie)).toBe(0);
   });
 });

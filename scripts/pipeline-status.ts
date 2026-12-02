@@ -47,10 +47,17 @@ async function main(){
   try{
    const {parse}=await import('dotenv');for(const [key,value] of Object.entries(parse(readFileSync(join(process.cwd(),'.env.local'),'utf8'))))process.env[key]??=value;
    const {createServerSupabase}=await import('../src/lib/supabase/server');
-   const {data:rows,error}=await (createServerSupabase() as unknown as {from(table:string):{select(columns:string):PromiseLike<{data:{status:string;reason:string|null}[]|null;error:{message:string}|null}>}}).from('pipeline_proposals').select('status,reason');
-   if(error)throw Error(error.message);
-   const count=(test:(row:{status:string;reason:string|null})=>boolean)=>(rows??[]).filter(test).length;
-   gate={applied:count(r=>r.status==='applied'),held:count(r=>r.status==='held'),rejected:count(r=>r.status==='rejected'&&!r.reason?.startsWith('rolled_back')),superseded:count(r=>r.status==='superseded'),rolledBack:count(r=>Boolean(r.reason?.startsWith('rolled_back')))};
+   type CountQuery=PromiseLike<{count:number|null;error:{message:string}|null}>&{eq(column:string,value:string):CountQuery;like(column:string,pattern:string):CountQuery;or(filters:string):CountQuery};
+   const proposals=createServerSupabase() as unknown as {from(table:string):{select(columns:string,opts:{count:'exact';head:true}):CountQuery}};
+   const countOf=async(query:CountQuery)=>{const {count,error}=await query;if(error)throw Error(error.message);return count??0;};
+   const [applied,held,rejected,superseded,rolledBack]=await Promise.all([
+    countOf(proposals.from('pipeline_proposals').select('status',{count:'exact',head:true}).eq('status','applied')),
+    countOf(proposals.from('pipeline_proposals').select('status',{count:'exact',head:true}).eq('status','held')),
+    countOf(proposals.from('pipeline_proposals').select('status',{count:'exact',head:true}).eq('status','rejected').or('reason.is.null,reason.not.like.rolled_back*')),
+    countOf(proposals.from('pipeline_proposals').select('status',{count:'exact',head:true}).eq('status','superseded')),
+    countOf(proposals.from('pipeline_proposals').select('status',{count:'exact',head:true}).like('reason','rolled_back%')),
+   ]);
+   gate={applied,held,rejected,superseded,rolledBack};
   }catch(e){if(!process.argv.includes('--summary'))console.warn(`Stav brány nezjištěn: ${(e as Error).message.slice(0,120)}`);}
   try{writeFileSync(`${historyFile}.${process.pid}.tmp`,JSON.stringify(withDay(history,dayRow(day,summary,{gate,agent})),null,1),{mode:0o600});renameSync(`${historyFile}.${process.pid}.tmp`,historyFile);}catch(e){console.warn(`Denní čísla se nepodařilo uložit: ${(e as Error).message}`);}
  }

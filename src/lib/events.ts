@@ -3,7 +3,7 @@ import { unstable_cache } from "next/cache";
 import { isDistancePlaceholder, positiveCategoryDistance } from "@/lib/category-distance";
 import { PUBLIC_CATALOGUE_TAG, PUBLIC_CATALOGUE_VIEWS_TAG, publicEventTag, publicSeriesTag } from "@/lib/catalogue-cache";
 import { refreshPublicCatalogue } from "@/lib/refresh-public-catalogue";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { createServerSupabase, hasServiceRole } from "@/lib/supabase/server";
 import { readAllRows } from "@/lib/supabase/read-all";
 import {
   fingerprint,
@@ -396,16 +396,10 @@ function mapSeriesRow(row: Record<string, unknown>, eventCount = 0): SeriesListI
 const SERIES_PUBLIC_COLUMNS =
   "id, name, slug, short_name, description, website_url, facebook_url, country_code, disciplines, age_categories, age_categories_confirmed_at, audience_hint, series_type, level, competition_type, season, source_url, source_kind, last_seen_at, organizer_verified_at";
 
-export async function listSeries(filters: EventFilters = {}): Promise<SeriesListItem[]> {
-  const supabase = createServerSupabase("public-web");
-
-  const { data: series, error } = await supabase
-    .from("series")
-    .select(SERIES_PUBLIC_COLUMNS)
-    .eq("visibility", "public")
-    .order("name");
-  if (error) throw new Error(error.message);
-
+async function readSeriesCountsFromEvents(
+  supabase: ReturnType<typeof createServerSupabase>,
+  filters: EventFilters,
+): Promise<Map<string, number>> {
   // `.limit(20_000)` does not lift PostgREST's thousand-row ceiling. This tally
   // is each series' race count, and a series whose races all fall past the cut
   // vanishes from /series altogether — it stands at 1,034 rows today.
@@ -465,6 +459,51 @@ export async function listSeries(filters: EventFilters = {}): Promise<SeriesList
     const id = row.series_id as string;
     tally.set(id, (tally.get(id) ?? 0) + 1);
   }
+  return tally;
+}
+
+async function readSeriesCounts(
+  supabase: ReturnType<typeof createServerSupabase>,
+  filters: EventFilters,
+): Promise<Map<string, number>> {
+  // Discipline and age-category filters depend on application-level taxonomy
+  // rules (`matchesDisciplineFilter`, `matchesAgeCategoryFilter`), so keep them
+  // on the event-row path; all other calls use the grouped SQL count RPC.
+  if (!hasServiceRole() || filters.disciplines?.length || filters.ageCategories?.length) {
+    return readSeriesCountsFromEvents(supabase, filters);
+  }
+
+  const { data, error } = await supabase.rpc("public_series_race_counts", {
+    p_statuses: [...PUBLIC_EVENT_STATUSES],
+    ...(isIsoDay(filters.dateFrom) ? { p_date_from: filters.dateFrom } : {}),
+    ...(isIsoDay(filters.dateTo) ? { p_date_to: filters.dateTo } : {}),
+    ...(filters.levels?.length ? { p_levels: filters.levels } : {}),
+  });
+  if (error?.code === "PGRST202" || error?.code === "42883") {
+    return readSeriesCountsFromEvents(supabase, filters);
+  }
+  if (error) throw new Error(error.message);
+
+  const tally = new Map<string, number>();
+  for (const row of data ?? []) {
+    tally.set(row.series_id, row.race_count);
+  }
+  return tally;
+}
+
+export async function listSeries(filters: EventFilters = {}): Promise<SeriesListItem[]> {
+  const supabase = createServerSupabase("public-web");
+
+  const [{ data: series, error }, tally] = await Promise.all([
+    supabase
+      .from("series")
+      .select(SERIES_PUBLIC_COLUMNS)
+      .eq("visibility", "public")
+      .order("name"),
+    readSeriesCounts(supabase, filters),
+  ]);
+  if (error) throw new Error(error.message);
+
   // One-off "series" with a single race clutter the cup filter — keep real
   // multi-round cups (≥2). Deep links to a one-race series still work via
   // getSeriesBySlug / ?series=… on the events API.

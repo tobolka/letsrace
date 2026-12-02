@@ -207,19 +207,19 @@ async function main() {
   const sinceIso = new Date(since).toISOString(), untilIso = new Date(until).toISOString();
 
   // The generated types do not know the private tables this report reads (batches, gate, merges).
-  type Query = PromiseLike<{ data: unknown[] | null; error: { message: string } | null }> & { gte(c: string, v: string): Query; lt(c: string, v: string): Query; in(c: string, v: string[]): Query; order(c: string): Query; limit(n: number): Query };
+  type Query = PromiseLike<{ data: unknown[] | null; error: { message: string } | null }> & { gte(c: string, v: string): Query; lt(c: string, v: string): Query; neq(c: string, v: string): Query; in(c: string, v: string[]): Query; order(c: string): Query; limit(n: number): Query };
   const loose = createServerSupabase() as unknown as { from(table: string): { select(columns: string): Query } };
   const read = async <T>(query: Query): Promise<T[]> => { const { data, error } = await query; if (error) throw Error(error.message); return (data ?? []) as T[]; };
 
-  type Batch = { id: number; created_at: string; summary: Record<string, number> | null; journal: JournalEntry[] | null };
-  type Proposal = { event_id: string; field: string; value: Json; source_url: string | null; quote: string | null; reader: string; status: string; reason: string | null; decided_at: string };
-  type Merge = { keep_id: string; drop_id: string; before_state: Row | null; created_at: string; restored_at: string | null };
-  type Fact = { id: string; event_id: string; field: string; value: Json; previous: Json; source_url: string | null; quote: string | null; method: string; created_at: string };
+  type Batch = { summary: Record<string, number> | null; journal: JournalEntry[] | null };
+  type Proposal = { event_id: string; field: string; value: Json; status: string; reason: string | null };
+  type Merge = { keep_id: string; drop_id: string; dropped_name: string | null; restored_at: string | null };
+  type Fact = { id: string; event_id: string; field: string; value: Json; previous: Json; source_url: string | null; quote: string | null; method: string };
   const [batches, proposals, merges, facts] = await Promise.all([
-    read<Batch>(loose.from("pipeline_sync_batches").select("id,created_at,summary,journal").gte("created_at", sinceIso).lt("created_at", untilIso).order("id")),
-    read<Proposal>(loose.from("pipeline_proposals").select("event_id,field,value,source_url,quote,reader,status,reason,decided_at").gte("decided_at", sinceIso).lt("decided_at", untilIso)),
-    read<Merge>(loose.from("pipeline_merge_history").select("keep_id,drop_id,before_state,created_at,restored_at").gte("created_at", sinceIso).lt("created_at", untilIso)),
-    read<Fact>(loose.from("event_facts").select("id,event_id,field,value,previous,source_url,quote,method,created_at").gte("created_at", sinceIso).lt("created_at", untilIso).limit(5000)),
+    read<Batch>(loose.from("pipeline_sync_batches").select("summary,journal").gte("created_at", sinceIso).lt("created_at", untilIso).order("id")),
+    read<Proposal>(loose.from("pipeline_proposals").select("event_id,field,value,status,reason").gte("decided_at", sinceIso).lt("decided_at", untilIso)),
+    read<Merge>(loose.from("pipeline_merge_history").select("keep_id,drop_id,dropped_name:before_state->>name,restored_at").gte("created_at", sinceIso).lt("created_at", untilIso)),
+    read<Fact>(loose.from("event_facts").select("id,event_id,field,value,previous,source_url,quote,method").neq("field", "source_evidence").gte("created_at", sinceIso).lt("created_at", untilIso).limit(5000)),
   ]);
 
   type RaceLog = { inserted?: Row; removed?: Row; lines: string[]; sources: string[]; categories: string[]; evidence: { label: string; source: string | null; quote: string | null }[] };
@@ -269,12 +269,12 @@ async function main() {
   }
 
   // Changes written to the server directly (gate, publication, server jobs), each with its record.
-  const direct = new Map<string, { field: string; method: string; previous: Json; value: Json; source: string | null; quote: string | null; at: string }[]>();
+  const direct = new Map<string, { field: string; method: string; previous: Json; value: Json; source: string | null; quote: string | null }[]>();
   for (const fact of facts) {
     if (viaSync.has(fact.id) || fact.field === "source_evidence") continue;
     if (JSON.stringify(fact.previous ?? null) === JSON.stringify(fact.value ?? null) && fact.method === "hidden_review") continue; // a check that kept a race hidden as it was
     const list = direct.get(fact.event_id) ?? [];
-    list.push({ field: fact.field, method: fact.method, previous: fact.previous as Json, value: fact.value as Json, source: fact.source_url, quote: fact.quote, at: fact.created_at });
+    list.push({ field: fact.field, method: fact.method, previous: fact.previous as Json, value: fact.value as Json, source: fact.source_url, quote: fact.quote });
     direct.set(fact.event_id, list);
   }
   const hiddenChecks = (facts).filter((fact) => fact.method === "hidden_review" && JSON.stringify(fact.previous) === JSON.stringify(fact.value)).length;
@@ -386,7 +386,7 @@ ${refused.length ? `<details><summary>Návrhy, které brána nepřijala (${refus
 ${applied.length ? `<p class="muted">Brána přijala ${applied.length} návrhů; jsou v seznamu výše.</p>` : ""}
 
 <h2>5. Sloučené duplicity (${(merges).length})</h2>
-${(merges).length ? `<ul>${(merges).map((m) => `<li>${esc(String(m.before_state?.name ?? "závod"))} sloučen do ${title(m.keep_id)}${m.restored_at ? ' <span class="chg">(vráceno)</span>' : ""}</li>`).join("")}</ul>` : "<p>Žádné.</p>"}
+${(merges).length ? `<ul>${(merges).map((m) => `<li>${esc(String(m.dropped_name ?? "závod"))} sloučen do ${title(m.keep_id)}${m.restored_at ? ' <span class="chg">(vráceno)</span>' : ""}</li>`).join("")}</ul>` : "<p>Žádné.</p>"}
 
 <h2>6. Zadrženo, neodesláno</h2>
 <p>Dávky: odesláno ${held.applied}, beze změny ${held.unchanged}, <b>zadrženo ke kontrole ${held.group_held}</b>, v rozporu se serverem ${held.conflict}.</p>

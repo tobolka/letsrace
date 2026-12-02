@@ -38,6 +38,9 @@ export async function GET(req: NextRequest) {
   // the weather: held for a month, it hid the weather of a race for a month.
   const maxAge = weatherCacheSeconds(weather, date);
   return NextResponse.json({ ...weather, climateUpdatedAt: history?.updatedAt ?? null, climateReferenceYear: history?.referenceYear ?? null }, {
-    headers: { "Cache-Control": `public, s-maxage=${maxAge}, must-revalidate` },
+    headers: {
+      "Cache-Control": `public, s-maxage=${maxAge}, must-revalidate`,
+      "CDN-Cache-Control": `public, s-maxage=${Math.min(maxAge, 1800)}`,
+    },
   });
 }

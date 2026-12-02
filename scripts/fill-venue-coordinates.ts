@@ -27,10 +27,20 @@ async function main() {
   const { pageAsText } = await import("../src/lib/watcher/extractors/llm-calendar");
   const today = new Date().toISOString().slice(0, 10);
   const rows = await readAllRows((from, to) =>
-    db.from("events").select("id,slug,public_revision,practical_details").eq("visibility", "public").gte("start_date", today).not("practical_details->venue", "is", null).order("id").range(from, to),
+    db
+      .from("events")
+      .select("id,slug,public_revision,venue:practical_details->venue")
+      .eq("visibility", "public")
+      .gte("start_date", today)
+      .not("practical_details->venue", "is", null)
+      .not("practical_details->venue->value", "is", null)
+      .is("practical_details->venue->value->>lat", null)
+      .order("id")
+      .range(from, to),
   );
+  type VenueField = { sourceUrl: string; quote: string; value: Record<string, unknown> & { lat?: number } };
   const todo = rows.filter((r) => {
-    const v = (r.practical_details as Record<string, { value?: { lat?: number } }>).venue;
+    const v = r.venue as VenueField | null | undefined;
     return v?.value && v.value.lat == null;
   });
   console.log(`${todo.length} upcoming races have a venue without coordinates`);
@@ -47,7 +57,7 @@ async function main() {
   let found = 0, written = 0, unreadable = 0;
   for (let i = 0; i < todo.length; i += 4) {
     await Promise.all(todo.slice(i, i + 4).map(async (row) => {
-      const venue = (row.practical_details as Record<string, { sourceUrl: string; quote: string; value: Record<string, unknown> }>).venue!;
+      const venue = row.venue as VenueField;
       const text = await textOf(venue.sourceUrl);
       if (!text) { unreadable++; return; }
       const hit = venueCoordinatesFromDocument(text, venue.quote);
@@ -55,7 +65,24 @@ async function main() {
       found++;
       console.log(`${APPLY ? "write" : "would write"} ${row.slug} ${hit.point.lat},${hit.point.lng}  «${hit.quote.replace(/\n/g, " ⏎ ").slice(0, 140)}»`);
       if (!APPLY || written >= max) return;
-      const next = { ...(row.practical_details as object), venue: { ...venue, quote: hit.quote, value: { ...venue.value, lat: hit.point.lat, lng: hit.point.lng } } };
+      const { data: current, error: readError } = await db
+        .from("events")
+        .select("practical_details")
+        .eq("id", row.id)
+        .eq("public_revision", row.public_revision)
+        .maybeSingle();
+      if (readError) throw new Error(`${row.slug}: ${readError.message}`);
+      if (!current) { console.log(`  skipped ${row.slug}: changed meanwhile`); return; }
+      const currentDetails = (current.practical_details && typeof current.practical_details === "object" && !Array.isArray(current.practical_details)
+        ? current.practical_details
+        : {}) as Record<string, unknown>;
+      const currentVenue = (currentDetails.venue && typeof currentDetails.venue === "object" && !Array.isArray(currentDetails.venue)
+        ? currentDetails.venue
+        : venue) as VenueField;
+      const next = {
+        ...currentDetails,
+        venue: { ...currentVenue, quote: hit.quote, value: { ...currentVenue.value, lat: hit.point.lat, lng: hit.point.lng } },
+      };
       const { data, error } = await db.from("events").update({ practical_details: next }).eq("id", row.id).eq("public_revision", row.public_revision).select("id");
       if (error) throw new Error(`${row.slug}: ${error.message}`);
       if (!data?.length) { console.log(`  skipped ${row.slug}: changed meanwhile`); return; }

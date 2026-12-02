@@ -28,7 +28,7 @@ export function RaceItem({
 }) {
   return (
     <PlannedRaceRow eventId={race.id} inPlan={inPlan} className="race-row">
-      <Link href={href} className="race-row-link" data-series-round={seriesSlug}>
+      <Link href={href} prefetch={false} className="race-row-link" data-series-round={seriesSlug}>
         <EventRowBody
           event={race}
           locale={locale}

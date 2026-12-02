@@ -9,7 +9,7 @@ import { AccountMenuItems, signOutAndRefresh } from "@/components/explore/map-ac
 import { exploreNav, profileNav, type NavItem } from "@/components/shell/nav-items";
 import { MoreSheet } from "@/components/shell/more-sheet";
 import { useCarryFilters } from "@/components/shell/use-carried-query";
-import { useNavCounts } from "@/components/shell/use-nav-counts";
+import { useShellUser } from "@/components/shell/shell-user-context";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import {
@@ -23,7 +23,6 @@ import {
   SidebarMenuItem,
   SidebarSeparator,
 } from "@/components/ui/sidebar";
-import { useAuthUser } from "@/hooks/use-auth-user";
 import { messagesFor } from "@/lib/i18n/messages";
 import { cn } from "@/lib/utils";
 import { localePath } from "@/lib/localized-paths";
@@ -82,7 +81,9 @@ function initials(email: string | null): string {
 function UserMenu({ locale }: { locale: string }) {
   const t = messagesFor(locale);
   const router = useRouter();
-  const { authed, email } = useAuthUser();
+  const { user, loading } = useShellUser();
+  const authed = loading ? null : Boolean(user);
+  const email = user?.email ?? null;
   const [dialog, setDialog] = useState<"auth" | "submit" | "feedback" | null>(null);
   const pathname = usePathname() ?? "";
   const aboutHref = localePath(locale, "about");
@@ -168,8 +169,8 @@ export function AppSidebar({ locale }: { locale: string }) {
   const t = messagesFor(locale);
   const pathname = usePathname() ?? "";
   const carry = useCarryFilters();
-  const { authed } = useAuthUser();
-  const counts = useNavCounts(pathname, authed);
+  const { user, loading, counts } = useShellUser();
+  const authed = loading ? null : Boolean(user);
 
   return (
     <Sidebar
@@ -206,8 +207,9 @@ export function MobileTabBar({ locale }: { locale: string }) {
   const t = messagesFor(locale);
   const pathname = usePathname() ?? "";
   const carry = useCarryFilters();
-  const { authed, email } = useAuthUser();
-  const counts = useNavCounts(pathname, authed);
+  const { user, loading, counts } = useShellUser();
+  const authed = loading ? null : Boolean(user);
+  const email = user?.email ?? null;
   const [moreOpen, setMoreOpen] = useState(false);
   // Loaded on first use and kept, so it can finish closing.
   const [moreMounted, setMoreMounted] = useState(false);

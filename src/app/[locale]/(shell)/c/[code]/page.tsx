@@ -1,7 +1,7 @@
 import { paginateRaces, raceListPagePath } from "@/lib/race-list-pagination";
 import { RaceListPagination } from "@/components/seo/race-list-pagination";
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { listHubEvents } from "@/lib/race-hub-data";
@@ -36,6 +36,10 @@ type Props = { searchParams: Promise<{ page?: string | string[] }>; params: Prom
 /** Paginated variants share one weekly ISR window; rows come from the tagged hub cache. */
 export const revalidate = 604800;
 
+const getHubEvents = cache((code: string, today: string) =>
+  listHubEvents({ countryCodes: [code], dateFrom: today, dateTo: addDaysIso(today, 365) }),
+);
+
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { locale: raw, code: rawCode } = await params;
   const locale = (locales.includes(raw as Locale) ? raw : defaultLocale) as Locale;
@@ -52,7 +56,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   // Match the rendered slice, including malformed and out-of-range requests.
   // The route already reads searchParams; catalogue rows retain their shared cache.
   const today = new Date().toISOString().slice(0, 10);
-  const events = await listHubEvents({ countryCodes: [code], dateFrom: today, dateTo: addDaysIso(today, 365) });
+  const events = await getHubEvents(code, today);
   const { page } = paginateRaces(events, (await searchParams).page);
   const pagedHeading = page > 1 ? `${heading} (${page})` : heading;
   const pagedTitle = `${pagedHeading} · ${SITE_NAME}`;
@@ -107,7 +111,7 @@ async function CountryHub({
   // The whole coming year, every race a link: the hub is how a crawler — and
   // a reader planning a season — reaches the races beyond next month.
   const [events, tally] = await Promise.all([
-    listHubEvents({ countryCodes: [code], dateFrom: today, dateTo: addDaysIso(today, 365) }),
+    getHubEvents(code, today),
     listCountryTallies([code]).then((r) => r[0] ?? null).catch(() => null),
   ]);
 

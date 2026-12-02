@@ -1524,10 +1524,22 @@ export type Database = {
         Args: { p_country: string; p_from: string; p_until: string; p_windows: Json; p_focus?: string; p_after?: string }
         Returns: { id: string; name: string; slug: string; start_date: string; series_id: string | null; disciplines: string[] | null; status: string; visibility: string; location: Json }[]
       }
+      public_series_race_counts: {
+        Args: { p_statuses: string[]; p_date_from?: string | null; p_date_to?: string | null; p_levels?: string[] | null }
+        Returns: { series_id: string; race_count: number }[]
+      }
       public_series_round_rows: {
         Args: { p_series: string; p_statuses: string[]; p_countries: string[] }
         Returns: Database["public"]["Tables"]["events"]["Row"][]
         SetofOptions: { from: "*"; to: "events"; isOneToOne: false; isSetofReturn: true }
+      }
+      public_site_index_series: {
+        Args: { p_countries: string[]; p_from: string; p_until: string; p_limit?: number | null }
+        Returns: { slug: string; name: string; rounds: number; next: string | null }[]
+      }
+      public_site_index_soon: {
+        Args: { p_countries: string[]; p_from: string; p_until: string; p_limit?: number | null }
+        Returns: { id: string; slug: string; name: string; start_date: string; municipality: string | null }[]
       }
       pipeline_finish_plan_changes: { Args: { p_key: string; p_token: string; p_payload: Json; p_changes: Json }; Returns: boolean };
       pipeline_write_watcher_with_series: { Args: { p_operation: string; p_args: Json; p_series: Json }; Returns: Json };

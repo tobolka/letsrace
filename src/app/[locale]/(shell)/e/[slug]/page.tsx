@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getRaceEditionLinks } from "@/lib/race-editions";
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { format, parseISO } from "date-fns";
@@ -54,6 +54,10 @@ import { racePlace } from "@/lib/race-place";
  */
 export const revalidate = 604800;
 
+const findMissing = cache((slug: string) =>
+  findRacesForMissingSlug(slug).catch(() => ({ match: null })),
+);
+
 type Props = {
   params: Promise<{ locale: string; slug: string }>;
 };
@@ -64,7 +68,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const event = await getPublicEventBySlug(slug);
   if (!event) {
     // Same answer as the page: the edition that replaced it, or 404.
-    const { match } = await findRacesForMissingSlug(slug).catch(() => ({ match: null }));
+    const { match } = await findMissing(slug);
     if (match) permanentRedirect(localePath(locale, `e/${match.slug}`));
     notFound();
   }
@@ -103,7 +107,7 @@ export default async function EventPage({ params }: Props) {
     // An old edition's address goes to the race that replaced it; anything
     // else is a real 404 — decided before the skeleton streams a 200.
     // `not-found.tsx` beside this page offers the races it may have meant.
-    const { match } = await findRacesForMissingSlug(slug).catch(() => ({ match: null }));
+    const { match } = await findMissing(slug);
     if (match) permanentRedirect(localePath(locale, `e/${match.slug}`));
     notFound();
   }

@@ -32,7 +32,7 @@ export async function SiteIndex({ locale }: { locale: Locale }) {
       <h2>{collectionCopy[locale].heading}</h2>
       <ul>
         {COLLECTION_SLUGS.map((slug) => (
-          <li key={slug}><Link href={`/${locale}/${collectionPath(locale, slug)}`}>{collectionCopy[locale].collections[slug].label}</Link></li>
+          <li key={slug}><Link href={`/${locale}/${collectionPath(locale, slug)}`} prefetch={false}>{collectionCopy[locale].collections[slug].label}</Link></li>
         ))}
       </ul>
       <h2>{rc.byCountry}</h2>
@@ -41,13 +41,13 @@ export async function SiteIndex({ locale }: { locale: Locale }) {
           const where = inCountry(c, countryDisplayName(c, locale), locale);
           return (
             <li key={c}>
-              <Link href={`/${locale}/${hubPath(locale, c)}`}>{fillCopy(hubCopy[locale].countryTitle, { in: where })}</Link>
+              <Link href={`/${locale}/${hubPath(locale, c)}`} prefetch={false}>{fillCopy(hubCopy[locale].countryTitle, { in: where })}</Link>
               <ul>
                 {hubs
                   .filter((h) => h.countryCode === c)
                   .map((h) => (
                     <li key={h.discipline}>
-                      <Link href={`/${locale}/${hubPath(locale, c, h.discipline)}`}>
+                      <Link href={`/${locale}/${hubPath(locale, c, h.discipline)}`} prefetch={false}>
                         {fillCopy(disciplineCopy(locale, h.discipline).title, { in: where })}
                       </Link>
                     </li>
@@ -63,7 +63,7 @@ export async function SiteIndex({ locale }: { locale: Locale }) {
           <ul>
             {series.map((s) => (
               <li key={s.slug}>
-                <Link href={localePath(locale, `series/${s.slug}`)}>{s.name}</Link>
+                <Link href={localePath(locale, `series/${s.slug}`)} prefetch={false}>{s.name}</Link>
               </li>
             ))}
           </ul>
@@ -75,7 +75,7 @@ export async function SiteIndex({ locale }: { locale: Locale }) {
           <ul>
             {soon.slice(0, 40).map((e) => (
               <li key={e.id}>
-                <Link href={eventPagePath(locale, e.slug)}>
+                <Link href={eventPagePath(locale, e.slug)} prefetch={false}>
                   {e.name} – {shortDate(e.startDate, locale)}
                   {e.location?.municipality ? `, ${e.location.municipality}` : ""}
                 </Link>
@@ -84,7 +84,7 @@ export async function SiteIndex({ locale }: { locale: Locale }) {
           </ul>
         </>
       )}
-      <Link href={`/${locale}/about`}>{ABOUT[locale]}</Link>
+      <Link href={`/${locale}/about`} prefetch={false}>{ABOUT[locale]}</Link>
     </nav>
   );
 }

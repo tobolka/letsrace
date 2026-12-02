@@ -9,6 +9,7 @@ const {TARGET, checkTables, serverEnvironment} = require('./local-pull.cjs');
 const bin = process.env.LOCAL_PG_BIN || '/opt/homebrew/opt/postgresql@17/bin';
 const quote = name => '"' + name.replaceAll('"', '""') + '"';
 const digest = value => createHash('sha256').update(value).digest('hex');
+const escape = value => value === null ? '\\N' : value.replaceAll('\\','\\\\').replaceAll('\t','\\t').replaceAll('\r','\\r').replaceAll('\n','\\n');
 
 function psql(env, sql) {
   return execFileSync(path.join(bin, 'psql'), ['-XqAt', '-v', 'ON_ERROR_STOP=1', '-f', '-'], {
@@ -25,9 +26,18 @@ function readCache(cacheFile, tables) {
   }
   if (!cache || typeof cache !== 'object' || Array.isArray(cache)) return {};
   for (const table of tables) {
-    const rows = cache[table]?.rows;
+    const entry = cache[table];
+    const columns = entry?.columns;
+    const rows = entry?.rows;
+    if (!Array.isArray(columns) || columns.some(column => typeof column !== 'string')) return {};
     if (!rows || typeof rows !== 'object' || Array.isArray(rows)) return {};
-    if (Object.entries(rows).some(([key, payload]) => typeof payload !== 'string' || digest(payload) !== key)) return {};
+    for (const [key, payload] of Object.entries(rows)) {
+      if (typeof payload !== 'string' || digest(payload) !== key) return {};
+      let values;
+      try { values = JSON.parse(payload); }
+      catch { return {}; }
+      if (!Array.isArray(values) || values.length !== columns.length) return {};
+    }
   }
   return cache;
 }
@@ -70,8 +80,7 @@ function syncTarget(source, destination, cacheFile, tables = TARGET) {
       cache[table].rows[key] = payload; received++;
     }
   }
-  const copy = ['begin;', 'set local session_replication_role=replica;', "set local datestyle='ISO, YMD';"];
-  const escape = value => value === null ? '\\N' : value.replaceAll('\\','\\\\').replaceAll('\t','\\t').replaceAll('\r','\\r').replaceAll('\n','\\n');
+  const copy = ['begin;', 'set local session_replication_role=replica;', "set local time zone 'UTC';", "set local datestyle='ISO, YMD';"];
   for (const table of tables) {
     const {columns, rows} = cache[table];
     copy.push('copy public.'+quote(table)+' ('+columns.map(quote).join(',')+') from stdin;');
@@ -99,4 +108,4 @@ if (require.main === module) {
   const destination = {...process.env, PGHOST:'127.0.0.1', PGPORT:'54329', PGUSER:'postgres', PGDATABASE:name};
   console.log(JSON.stringify(syncTarget(source,destination,path.join(directory,'target-rows-v1.json'))));
 }
-module.exports = {syncTarget};
+module.exports = {syncTarget, digest, escape, readCache};

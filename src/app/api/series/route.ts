@@ -26,7 +26,7 @@ export async function GET(req: NextRequest) {
   return NextResponse.json(series, {
     headers: {
       "Cache-Control": "public, max-age=60, stale-while-revalidate=600",
-      "CDN-Cache-Control": "public, s-maxage=300, stale-while-revalidate=3600",
+      "CDN-Cache-Control": "public, s-maxage=1800, stale-while-revalidate=3600",
     },
   });
 }
