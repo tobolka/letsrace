@@ -7,7 +7,6 @@ import { ageCategoryLabel, disciplineLabel, raceLevelLabel } from "@/lib/i18n/ta
 import { disciplineColor } from "@/lib/map-visuals";
 import { absoluteUrl, SITE_NAME } from "@/lib/seo";
 import { ageCategoryMatch, matchesDisciplineFilter } from "@/lib/taxonomy";
-import { cn } from "@/lib/utils";
 import { parseEmbedParams, widgetCopy, widgetHubUrl } from "@/lib/widget";
 
 export const revalidate = 3600;
@@ -74,47 +73,21 @@ export default async function EmbedRacesPage({ searchParams }: Props) {
   ].filter(Boolean);
 
   return (
-    <div
-      lang={lang}
-      className={cn(
-        "flex min-h-screen flex-col justify-between font-sans",
-        dark ? "dark bg-stone-950 text-stone-100" : "bg-white text-stone-900",
-      )}
-    >
+    <div lang={lang} className={dark ? "lr-wrap lr-dark" : "lr-wrap"}>
       <div>
-        <header
-          className={cn(
-            "flex items-center justify-between gap-3 border-b px-4 py-3",
-            dark ? "border-stone-800 bg-stone-900/80" : "border-stone-200 bg-stone-50/80",
-          )}
-        >
-          <div className="min-w-0">
-            <h1 className="truncate text-sm font-semibold tracking-tight">{copy.embedHeading}</h1>
-            {filterTags.length > 0 ? (
-              <p className={cn("mt-0.5 truncate text-xs", dark ? "text-stone-400" : "text-stone-500")}>
-                {filterTags.join(" · ")}
-              </p>
-            ) : null}
+        <header className="lr-head">
+          <div className="lr-head-main">
+            <h1 className="lr-title">{copy.embedHeading}</h1>
+            {filterTags.length > 0 ? <p className="lr-tags">{filterTags.join(" · ")}</p> : null}
           </div>
-          <a
-            href={absoluteUrl(`/${lang}`)}
-            target="_blank"
-            rel="noopener"
-            className={cn(
-              "inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold transition-colors",
-              dark ? "text-stone-300 hover:text-white" : "text-stone-600 hover:text-stone-950",
-            )}
-          >
-            <span
-              aria-hidden
-              className={cn("size-2 rounded-full", dark ? "bg-[#e8323b]" : "bg-[#c81d25]")}
-            />
+          <a href={absoluteUrl(`/${lang}`)} target="_blank" rel="noopener" className="lr-brand">
+            <span aria-hidden className="lr-dot" />
             {SITE_NAME}
           </a>
         </header>
 
         {events.length > 0 ? (
-          <ul className={cn("divide-y", dark ? "divide-stone-800/80" : "divide-stone-100")}>
+          <ul className="lr-list">
             {events.map((event) => {
               const primaryDiscipline = event.disciplines[0];
               const discText =
@@ -132,88 +105,31 @@ export default async function EmbedRacesPage({ searchParams }: Props) {
               const raceUrl = absoluteUrl(eventPagePath(lang, event.slug));
 
               return (
-                <li
-                  key={event.id}
-                  className={cn(
-                    "relative flex items-center justify-between gap-3 py-2.5 pr-4 pl-5 transition-colors",
-                    dark ? "hover:bg-stone-900/70" : "hover:bg-stone-50",
-                  )}
-                >
-                  <span
-                    aria-hidden
-                    className="absolute inset-y-2 left-1.5 w-[3px] rounded-full"
-                    style={{ backgroundColor: color }}
-                  />
-                  <div className="min-w-0 flex-1">
-                    <a
-                      href={raceUrl}
-                      target="_blank"
-                      rel="noopener"
-                      className={cn(
-                        "block truncate text-sm font-medium underline-offset-2 hover:underline",
-                        dark ? "text-stone-100 hover:text-[#f87171]" : "text-stone-900 hover:text-[#c81d25]",
-                      )}
-                    >
+                <li key={event.id} className="lr-row">
+                  <span aria-hidden className="lr-bar" style={{ backgroundColor: color }} />
+                  <div className="lr-row-main">
+                    <a href={raceUrl} target="_blank" rel="noopener" className="lr-name">
                       {event.name}
                     </a>
-                    <div
-                      className={cn(
-                        "mt-0.5 flex min-w-0 items-center gap-2 text-xs",
-                        dark ? "text-stone-400" : "text-stone-500",
-                      )}
-                    >
-                      <time
-                        dateTime={event.startDate}
-                        className={cn(
-                          "shrink-0 font-medium tabular-nums",
-                          dark ? "text-stone-300" : "text-stone-700",
-                        )}
-                      >
+                    <div className="lr-meta">
+                      <time dateTime={event.startDate} className="lr-date">
                         {dateLabel}
                       </time>
-                      {place ? <span className="truncate">{place}</span> : null}
+                      {place ? <span className="lr-place">{place}</span> : null}
                     </div>
                   </div>
-                  {discText ? (
-                    <span
-                      className={cn(
-                        "shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-medium",
-                        dark
-                          ? "border-stone-800 bg-stone-900 text-stone-300"
-                          : "border-stone-200 bg-stone-50 text-stone-700",
-                      )}
-                    >
-                      {discText}
-                    </span>
-                  ) : null}
+                  {discText ? <span className="lr-pill">{discText}</span> : null}
                 </li>
               );
             })}
           </ul>
         ) : (
-          <div className="px-4 py-10 text-center">
-            <p className={cn("text-sm", dark ? "text-stone-400" : "text-stone-500")}>
-              {copy.embedEmpty}
-            </p>
-          </div>
+          <div className="lr-empty">{copy.embedEmpty}</div>
         )}
       </div>
 
-      <footer
-        className={cn(
-          "border-t px-4 py-2.5",
-          dark ? "border-stone-800 bg-stone-900/80" : "border-stone-200 bg-stone-50/80",
-        )}
-      >
-        <a
-          href={hubUrl}
-          target="_blank"
-          rel="noopener"
-          className={cn(
-            "inline-flex items-center text-xs font-medium underline-offset-2 hover:underline",
-            dark ? "text-[#f87171]" : "text-[#c81d25]",
-          )}
-        >
+      <footer className="lr-foot">
+        <a href={hubUrl} target="_blank" rel="noopener" className="lr-foot-link">
           {copy.embedFooterLink}
         </a>
       </footer>
