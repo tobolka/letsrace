@@ -1,8 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { Award, Check, Code2, Copy } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Award, Check, Code2, Copy, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
+import { MapFilterBar } from "@/components/explore/map-filter-bar";
+import { ActiveFilterChips } from "@/components/shell/active-filters";
+import { useSeriesList } from "@/components/shell/use-series-list";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -14,11 +17,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { countryDisplayName, PUBLIC_COUNTRY_CODES, sortCountryCodes } from "@/lib/geo/europe";
-import { locales, type Locale } from "@/lib/i18n/messages";
-import { disciplineLabel } from "@/lib/i18n/taxonomy";
+import { countryChange, toggleIn } from "@/lib/explore-filters";
+import { locales, messagesFor, type Locale } from "@/lib/i18n/messages";
+import type { Discipline } from "@/lib/taxonomy";
 import { cn } from "@/lib/utils";
 import {
   buildEmbedQuery,
@@ -26,13 +28,11 @@ import {
   buildOrganizerBadgeHtml,
   normalizeOrganizerBadgeUrl,
   WIDGET_COPY,
-  WIDGET_DISCIPLINES,
   widgetCopy,
   widgetHubUrl,
   widgetIframeHeight,
   type BadgeStyle,
   type EmbedQueryOptions,
-  type WidgetDiscipline,
   type WidgetTheme,
 } from "@/lib/widget";
 
@@ -48,12 +48,18 @@ const COUNT_OPTIONS = [5, 8, 12, 15] as const;
 
 export function WidgetBuilder({ locale }: { locale: Locale }) {
   const copy = widgetCopy(locale);
+  const messages = messagesFor(locale);
+  const seriesList = useSeriesList();
 
-  // Calendar widget state
+  // Calendar widget filters & display state
   const [lang, setLang] = useState<Locale>(locale);
-  const [country, setCountry] = useState<string>("all");
-  const [discipline, setDiscipline] = useState<string>("all");
-  const [kids, setKids] = useState(false);
+  const [countries, setCountries] = useState<string[]>([]);
+  const [disciplines, setDisciplines] = useState<Discipline[]>([]);
+  const [categories, setCategories] = useState<string[]>([]);
+  const [levels, setLevels] = useState<string[]>([]);
+  const [series, setSeries] = useState("");
+  const [q, setQ] = useState("");
+  const [debouncedQ, setDebouncedQ] = useState("");
   const [limit, setLimit] = useState<number>(8);
   const [theme, setTheme] = useState<WidgetTheme>("light");
 
@@ -63,19 +69,48 @@ export function WidgetBuilder({ locale }: { locale: Locale }) {
   // Shared copy feedback
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  const countryOptions = sortCountryCodes([...PUBLIC_COUNTRY_CODES], locale);
+  useEffect(() => {
+    const trimmed = q.trim();
+    const timer = window.setTimeout(() => setDebouncedQ(trimmed), trimmed ? 250 : 0);
+    return () => window.clearTimeout(timer);
+  }, [q]);
+
+  const hasActiveFilters =
+    countries.length > 0 ||
+    disciplines.length > 0 ||
+    categories.length > 0 ||
+    levels.length > 0 ||
+    Boolean(series) ||
+    q.trim().length > 0;
+
+  function resetFilters() {
+    setCountries([]);
+    setDisciplines([]);
+    setCategories([]);
+    setLevels([]);
+    setSeries("");
+    setQ("");
+    setDebouncedQ("");
+  }
 
   const embedOptions: EmbedQueryOptions = {
     lang,
-    country: country === "all" ? undefined : country,
-    discipline: discipline === "all" ? undefined : (discipline as WidgetDiscipline),
-    kids,
+    countries,
+    disciplines,
+    categories,
+    levels,
+    series: series || undefined,
+    q: q.trim() ? q.trim().slice(0, 80) : undefined,
     limit,
     theme,
   };
 
-  const embedQuery = buildEmbedQuery(embedOptions);
-  const embedPreviewSrc = `/embed/races?${embedQuery}`;
+  const previewOptions: EmbedQueryOptions = {
+    ...embedOptions,
+    q: debouncedQ ? debouncedQ.slice(0, 80) : undefined,
+  };
+
+  const embedPreviewSrc = `/embed/races?${buildEmbedQuery(previewOptions)}`;
   const embedSnippet = buildEmbedSnippet(embedOptions);
   const attributionCopy = WIDGET_COPY[lang];
   const hubUrl = widgetHubUrl(embedOptions);
@@ -113,91 +148,131 @@ export function WidgetBuilder({ locale }: { locale: Locale }) {
 
       <TabsContent value="calendar" className="flex flex-col gap-6">
         <Card>
-          <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <CardContent className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
-              <Label htmlFor="widget-lang">{copy.languageLabel}</Label>
-              <Select value={lang} onValueChange={(v) => setLang(v as Locale)}>
-                <SelectTrigger id="widget-lang" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {locales.map((code) => (
-                    <SelectItem key={code} value={code}>
-                      {LANGUAGE_LABELS[code]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <MapFilterBar
+                messages={messages}
+                locale={locale}
+                dateFrom=""
+                dateTo=""
+                categories={categories}
+                disciplines={disciplines}
+                levels={levels}
+                series={series}
+                country={countries}
+                seriesList={seriesList}
+                hideDate
+                wide
+                q={q}
+                onPreset={() => {}}
+                onCategory={(v) => setCategories((prev) => toggleIn(prev, v))}
+                onDiscipline={(v) => setDisciplines((prev) => toggleIn(prev, v) as Discipline[])}
+                onLevel={(v) => setLevels((prev) => toggleIn(prev, v))}
+                onClearDisciplines={() => setDisciplines([])}
+                onClearLevels={() => setLevels([])}
+                onClearCategories={() => setCategories([])}
+                onRiderFilter={(cats, discs) => {
+                  setCategories(cats);
+                  setDisciplines(discs as Discipline[]);
+                }}
+                onSeries={(slug) => setSeries((prev) => (prev === slug ? "" : slug))}
+                onCountry={(code) => {
+                  const next = toggleIn(countries, code);
+                  const { country, dropSeries } = countryChange({ series }, next, seriesList);
+                  setCountries(country);
+                  if (dropSeries) setSeries("");
+                }}
+                onClearCountries={() => setCountries([])}
+                onQ={setQ}
+                onSearchSubmit={() => setDebouncedQ(q.trim())}
+              />
+
+              {hasActiveFilters ? (
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <ActiveFilterChips
+                    locale={locale}
+                    filters={{
+                      disciplines,
+                      categories,
+                      levels,
+                      country: countries,
+                      series,
+                      q,
+                      radius: null,
+                    }}
+                    seriesList={seriesList}
+                    onOpenFilters={() => {}}
+                    className="flex-1 px-0 py-0"
+                    onClearDisciplines={() => setDisciplines([])}
+                    onClearCategories={() => setCategories([])}
+                    onClearLevels={() => setLevels([])}
+                    onClearCountries={() => setCountries([])}
+                    onClearSeries={() => setSeries("")}
+                    onClearRadius={() => {}}
+                    onClearQ={() => {
+                      setQ("");
+                      setDebouncedQ("");
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={resetFilters}
+                    className="shrink-0 gap-1.5 text-muted-foreground"
+                  >
+                    <RotateCcw className="size-3.5" aria-hidden />
+                    {messages.clearFilters}
+                  </Button>
+                </div>
+              ) : null}
             </div>
 
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="widget-country">{copy.countryLabel}</Label>
-              <Select value={country} onValueChange={setCountry}>
-                <SelectTrigger id="widget-country" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{copy.allCountries}</SelectItem>
-                  {countryOptions.map((code) => (
-                    <SelectItem key={code} value={code}>
-                      {countryDisplayName(code, locale)} ({code})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            <div className="grid gap-4 border-t pt-4 sm:grid-cols-3">
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="widget-lang">{copy.languageLabel}</Label>
+                <Select value={lang} onValueChange={(v) => setLang(v as Locale)}>
+                  <SelectTrigger id="widget-lang" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {locales.map((code) => (
+                      <SelectItem key={code} value={code}>
+                        {LANGUAGE_LABELS[code]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
 
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="widget-discipline">{copy.disciplineLabel}</Label>
-              <Select value={discipline} onValueChange={setDiscipline}>
-                <SelectTrigger id="widget-discipline" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{copy.allDisciplines}</SelectItem>
-                  {WIDGET_DISCIPLINES.map((item) => (
-                    <SelectItem key={item} value={item}>
-                      {disciplineLabel(item, locale)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="widget-limit">{copy.countLabel}</Label>
+                <Select value={String(limit)} onValueChange={(v) => setLimit(Number(v))}>
+                  <SelectTrigger id="widget-limit" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {COUNT_OPTIONS.map((count) => (
+                      <SelectItem key={count} value={String(count)}>
+                        {count}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
 
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="widget-limit">{copy.countLabel}</Label>
-              <Select value={String(limit)} onValueChange={(v) => setLimit(Number(v))}>
-                <SelectTrigger id="widget-limit" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {COUNT_OPTIONS.map((count) => (
-                    <SelectItem key={count} value={String(count)}>
-                      {count}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="widget-theme">{copy.themeLabel}</Label>
-              <Select value={theme} onValueChange={(v) => setTheme(v as WidgetTheme)}>
-                <SelectTrigger id="widget-theme" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="light">{copy.themeLight}</SelectItem>
-                  <SelectItem value="dark">{copy.themeDark}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 sm:self-end sm:h-9">
-              <Label htmlFor="widget-kids" className="cursor-pointer font-normal">
-                {copy.kidsOnlyLabel}
-              </Label>
-              <Switch id="widget-kids" checked={kids} onCheckedChange={setKids} />
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="widget-theme">{copy.themeLabel}</Label>
+                <Select value={theme} onValueChange={(v) => setTheme(v as WidgetTheme)}>
+                  <SelectTrigger id="widget-theme" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="light">{copy.themeLight}</SelectItem>
+                    <SelectItem value="dark">{copy.themeDark}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
           </CardContent>
         </Card>

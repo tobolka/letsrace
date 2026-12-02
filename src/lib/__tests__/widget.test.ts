@@ -9,12 +9,15 @@ import {
 } from "@/lib/widget";
 
 describe("widget helpers", () => {
-  it("parses and clamps embed params with safe defaults", () => {
+  it("parses and clamps embed params with safe defaults and backwards compatibility", () => {
     expect(parseEmbedParams({})).toEqual({
       lang: "cs",
-      country: undefined,
-      discipline: undefined,
-      kids: false,
+      countries: [],
+      disciplines: [],
+      categories: [],
+      levels: [],
+      series: undefined,
+      q: undefined,
       limit: 8,
       theme: "light",
     });
@@ -30,41 +33,113 @@ describe("widget helpers", () => {
       }),
     ).toEqual({
       lang: "en",
-      country: "CZ",
-      discipline: "mtb",
-      kids: true,
+      countries: ["CZ"],
+      disciplines: ["mtb"],
+      categories: ["kids"],
+      levels: [],
+      series: undefined,
+      q: undefined,
       limit: 20,
       theme: "dark",
     });
 
+    expect(
+      parseEmbedParams({
+        lang: "cs",
+        countries: "cz,SK,xx,CZ",
+        disciplines: "mtb,xco,invalid",
+        categories: "kids,youth,nope",
+        levels: "national,world_cup,bad",
+        series: " Kolo-Pro-Zivot ",
+        q: `  ${"a".repeat(90)}  `,
+      }),
+    ).toEqual({
+      lang: "cs",
+      countries: ["CZ", "SK"],
+      disciplines: ["mtb", "xco"],
+      categories: ["kids", "youth"],
+      levels: ["national", "world_cup"],
+      series: "kolo-pro-zivot",
+      q: "a".repeat(80),
+      limit: 8,
+      theme: "light",
+    });
+
     expect(parseEmbedParams({ lang: "xx", country: "US", discipline: "swim", limit: "1" })).toEqual({
       lang: "cs",
-      country: undefined,
-      discipline: undefined,
-      kids: false,
+      countries: [],
+      disciplines: [],
+      categories: [],
+      levels: [],
+      series: undefined,
+      q: undefined,
       limit: 3,
       theme: "light",
     });
   });
 
-  it("maps filters to the matching hub or collection URL", () => {
-    expect(widgetHubUrl({ lang: "cs", kids: false })).toBe("https://letsrace.cz/cs/zavody");
-    expect(widgetHubUrl({ lang: "cs", country: "CZ", kids: false })).toBe("https://letsrace.cz/cs/zavody/cz");
-    expect(widgetHubUrl({ lang: "cs", country: "CZ", discipline: "mtb", kids: false })).toBe(
+  it("maps filters to the matching series, collection, or hub URL", () => {
+    expect(widgetHubUrl({ lang: "cs", countries: [], disciplines: [], categories: [] })).toBe(
+      "https://letsrace.cz/cs/zavody",
+    );
+    expect(
+      widgetHubUrl({
+        lang: "cs",
+        countries: ["CZ"],
+        disciplines: ["mtb"],
+        categories: ["kids"],
+        series: "kolo-pro-zivot",
+      }),
+    ).toBe("https://letsrace.cz/cs/serie/kolo-pro-zivot");
+    expect(widgetHubUrl({ lang: "en", countries: [], disciplines: [], categories: [], series: "cup-2027" })).toBe(
+      "https://letsrace.cz/en/series/cup-2027",
+    );
+    expect(widgetHubUrl({ lang: "cs", countries: ["CZ"], disciplines: [], categories: [] })).toBe(
+      "https://letsrace.cz/cs/zavody/cz",
+    );
+    expect(widgetHubUrl({ lang: "cs", countries: ["CZ", "SK"], disciplines: ["mtb"], categories: [] })).toBe(
+      "https://letsrace.cz/cs/zavody",
+    );
+    expect(widgetHubUrl({ lang: "cs", countries: ["CZ"], disciplines: ["mtb"], categories: [] })).toBe(
       "https://letsrace.cz/cs/zavody/cz/mtb",
     );
-    expect(widgetHubUrl({ lang: "en", kids: true })).toBe("https://letsrace.cz/en/races/kids");
-    expect(widgetHubUrl({ lang: "cs", country: "SK", kids: true })).toBe("https://letsrace.cz/cs/zavody/deti/sk");
+    // Leaf discipline (not a top-level hub) falls back to the country hub
+    expect(widgetHubUrl({ lang: "cs", countries: ["CZ"], disciplines: ["xco"], categories: [] })).toBe(
+      "https://letsrace.cz/cs/zavody/cz",
+    );
+    expect(widgetHubUrl({ lang: "en", countries: [], disciplines: [], categories: ["kids"] })).toBe(
+      "https://letsrace.cz/en/races/kids",
+    );
+    expect(widgetHubUrl({ lang: "cs", countries: ["SK"], disciplines: [], categories: ["kids"] })).toBe(
+      "https://letsrace.cz/cs/zavody/deti/sk",
+    );
+    // Multi-country kids falls back to browse hub
+    expect(widgetHubUrl({ lang: "cs", countries: ["CZ", "SK"], disciplines: [], categories: ["kids"] })).toBe(
+      "https://letsrace.cz/cs/zavody",
+    );
   });
 
-  it("builds an embed snippet containing the iframe and visible HTML backlink", () => {
-    const opts = parseEmbedParams({ lang: "cs", country: "CZ", discipline: "gravel", limit: "8" });
+  it("builds an embed snippet containing all active filters and visible HTML backlink", () => {
+    const opts = parseEmbedParams({
+      lang: "cs",
+      countries: "CZ,SK",
+      disciplines: "gravel,xcm",
+      categories: "amateur",
+      levels: "national",
+      series: "kolo-pro-zivot",
+      q: "Brno",
+      limit: "8",
+    });
     const qs = buildEmbedQuery(opts);
-    expect(qs).toBe("lang=cs&country=CZ&discipline=gravel&limit=8&theme=light");
+    expect(qs).toBe(
+      "lang=cs&country=CZ%2CSK&disciplines=gravel%2Cxcm&categories=amateur&levels=national&series=kolo-pro-zivot&q=Brno&limit=8&theme=light",
+    );
 
     const snippet = buildEmbedSnippet(opts);
-    expect(snippet).toContain('<iframe src="https://letsrace.cz/embed/races?lang=cs&amp;country=CZ&amp;discipline=gravel&amp;limit=8&amp;theme=light"');
-    expect(snippet).toContain('href="https://letsrace.cz/cs/zavody/cz/gravel"');
+    expect(snippet).toContain(
+      '<iframe src="https://letsrace.cz/embed/races?lang=cs&amp;country=CZ%2CSK&amp;disciplines=gravel%2Cxcm&amp;categories=amateur&amp;levels=national&amp;series=kolo-pro-zivot&amp;q=Brno&amp;limit=8&amp;theme=light"',
+    );
+    expect(snippet).toContain('href="https://letsrace.cz/cs/serie/kolo-pro-zivot"');
     expect(snippet).toContain("Kalendář závodů:");
     expect(snippet).toContain(">Let's Race</a></p>");
   });

@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronDown, ChevronRight, CirclePlus, Info, LogIn, LogOut, MessageSquare, Smartphone, X } from "lucide-react";
+import { ChevronDown, ChevronRight, CirclePlus, Code2, Info, LogIn, LogOut, MessageSquare, Smartphone, X } from "lucide-react";
 import { signOutAndRefresh } from "@/components/explore/map-account-button";
 import { MODAL_SURFACE } from "@/components/explore/mobile-sheets";
 import { profileNav } from "@/components/shell/nav-items";
@@ -16,6 +16,7 @@ import { rememberLocale } from "@/lib/i18n/locale-preference";
 import { localePath, translatePathname } from "@/lib/localized-paths";
 import { LEGAL_PAGES, LEGAL_TITLES } from "@/lib/legal";
 import { cn } from "@/lib/utils";
+import { widgetCopy } from "@/lib/widget";
 
 const FEEDBACK_LABEL: Record<string, string> = {
   cs: "Nápad nebo zpětná vazba…",
@@ -67,6 +68,8 @@ export function MoreSheet({
   const pathname = usePathname() ?? "";
   const [dialog, setDialog] = useState<"auth" | "submit" | "feedback" | null>(null);
   const pages = profileNav(locale, t, pathname, counts, authed);
+  const widgetHref = localePath(locale, "widget");
+  const widgetActive = pathname.startsWith(widgetHref);
   const aboutHref = localePath(locale, "about");
   const install = useInstallState();
   const [installHelp, setInstallHelp] = useState(false);
@@ -169,6 +172,18 @@ export function MoreSheet({
                     <MessageSquare aria-hidden />
                     <span className="min-w-0 flex-1 truncate">{FEEDBACK_LABEL[locale] ?? FEEDBACK_LABEL.en}</span>
                   </button>
+                </li>
+                <li className="border-b">
+                  <Link
+                    href={widgetHref}
+                    aria-current={widgetActive ? "page" : undefined}
+                    onClick={() => onOpenChange(false)}
+                    className={cn(row, widgetActive && "font-semibold text-brand [&>svg]:text-brand")}
+                  >
+                    <Code2 aria-hidden />
+                    <span className="min-w-0 flex-1 truncate">{widgetCopy(locale).crumb}</span>
+                    <ChevronRight className="size-4! text-muted-foreground/60" aria-hidden />
+                  </Link>
                 </li>
                 <li>
                   <Link href={aboutHref} onClick={() => onOpenChange(false)} className={row}>

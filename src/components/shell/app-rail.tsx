@@ -4,7 +4,7 @@ import { useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { CirclePlus, CircleUserRound, Info, Menu } from "lucide-react";
+import { CirclePlus, CircleUserRound, Code2, Info, Menu } from "lucide-react";
 import { AccountMenuItems, signOutAndRefresh } from "@/components/explore/map-account-button";
 import { exploreNav, profileNav, type NavItem } from "@/components/shell/nav-items";
 import { MoreSheet } from "@/components/shell/more-sheet";
@@ -26,6 +26,7 @@ import {
 import { messagesFor } from "@/lib/i18n/messages";
 import { cn } from "@/lib/utils";
 import { localePath } from "@/lib/localized-paths";
+import { widgetCopy } from "@/lib/widget";
 
 const SubmitRaceModal = dynamic(() =>
   import("@/components/explore/submit-race-modal").then((m) => ({ default: m.SubmitRaceModal })),
@@ -86,6 +87,9 @@ function UserMenu({ locale }: { locale: string }) {
   const email = user?.email ?? null;
   const [dialog, setDialog] = useState<"auth" | "submit" | "feedback" | null>(null);
   const pathname = usePathname() ?? "";
+  const widgetHref = localePath(locale, "widget");
+  const widgetActive = pathname.startsWith(widgetHref);
+  const widgetLabel = widgetCopy(locale).crumb;
   const aboutHref = localePath(locale, "about");
   const aboutActive = pathname.startsWith(aboutHref);
 
@@ -98,6 +102,19 @@ function UserMenu({ locale }: { locale: string }) {
           <SidebarMenuButton tooltip={t.missingRace} onClick={() => setDialog("submit")}>
             <CirclePlus strokeWidth={2} />
             <span>{t.missingRace}</span>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+        <SidebarMenuItem>
+          <SidebarMenuButton
+            asChild
+            isActive={widgetActive}
+            tooltip={widgetLabel}
+            className="data-[active=true]:bg-sidebar-accent data-[active=true]:text-brand"
+          >
+            <Link href={widgetHref} aria-current={widgetActive ? "page" : undefined}>
+              <Code2 strokeWidth={widgetActive ? 2.25 : 2} />
+              <span>{widgetLabel}</span>
+            </Link>
           </SidebarMenuButton>
         </SidebarMenuItem>
         <SidebarMenuItem>
@@ -219,7 +236,9 @@ export function MobileTabBar({ locale }: { locale: string }) {
     item.key === "browse" ? { ...item, label: t.tabBrowse } : item,
   );
   const moreActive =
-    pathname.startsWith(localePath(locale, `account`)) || pathname.startsWith(localePath(locale, "about"));
+    pathname.startsWith(localePath(locale, `account`)) ||
+    pathname.startsWith(localePath(locale, "widget")) ||
+    pathname.startsWith(localePath(locale, "about"));
   const moreBadge = counts.action + counts.alerts;
   const tabClass = (active: boolean) =>
     cn(

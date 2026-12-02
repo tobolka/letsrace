@@ -1,11 +1,12 @@
-import { listEvents, type EventListItem } from "@/lib/events";
+import { getPublicSeriesRow, listEvents } from "@/lib/events";
 import { eventPagePath } from "@/lib/event-url";
+import { sortEvents } from "@/lib/geo/distance";
 import { countryDisplayName } from "@/lib/geo/europe";
 import { compactRaceDates } from "@/lib/i18n/dates";
-import { disciplineLabel } from "@/lib/i18n/taxonomy";
+import { ageCategoryLabel, disciplineLabel, raceLevelLabel } from "@/lib/i18n/taxonomy";
 import { disciplineColor } from "@/lib/map-visuals";
 import { absoluteUrl, SITE_NAME } from "@/lib/seo";
-import { matchesAgeCategoryFilter, matchesDisciplineFilter } from "@/lib/taxonomy";
+import { ageCategoryMatch, matchesDisciplineFilter } from "@/lib/taxonomy";
 import { cn } from "@/lib/utils";
 import { parseEmbedParams, widgetCopy, widgetHubUrl } from "@/lib/widget";
 
@@ -14,10 +15,6 @@ export const revalidate = 3600;
 type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
-
-function hasKids(event: EventListItem): boolean {
-  return event.audience === "kids" || matchesAgeCategoryFilter(event, ["kids"]);
-}
 
 function todayPragueIso(): string {
   return new Intl.DateTimeFormat("sv-SE", {
@@ -30,29 +27,50 @@ function todayPragueIso(): string {
 
 export default async function EmbedRacesPage({ searchParams }: Props) {
   const opts = parseEmbedParams(await searchParams);
-  const { lang, country, discipline, kids, limit, theme } = opts;
+  const { lang, countries, disciplines, categories, levels, series, q, limit, theme } = opts;
   const copy = widgetCopy(lang);
   const dark = theme === "dark";
   const today = todayPragueIso();
 
-  const rawEvents = await listEvents({
-    dateFrom: today,
-    countryCodes: country ? [country] : undefined,
-    disciplines: discipline ? [discipline] : undefined,
-  });
+  const [rawEvents, seriesRow] = await Promise.all([
+    listEvents({
+      dateFrom: today,
+      countryCodes: countries.length ? countries : undefined,
+      disciplines: disciplines.length ? disciplines : undefined,
+      ageCategories: categories.length ? categories : undefined,
+      levels: levels.length ? levels : undefined,
+      seriesSlug: series,
+      q,
+    }),
+    series ? getPublicSeriesRow(series) : Promise.resolve(null),
+  ]);
 
-  const events = rawEvents
+  const filtered = rawEvents
     .filter((event) => event.startDate >= today)
-    .filter((event) => !country || event.location?.countryCode === country)
-    .filter((event) => !discipline || matchesDisciplineFilter(event.disciplines, [discipline]))
-    .filter((event) => !kids || hasKids(event))
-    .slice(0, limit);
+    .filter(
+      (event) =>
+        !countries.length ||
+        (event.location?.countryCode != null && countries.includes(event.location.countryCode)),
+    )
+    .filter((event) => !disciplines.length || matchesDisciplineFilter(event.disciplines, disciplines))
+    .filter((event) => !levels.length || levels.includes(event.level))
+    .filter((event) => !categories.length || ageCategoryMatch(event, categories) !== "no");
+
+  const events = sortEvents(filtered, "date", null).slice(0, limit);
+
+  const seriesName =
+    (seriesRow as { name?: string } | null)?.name ??
+    events.find((e) => e.series?.slug === series)?.series?.name ??
+    series;
 
   const hubUrl = widgetHubUrl(opts);
   const filterTags = [
-    country ? countryDisplayName(country, lang) : null,
-    discipline ? disciplineLabel(discipline, lang) : null,
-    kids ? copy.kidsTag : null,
+    ...countries.map((code) => countryDisplayName(code, lang)),
+    ...disciplines.map((d) => disciplineLabel(d, lang)),
+    ...categories.map((c) => ageCategoryLabel(c, lang)),
+    ...levels.map((l) => raceLevelLabel(l, lang)),
+    series ? seriesName : null,
+    q ? `„${q}“` : null,
   ].filter(Boolean);
 
   return (

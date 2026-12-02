@@ -1,26 +1,59 @@
+import { isHubDiscipline } from "@/lib/discipline-hubs";
 import { isListedCountry } from "@/lib/geo/europe";
 import { asLocale, locales, type Locale } from "@/lib/i18n/messages";
-import { collectionPath, hubPath } from "@/lib/localized-paths";
+import { collectionPath, hubPath, localePath } from "@/lib/localized-paths";
 import { absoluteUrl } from "@/lib/seo";
+import { AGE_CATEGORIES, DISCIPLINES, RACE_LEVELS, type Discipline } from "@/lib/taxonomy";
 
-export const WIDGET_DISCIPLINES = ["mtb", "road", "gravel", "cx", "bmx", "track"] as const;
-export type WidgetDiscipline = (typeof WIDGET_DISCIPLINES)[number];
 export type WidgetTheme = "light" | "dark";
 export type BadgeStyle = "dark" | "light";
 
 export type EmbedQueryOptions = {
   lang: Locale;
-  country?: string;
-  discipline?: WidgetDiscipline;
-  kids: boolean;
+  countries: string[];
+  disciplines: Discipline[];
+  categories: string[];
+  levels: string[];
+  series?: string;
+  q?: string;
   limit: number;
   theme: WidgetTheme;
 };
 
-const DISCIPLINE_SET = new Set<string>(WIDGET_DISCIPLINES);
+const DISCIPLINE_SET = new Set<string>(DISCIPLINES);
+const CATEGORY_SET = new Set<string>(AGE_CATEGORIES);
+const LEVEL_SET = new Set<string>(RACE_LEVELS);
 
 function firstParam(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
+}
+
+function splitParams(...values: (string | string[] | undefined)[]): string[] {
+  const out: string[] = [];
+  for (const val of values) {
+    if (val == null) continue;
+    const items = Array.isArray(val) ? val : [val];
+    for (const item of items) {
+      for (const part of item.split(",")) {
+        const trimmed = part.trim();
+        if (trimmed) out.push(trimmed);
+      }
+    }
+  }
+  return out;
+}
+
+function uniqueValid<T extends string>(items: string[], normalize: (s: string) => T | null): T[] {
+  const seen = new Set<T>();
+  const out: T[] = [];
+  for (const item of items) {
+    const val = normalize(item);
+    if (val && !seen.has(val)) {
+      seen.add(val);
+      out.push(val);
+    }
+  }
+  return out;
 }
 
 /** Parse and clamp search parameters for `/embed/races`. */
@@ -30,13 +63,34 @@ export function parseEmbedParams(
   const rawLang = firstParam(raw.lang)?.toLowerCase() ?? "cs";
   const lang: Locale = (locales as readonly string[]).includes(rawLang) ? (rawLang as Locale) : "cs";
 
-  const rawCountry = firstParam(raw.country)?.trim().toUpperCase();
-  const country = rawCountry && isListedCountry(rawCountry) ? rawCountry : undefined;
+  const countries = uniqueValid(splitParams(raw.countries, raw.country), (s) => {
+    const code = s.toUpperCase();
+    return isListedCountry(code) ? code : null;
+  });
 
-  const rawDisc = firstParam(raw.discipline)?.trim().toLowerCase();
-  const discipline = rawDisc && DISCIPLINE_SET.has(rawDisc) ? (rawDisc as WidgetDiscipline) : undefined;
+  const disciplines = uniqueValid(splitParams(raw.disciplines, raw.discipline), (s) => {
+    const d = s.toLowerCase();
+    return DISCIPLINE_SET.has(d) ? (d as Discipline) : null;
+  });
 
-  const kids = firstParam(raw.kids) === "1";
+  const categories = uniqueValid(
+    [...splitParams(raw.categories), ...(firstParam(raw.kids) === "1" ? ["kids"] : [])],
+    (s) => {
+      const c = s.toLowerCase();
+      return CATEGORY_SET.has(c) ? c : null;
+    },
+  );
+
+  const levels = uniqueValid(splitParams(raw.levels), (s) => {
+    const l = s.toLowerCase();
+    return LEVEL_SET.has(l) ? l : null;
+  });
+
+  const rawSeries = firstParam(raw.series)?.trim().toLowerCase();
+  const series = rawSeries && /^[a-z0-9][a-z0-9._-]*$/.test(rawSeries) ? rawSeries : undefined;
+
+  const rawQ = firstParam(raw.q)?.trim();
+  const q = rawQ ? rawQ.slice(0, 80) : undefined;
 
   const rawLimit = firstParam(raw.limit);
   const parsedLimit = rawLimit != null && rawLimit !== "" ? Number(rawLimit) : 8;
@@ -44,32 +98,41 @@ export function parseEmbedParams(
 
   const theme: WidgetTheme = firstParam(raw.theme) === "dark" ? "dark" : "light";
 
-  return { lang, country, discipline, kids, limit, theme };
+  return { lang, countries, disciplines, categories, levels, series, q, limit, theme };
 }
 
 /** Canonical query string for `/embed/races`. */
 export function buildEmbedQuery(opts: EmbedQueryOptions): string {
   const params = new URLSearchParams();
   params.set("lang", opts.lang);
-  if (opts.country) params.set("country", opts.country);
-  if (opts.discipline) params.set("discipline", opts.discipline);
-  if (opts.kids) params.set("kids", "1");
+  if (opts.countries.length) params.set("country", opts.countries.join(","));
+  if (opts.disciplines.length) params.set("disciplines", opts.disciplines.join(","));
+  if (opts.categories.length) params.set("categories", opts.categories.join(","));
+  if (opts.levels.length) params.set("levels", opts.levels.join(","));
+  if (opts.series) params.set("series", opts.series);
+  const trimmedQ = opts.q?.trim().slice(0, 80);
+  if (trimmedQ) params.set("q", trimmedQ);
   params.set("limit", String(opts.limit));
   params.set("theme", opts.theme);
   return params.toString();
 }
 
 /** Matching public hub or collection URL on letsrace.cz for the given filters. */
-export function widgetHubUrl(opts: Pick<EmbedQueryOptions, "lang" | "country" | "discipline" | "kids">): string {
-  const { lang, country, discipline, kids } = opts;
-  if (kids) {
-    return absoluteUrl(`/${lang}/${collectionPath(lang, "kids", country)}`);
+export function widgetHubUrl(
+  opts: Pick<EmbedQueryOptions, "lang" | "countries" | "disciplines" | "categories" | "series">,
+): string {
+  const { lang, countries, disciplines, categories, series } = opts;
+  if (series) {
+    return absoluteUrl(localePath(lang, `series/${series}`));
   }
-  if (country && discipline) {
-    return absoluteUrl(`/${lang}/${hubPath(lang, country, discipline)}`);
+  if (categories.length === 1 && categories[0] === "kids" && countries.length <= 1) {
+    return absoluteUrl(`/${lang}/${collectionPath(lang, "kids", countries[0])}`);
   }
-  if (country) {
-    return absoluteUrl(`/${lang}/${hubPath(lang, country)}`);
+  if (countries.length === 1 && disciplines.length === 1 && isHubDiscipline(disciplines[0]!)) {
+    return absoluteUrl(`/${lang}/${hubPath(lang, countries[0], disciplines[0])}`);
+  }
+  if (countries.length === 1) {
+    return absoluteUrl(`/${lang}/${hubPath(lang, countries[0])}`);
   }
   return absoluteUrl(`/${lang}/${hubPath(lang)}`);
 }
