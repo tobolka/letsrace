@@ -1,9 +1,13 @@
-import { isHubDiscipline } from "@/lib/discipline-hubs";
 import { isListedCountry } from "@/lib/geo/europe";
 import { asLocale, locales, type Locale } from "@/lib/i18n/messages";
 import { collectionPath, hubPath, localePath } from "@/lib/localized-paths";
 import { absoluteUrl } from "@/lib/seo";
 import { AGE_CATEGORIES, DISCIPLINES, RACE_LEVELS, type Discipline } from "@/lib/taxonomy";
+
+const HUB_DISCIPLINES = new Set<string>(["mtb", "road", "gravel", "cx", "bmx", "track"]);
+function isHubDiscipline(value: string): boolean {
+  return HUB_DISCIPLINES.has(value);
+}
 
 export type WidgetTheme = "light" | "dark";
 export type BadgeStyle = "dark" | "light";
