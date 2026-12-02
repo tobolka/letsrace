@@ -1823,3 +1823,78 @@ export function parseBratislavaMtbMaraton(url: string, html: string): ParsedEven
     },
   ];
 }
+
+/**
+ * Gravel Bohemia Cup calendar hosted on lawi-tour.cz/kalendar/.
+ * Cards carry `.kal-zavod.kal-datum-YYYY-MM-DD`, heading `1. Race Name`,
+ * place paragraph `Town · weekday`, and an optional detail link.
+ * Placeholder rows ("bude upřesněn") are skipped until named and located.
+ */
+export function parseLawiTourCalendar(url: string, html: string): ParsedEvent[] {
+  const $ = cheerio.load(html);
+  const heading = $("h1").first().text().replace(/\s+/g, " ").trim();
+  const seriesName = heading.replace(/^Kalendář\s+/i, "").trim() || "Gravel Bohemia Cup 2027";
+  const seriesYear = seriesName.match(/\b(20\d{2})\b/)?.[1] ?? String(seasonYearFromHtml(html));
+  const seriesSlug = `gravel-bohemia-cup-${seriesYear}`;
+  const sourceUrl = url.split("?")[0]!;
+  const events: ParsedEvent[] = [];
+  const seen = new Set<string>();
+
+  $(".kal-zavod").each((_, el) => {
+    const card = $(el);
+    const classMatch = (card.attr("class") || "").match(/\bkal-datum-(\d{4}-\d{2}-\d{2})\b/);
+    let startDate = classMatch?.[1] ?? null;
+    if (!startDate) {
+      const dateText = card.find("p").slice(0, 2).text().replace(/\s+/g, " ").trim();
+      const named = parseCzNamed(dateText);
+      if (named) startDate = named;
+    }
+    if (!startDate) return;
+
+    const rawTitle = card.find("h2, h3, h4").first().text().replace(/\s+/g, " ").trim();
+    if (!rawTitle || /bude upřesněn|upresneno/i.test(rawTitle)) return;
+    const name = rawTitle.replace(/^\d+\.\s*/, "").trim();
+    if (!name) return;
+
+    const placeLine = card
+      .find("p")
+      .toArray()
+      .map((p) => $(p).text().replace(/\s+/g, " ").trim())
+      .find((t) => t.includes("·"));
+    const placeText = placeLine ? placeLine.split("·")[0]!.trim() : "";
+    if (!placeText || /bude upřesněn|upresneno/i.test(placeText)) return;
+
+    const href = card.find("a[href]").first().attr("href")?.trim();
+    let websiteUrl = sourceUrl;
+    if (href) {
+      try {
+        websiteUrl = new URL(href, url).toString();
+      } catch {
+        /* keep sourceUrl */
+      }
+    }
+
+    const externalId = `lawi-tour-${startDate}-${normalizeName(name)}`;
+    if (seen.has(externalId)) return;
+    seen.add(externalId);
+
+    events.push({
+      externalId,
+      name,
+      startDate,
+      placeText,
+      countryHint: "CZ",
+      discipline: ["gravel"],
+      audience: "mixed",
+      seriesName,
+      seriesSlug,
+      seriesWebsite: sourceUrl,
+      sourceUrl,
+      websiteUrl,
+      confidence: 0.9,
+    });
+  });
+
+  return events;
+}
+

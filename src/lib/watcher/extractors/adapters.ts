@@ -110,6 +110,7 @@ import {
   parseZal,
   parseUstiMtbCup,
   parseBratislavaMtbMaraton,
+  parseLawiTourCalendar,
 } from "@/lib/watcher/extractors/cz-calendars";
 import {
   parseCyclingAustria,
@@ -456,6 +457,16 @@ export async function extractWithAdapter(
   }
   if (host.includes("enduro.sportsoft.cz")) {
     return { events: parseEnduroSportsoft(url, html), strategy: "adapter:enduro-sportsoft" };
+  }
+  if (host.includes("lawi-tour.cz")) {
+    try {
+      const path = new URL(url).pathname.replace(/\/$/, "") || "/";
+      if (/^\/kalendar$/i.test(path)) {
+        return { events: parseLawiTourCalendar(url, html), strategy: "adapter:lawi-tour-kalendar" };
+      }
+    } catch {
+      /* fall through */
+    }
   }
   if (host.includes("cyklokros.cz")) {
     try {
