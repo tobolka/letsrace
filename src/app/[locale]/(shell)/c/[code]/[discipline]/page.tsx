@@ -18,8 +18,9 @@ import {
 } from "@/lib/discipline-hubs";
 import { disciplineLabel } from "@/lib/i18n/taxonomy";
 import { MapPinned } from "lucide-react";
-import { BrowseHeader, BrowseIntro, SeriesCard } from "@/components/browse/browse-ui";
+import { BrowseHeader, BrowseIntro } from "@/components/browse/browse-ui";
 import { SeriesGrid } from "@/components/browse/series-grid";
+import { RaceDetailMap } from "@/components/race/race-detail-map";
 import { addDaysIso, fill, raceCopy, seasonLabel } from "@/lib/seo-race-copy";
 import { RaceLinkList } from "@/components/seo/race-link-list";
 import { HubJsonLd } from "@/components/seo/hub-json-ld";
@@ -127,8 +128,7 @@ async function DisciplineHub({
   const heading = fillCopy(copy.title, { in: where });
   const countryHeading = fillCopy(hubCopy[locale].countryTitle, { in: where });
   const today = new Date().toISOString().slice(0, 10);
-  const hasSeries = events.some((e) => e.series);
-  const outside = paginated.events.filter((e) => !e.series);
+  const mapHref = `/${locale}?country=${code}&disciplines=${discipline}&dateFrom=${today}&dateTo=`;
 
   return (
     <article className="min-h-full bg-background">
@@ -156,19 +156,24 @@ async function DisciplineHub({
       <div className="mx-auto max-w-3xl px-4 pb-12 pt-4 sm:px-6">
         <BrowseIntro title={`${heading} ${seasonLabel()}`} description={fill(rc.hubIntro, { count: events.length })}>
           <Button asChild>
-            <Link href={`/${locale}?country=${code}&disciplines=${discipline}&dateFrom=${today}&dateTo=`}>
+            <Link href={mapHref}>
               <MapPinned data-icon="inline-start" />
               {t.viewOnMap}
             </Link>
           </Button>
         </BrowseIntro>
 
+        {events.length > 0 ? (
+          <section className="mt-8">
+            <RaceDetailMap events={events} locale={locale} href={mapHref} label={t.viewOnMap} />
+          </section>
+        ) : null}
+
         <SeriesGrid
           events={events}
           locale={locale}
           title={rc.series}
           className="mt-8"
-          extra={outside.length > 0 ? <SeriesCard href="#outside-series" name={rc.outsideSeries} meta={fill(rc.outsideSeriesBody, { count: outside.length })} /> : null}
         />
 
         {events.length ? (
@@ -178,13 +183,6 @@ async function DisciplineHub({
             <RaceListPagination page={paginated.page} pages={paginated.pages} path={`/${locale}/${hubPath(locale, code, discipline)}`} locale={locale} />
           </section>
         ) : null}
-
-        {hasSeries && outside.length > 0 && (
-          <section id="outside-series" className="mt-10 scroll-mt-4">
-            <h2 className="mb-3 text-lg font-semibold">{rc.outsideSeries}</h2>
-            <RaceLinkList events={outside} locale={locale} headingLevel="h3" />
-          </section>
-        )}
 
       </div>
     </article>
