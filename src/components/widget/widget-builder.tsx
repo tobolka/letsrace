@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Award, Check, Code2, Copy, RotateCcw } from "lucide-react";
+import Link from "next/link";
+import { Award, Check, Code2, Copy, KeyRound, Mail, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { MapFilterBar } from "@/components/explore/map-filter-bar";
 import { ActiveFilterChips } from "@/components/shell/active-filters";
@@ -143,6 +144,10 @@ export function WidgetBuilder({ locale }: { locale: Locale }) {
         <TabsTrigger value="badge" className="gap-1.5 px-3">
           <Award className="size-4" aria-hidden />
           {copy.tabBadge}
+        </TabsTrigger>
+        <TabsTrigger value="api" className="gap-1.5 px-3">
+          <KeyRound className="size-4" aria-hidden />
+          JSON API
         </TabsTrigger>
       </TabsList>
 
@@ -377,6 +382,69 @@ export function WidgetBuilder({ locale }: { locale: Locale }) {
             onCopy={() => void handleCopy(lightBadgeHtml, "badge-light")}
           />
         </div>
+      </TabsContent>
+
+      <TabsContent value="api" className="flex flex-col gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">
+              {locale === "cs"
+                ? "Placené JSON API (/api/v1/*)"
+                : locale === "sk"
+                  ? "Platené JSON API (/api/v1/*)"
+                  : locale === "de"
+                    ? "Kostenpflichtige JSON-API (/api/v1/*)"
+                    : locale === "pl"
+                      ? "Płatne JSON API (/api/v1/*)"
+                      : "Paid JSON API (/api/v1/*)"}
+            </CardTitle>
+            <CardDescription>
+              {locale === "cs"
+                ? "Potřebujete strukturovaná data o závodech, sériích, kategoriích a propozicích pro vlastní portál nebo aplikaci? Přístup k /api/v1/* poskytujeme na placený API klíč."
+                : locale === "sk"
+                  ? "Potrebujete štruktúrované dáta o pretekoch, sériách a kategóriách pre vlastný portál alebo aplikáciu? Prístup k /api/v1/* poskytujeme na platený API kľúč."
+                  : locale === "de"
+                    ? "Benötigst du strukturierte Daten zu Rennen, Serien und Kategorien für dein eigenes Portal oder deine App? Der Zugriff auf /api/v1/* erfolgt über einen kostenpflichtigen API-Schlüssel."
+                    : locale === "pl"
+                      ? "Potrzebujesz ustrukturyzowanych danych o wyścigach, cyklach i kategoriach do własnego portalu lub aplikacji? Dostęp do /api/v1/* wymaga płatnego klucza API."
+                      : "Need structured race, series, category and regulation data for your own portal or app? Access to /api/v1/* is available via a paid API key."}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <pre className="overflow-x-auto rounded-lg border bg-stone-950 p-4 font-mono text-xs leading-relaxed text-stone-100">
+              <code>{`curl -H "X-API-Key: YOUR_API_KEY" \\\n  "https://letsrace.cz/api/v1/events?country=CZ&disciplines=mtb"`}</code>
+            </pre>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild size="sm">
+                <a href="mailto:info@letsrace.cz?subject=Let's%20Race%20API%20key">
+                  <Mail className="size-4" aria-hidden />
+                  {locale === "cs"
+                    ? "Požádat o API klíč (info@letsrace.cz)"
+                    : locale === "sk"
+                      ? "Požiadať o API kľúč (info@letsrace.cz)"
+                      : locale === "de"
+                        ? "API-Schlüssel anfragen (info@letsrace.cz)"
+                        : locale === "pl"
+                          ? "Poproś o klucz API (info@letsrace.cz)"
+                          : "Request API key (info@letsrace.cz)"}
+                </a>
+              </Button>
+              <Button asChild size="sm" variant="outline">
+                <Link href="/docs/api">
+                  {locale === "cs"
+                    ? "Dokumentace API (/docs/api)"
+                    : locale === "sk"
+                      ? "Dokumentácia API (/docs/api)"
+                      : locale === "de"
+                        ? "API-Dokumentation (/docs/api)"
+                        : locale === "pl"
+                          ? "Dokumentacja API (/docs/api)"
+                          : "API documentation (/docs/api)"}
+                </Link>
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
       </TabsContent>
     </Tabs>
   );
