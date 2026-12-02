@@ -39,14 +39,22 @@ export function BrowseIntro({ title, description, children }: {
  * The top of every browse page — countries, disciplines, series, a race — the
  * same on each: the logo in the bar the map has, and the trail back up.
  */
-export function BrowseHeader({ locale, crumbs }: { locale: string; crumbs: Crumb[] }) {
+export function BrowseHeader({
+  locale,
+  crumbs,
+  maxWidthClass = "max-w-3xl",
+}: {
+  locale: string;
+  crumbs: Crumb[];
+  maxWidthClass?: string;
+}) {
   return (
     <>
       <BrandBar href={`/${locale}`} sticky>
         <StickyPageTitle />
       </BrandBar>
       {crumbs.length ? (
-        <Breadcrumb className="mx-auto w-full max-w-3xl px-4 pt-4 sm:px-6">
+        <Breadcrumb className={cn("mx-auto w-full px-4 pt-4 sm:px-6", maxWidthClass)}>
           <BreadcrumbList>
             {crumbs.map((c, i) => {
               const last = i === crumbs.length - 1;
