@@ -12,7 +12,8 @@ import { hubPath, localePath } from "@/lib/localized-paths";
 import { DESCRIPTION_MAX, raceCopy, seasonLabel } from "@/lib/seo-race-copy";
 import { RaceLinkList } from "@/components/seo/race-link-list";
 import { BrowseActions } from "@/components/browse/browse-actions";
-import { BrowseHeader, BrowseIntro } from "@/components/browse/browse-ui";
+import { BrowseHeader } from "@/components/browse/browse-ui";
+import { disciplineColor } from "@/lib/map-visuals";
 import { browseCrumbs, browsePlace } from "@/lib/browse-trail";
 import { countryDisplayName, isListedCountry } from "@/lib/geo/europe";
 import { HubJsonLd } from "@/components/seo/hub-json-ld";
@@ -20,7 +21,7 @@ import { RaceDetailMap } from "@/components/race/race-detail-map";
 import { todayIso } from "@/lib/date-presets";
 import { Button } from "@/components/ui/button";
 import { RaceLinkRows, type RaceLink } from "@/components/race/race-link-rows";
-import { SiteBanner } from "@/components/race/site-media";
+import { ProfileHero } from "@/components/race/profile-hero";
 import { FACT_COPY } from "@/lib/race-fact-copy";
 import { SeriesSkeleton } from "./series-skeleton";
 import { Badge } from "@/components/ui/badge";
@@ -126,7 +127,7 @@ async function Series({ locale, slug }: { locale: Locale; slug: string }) {
     data.series.websiteUrl ? { href: data.series.websiteUrl, label: t.seriesWebsite, kind: "website", external: true } : null,
     data.series.facebookUrl ? { href: data.series.facebookUrl, label: "Facebook", kind: "facebook", external: true } : null,
     data.series.sourceUrl
-      ? { href: data.series.sourceUrl, label: `${seriesLabels(locale).source}: ${seriesHost(data.series.sourceUrl)}`, kind: "listing", external: true }
+      ? { href: data.series.sourceUrl, label: seriesHost(data.series.sourceUrl), kind: "listing", external: true }
       : null,
   ]
     .filter((l): l is RaceLink => Boolean(l))
@@ -148,38 +149,43 @@ async function Series({ locale, slug }: { locale: Locale; slug: string }) {
       />
       <BrowseHeader locale={locale} crumbs={[...browseCrumbs(locale, browsePlace(data.events)), { label: data.series.name }]} />
       <div className="mx-auto max-w-3xl px-4 pb-12 pt-4 sm:px-6">
-        <BrowseIntro
+        <ProfileHero
+          coverUrl={data.series.ogImageUrl}
+          coverAlt={data.series.name}
+          iconUrl={data.series.iconUrl}
+          accentColor={disciplineColor(data.series.disciplines.length ? data.series.disciplines : (data.events[0]?.disciplines ?? []))}
+          fallbackIcon={<Trophy className="size-7 text-muted-foreground" aria-hidden />}
           title={data.series.name}
-          description={words.own ?? words.generated}
-        >
-          <BrowseActions
-            locale={locale}
-            mapHref={`/${locale}?series=${data.series.slug}&dateFrom=${todayIso()}&dateTo=`}
-            shareTitle={data.series.name}
-            sharePath={localePath(locale, `series/${data.series.slug}`)}
-            location="series_page"
-            slug={data.series.slug}
-          />
-        </BrowseIntro>
-        {data.series.organizerVerified ? (
-          <p className="mt-3 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1 font-medium text-foreground" title={oc.badgeHelp}>
-              <BadgeCheck className="size-3.5 text-sky-600 dark:text-sky-400" aria-hidden />
-              {oc.badge}
-            </span>
-          </p>
-        ) : null}
-        <SeriesFacts series={data.series} season={words.season} locale={locale} />
+          badge={
+            data.series.organizerVerified ? (
+              <span title={oc.badgeHelp} aria-label={oc.badge}>
+                <BadgeCheck className="size-5 text-sky-600 dark:text-sky-400" aria-hidden />
+              </span>
+            ) : undefined
+          }
+          subtitle={
+            <p className="max-w-xl text-pretty text-sm leading-relaxed text-muted-foreground">
+              {words.own ?? [data.events.length ? counted(data.events.length, "round", locale) : null, words.season ? `${seriesLabels(locale).season} ${words.season}` : null, ...countries.map((c) => countryDisplayName(c, locale))].filter(Boolean).join(" · ")}
+            </p>
+          }
+          meta={<SeriesFacts series={data.series} season={words.season} locale={locale} />}
+          actions={
+            <BrowseActions
+              locale={locale}
+              mapHref={`/${locale}?series=${data.series.slug}&dateFrom=${todayIso()}&dateTo=`}
+              shareTitle={data.series.name}
+              sharePath={localePath(locale, `series/${data.series.slug}`)}
+              location="series_page"
+              slug={data.series.slug}
+            />
+          }
+        />
         {seriesLinks.length ? <h2 className="mt-6 mb-2 text-[13px] font-semibold">{FACT_COPY[locale].links}</h2> : null}
         <RaceLinkRows
           links={seriesLinks}
           websiteIconUrl={data.series.iconUrl}
           analytics={{ slug, seriesSlug: slug, location: "series_page", presentation: "page" }}
         />
-        <SiteBanner src={data.series.ogImageUrl} alt={data.series.name} className="mt-6" />
-        {words.own ? (
-          <p className="mt-6 text-pretty text-muted-foreground">{words.generated}</p>
-        ) : null}
         {upcoming.length > 0 && (
           <section className="mt-8">
             <h2 className="mb-3 text-lg font-semibold">{rc.upcoming}</h2>
@@ -206,6 +212,13 @@ async function Series({ locale, slug }: { locale: Locale; slug: string }) {
             ))}
           </nav>
         )}
+        {lastCheckedLabel(data.series.lastSeenAt, locale, t.trustChecked) ? (
+          <p className="mt-8 text-xs text-muted-foreground">
+            <time className="tabular-nums" dateTime={data.series.lastSeenAt ?? undefined}>
+              {lastCheckedLabel(data.series.lastSeenAt, locale, t.trustChecked)}
+            </time>
+          </p>
+        ) : null}
       </div>
     </article>
   );
@@ -242,10 +255,9 @@ function SeriesFacts({
   const kind = [seriesTypeLabel(series.seriesType, locale), competitionTypeLabel(series.competitionType, locale)].filter(
     (v): v is string => Boolean(v),
   );
-  const checked = lastCheckedLabel(series.lastSeenAt, locale, t.trustChecked);
 
   return (
-    <div className="mt-6 flex flex-col gap-2">
+    <div className="flex flex-col gap-3">
       {whoChips.length ? (
         <MetaRow icon={<UserRound />} label={t.audience}>
           {whoChips.map((chip) => (
@@ -279,11 +291,6 @@ function SeriesFacts({
           ))}
           {season ? <span className="text-sm text-muted-foreground">{labels.season.replace("{season}", season)}</span> : null}
         </MetaRow>
-      ) : null}
-      {checked ? (
-        <p className="mt-1 text-xs text-muted-foreground">
-          <time dateTime={series.lastSeenAt ?? undefined}>{checked}</time>
-        </p>
       ) : null}
     </div>
   );

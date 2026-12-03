@@ -11,7 +11,7 @@ import {
 import { defaultLocale, locales, messages, type Locale } from "@/lib/i18n/messages";
 import { absoluteUrl, brandedTitle, counted, fillCopy, hubCopy, inCountry, localeAlternates, localeOgImagePath, SITE_NAME, socialCard } from "@/lib/seo";
 import { hubPath } from "@/lib/localized-paths";
-import { addDaysIso, fill, raceCopy, seasonLabel } from "@/lib/seo-race-copy";
+import { addDaysIso, raceCopy, seasonLabel, seriesIn } from "@/lib/seo-race-copy";
 import { HubJsonLd } from "@/components/seo/hub-json-ld";
 import { RaceLinkList } from "@/components/seo/race-link-list";
 import { listCountryTallies, type HubDiscipline } from "@/lib/discipline-hubs";
@@ -118,6 +118,7 @@ async function CountryHub({
   const rc = raceCopy[locale];
   const where = inCountry(code, name, locale);
   const heading = fillCopy(copy.countryTitle, { in: where });
+  const seriesCount = seriesIn(events, locale).length;
   const disciplineOrder = DISCIPLINE_TREE.map(({ id }) => id);
   const families = (Object.entries(tally?.families ?? {}) as [HubDiscipline, number][])
     .sort((a, b) => disciplineOrder.indexOf(a[0]) - disciplineOrder.indexOf(b[0]));
@@ -142,7 +143,39 @@ async function CountryHub({
         crumbs={[{ label: rc.browse, href: `/${locale}/${hubPath(locale)}` }, { label: name }]}
       />
       <div className="mx-auto max-w-3xl px-4 pb-12 pt-4 sm:px-6">
-        <BrowseIntro title={`${heading} ${seasonLabel()}`} description={fill(rc.hubIntro, { count: events.length })}>
+        <BrowseIntro
+          title={`${heading} ${seasonLabel()}`}
+          description={
+            <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={`/flags/${code.toLowerCase()}.svg`}
+                alt=""
+                width={18}
+                height={13}
+                loading="lazy"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                className="inline-block h-[13px] w-[18px] shrink-0 rounded-[2px] object-cover outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
+              />
+              <span>
+                {(() => {
+                  const races = counted(events.length, "race", locale);
+                  const discs = families.length ? counted(families.length, "discipline", locale) : null;
+                  const ser = seriesCount ? counted(seriesCount, "series", locale) : null;
+                  const extra = [discs, ser].filter(Boolean).join(" · ");
+                  return {
+                    cs: `${races}${extra ? ` (${extra})` : ""} ${inCountry(code, name, locale)} na nadcházejících 12 měsíců — s termíny, místy a odkazy na registraci.`,
+                    sk: `${races}${extra ? ` (${extra})` : ""} ${inCountry(code, name, locale)} na najbližších 12 mesiacov — s termínmi, miestami a odkazmi na registráciu.`,
+                    pl: `${races}${extra ? ` (${extra})` : ""} ${inCountry(code, name, locale)} na najbliższe 12 miesięcy — z terminami, miejscami i linkami do zapisów.`,
+                    de: `${races}${extra ? ` (${extra})` : ""} ${inCountry(code, name, locale)} in den nächsten 12 Monaten — mit Terminen, Orten und Anmeldelinks.`,
+                    en: `${races}${extra ? ` (${extra})` : ""} ${inCountry(code, name, locale)} over the next 12 months — with dates, venues and entry links.`,
+                  }[locale];
+                })()}
+              </span>
+            </span>
+          }
+        >
           <BrowseActions
             locale={locale}
             mapHref={`/${locale}?country=${code}&dateFrom=${today}&dateTo=`}

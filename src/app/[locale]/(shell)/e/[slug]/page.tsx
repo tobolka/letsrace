@@ -22,7 +22,7 @@ import { AGE_CATEGORIES, UCI_CLASS_LABELS, type UciClass, formatEventCategoryLab
 import { ageCategoryHelp, ageCategoryLabel, disciplineLabel, raceLevelLabel, uciClassHelp } from "@/lib/i18n/taxonomy";
 import { absoluteUrl, brandedTitle, fillCopy, hubCopy, localeAlternates, raceOgImagePath, SITE_NAME, socialCard } from "@/lib/seo";
 import { hubPath, localePath } from "@/lib/localized-paths";
-import { fill, raceCopy, raceDescription, raceSummary, raceTitle, routeSummary, unshout } from "@/lib/seo-race-copy";
+import { fill, raceCopy, raceDescription, raceSummary, raceTitle, unshout } from "@/lib/seo-race-copy";
 import { RaceLinkList } from "@/components/seo/race-link-list";
 import { BrowseHeader } from "@/components/browse/browse-ui";
 import { disciplineColor } from "@/lib/map-visuals";
@@ -33,7 +33,7 @@ import { countryDisplayName, isListedCountry } from "@/lib/geo/europe";
 import { EventJsonLd } from "@/components/seo/event-json-ld";
 import { PracticalRaceFacts } from "@/components/race/practical-race-facts";
 import { RaceLinkRows, type RaceLink } from "@/components/race/race-link-rows";
-import { SiteBanner } from "@/components/race/site-media";
+import { ProfileHero } from "@/components/race/profile-hero";
 import { FACT_COPY } from "@/lib/race-fact-copy";
 import { buildRaceLinks, raceDestination } from "@/lib/race-links";
 import { RacePageView } from "@/components/analytics/race-page-view";
@@ -44,7 +44,7 @@ import { RaceActions } from "@/components/race/race-actions";
 import { RiderCategoryLine } from "@/components/race/rider-category-line";
 import { SameDayNote } from "@/components/race/same-day-note";
 import { googleDirectionsUrl } from "@/components/explore/event-detail-model";
-import { eventTrustLevel, lastCheckedLabel, trustLabel } from "@/lib/trust";
+import { lastCheckedLabel } from "@/lib/trust";
 import { RaceSkeleton } from "./race-skeleton";
 import { racePlace } from "@/lib/race-place";
 
@@ -144,7 +144,6 @@ async function Race({ locale, event }: { locale: Locale; event: EventListItem })
   );
   const levelLabel = event.level ? raceLevelLabel(event.level, locale) : null;
   const mapHref = eventMapPath(locale, event, { upcoming: true });
-  const trustText = trustLabel(eventTrustLevel(event), t);
   const checkedText = lastCheckedLabel(event.lastSeenAt, locale, t.trustChecked);
   // Only markets that actually have a hub page — linking to a 404 is worse than
   // not linking.
@@ -196,7 +195,6 @@ async function Race({ locale, event }: { locale: Locale; event: EventListItem })
       : raceHolidays({ startDate: event.startDate, endDate: event.endDate, countryCode: event.location?.countryCode ?? null }, locale).catch(() => []),
   ]);
   const categories = distinctCategories(event.categories ?? []);
-  const summary = routeSummary(event, locale);
   // One row per website: a calendar we read several pages of is one source,
   // shown under the most trustworthy kind it was read as.
   const sources = [...(event.sources ?? [])]
@@ -243,109 +241,117 @@ async function Race({ locale, event }: { locale: Locale; event: EventListItem })
         ]}
       />
       <div className="relative mx-auto max-w-3xl px-4 pb-12 pt-4 sm:px-6">
-        {/* The list row's shape, larger: the discipline's colour down the
-            edge, the name, then the date and where, what and which series.
-            The edge hangs in the gutter so the name lines up with the trail
-            and everything under it, as the browse pages' headings do. */}
-        <header className="browse-intro relative scroll-mt-24">
-          <span
-            aria-hidden
-            className="absolute bottom-1 top-5 -left-3 w-1 rounded-full sm:-left-4"
-            style={{ background: disciplineColor(event.disciplines) }}
-          />
-          <h1 data-page-title className="text-balance text-3xl font-semibold leading-[1.12] tracking-[-0.045em] sm:text-[2.125rem]">
-            {/* Same casing as the page title: a name the source wrote in capitals is not shouted. */}
-            {unshout(event.name)}
-          </h1>
-          <p className="mt-2 text-sm leading-relaxed">
-            <time className="font-medium tabular-nums" dateTime={event.startDate}>
-              {dateLabel}
-            </time>
-            <span className="text-muted-foreground">
-              {" · "}
-              {[place, discChips.join(", "), event.series?.name].filter(Boolean).join(" · ")}
-            </span>
-          </p>
-          {isPast ? <p className="mt-2 text-sm font-medium">{rc.taken}</p> : null}
-        </header>
-
-        {/* The same rows and badges as the race card on the map. */}
-        <div className="mt-5 flex flex-col gap-2.5">
-          <MetaRow icon={<UserRound />} label={t.audience}>
-            {whoChips.length > 0 ? (
-              <>
-                {whoChips.map((chip) => (
-                  <ExplainedBadge
-                    key={chip}
-                    explanation={ageHintFor(chip)}
-                    className={event.ageConfidence === "explicit" ? undefined : "border-dashed"}
-                  >
-                    {chip}
-                    {yearsFor(chip) ? <span className="ml-1 font-normal tabular-nums text-muted-foreground">{yearsFor(chip)}</span> : null}
-                  </ExplainedBadge>
-                ))}
-                {event.ageConfidence === "explicit" ? null : (
-                  <span className="text-xs text-muted-foreground" title={t.ageUnconfirmedHelp}>
-                    {event.ageConfidence === "previous" ? t.ageLastYear : t.ageGuessed}
+        {(() => {
+          const accent = disciplineColor(event.disciplines);
+          return (
+            <ProfileHero
+              coverUrl={event.ogImageUrl}
+              coverAlt={unshout(event.name)}
+              iconUrl={event.iconUrl}
+              accentColor={accent}
+              fallbackIcon={<Bike className="size-7" style={{ color: accent }} aria-hidden />}
+              title={unshout(event.name)}
+              badge={
+                event.organizerVerified ? (
+                  <span title={oc.badgeHelp} aria-label={oc.badge}>
+                    <BadgeCheck className="size-5 text-sky-600 dark:text-sky-400" aria-hidden />
                   </span>
-                )}
-              </>
-            ) : (
-              <span className="text-sm text-muted-foreground">{t.whoUnknown}</span>
-            )}
-          </MetaRow>
-          <MetaRow icon={<Bike />} label={t.formatLabel}>
-            {discChips.length > 0 ? (
-              discChips.map((chip) => (
-                <Badge key={chip} variant="outline">
-                  {chip}
-                </Badge>
-              ))
-            ) : (
-              <span className="text-sm text-muted-foreground">{t.formatUnknown}</span>
-            )}
-          </MetaRow>
-          <MetaRow icon={<ChartNoAxesColumnIncreasing />} label={t.levelFilter}>
-            {levelLabel ? <Badge variant="outline">{levelLabel}</Badge> : null}
-            {event.uciClass ? (
-              <ExplainedBadge explanation={uciClassHelp(event.uciClass, locale)}>UCI {UCI_CLASS_LABELS[event.uciClass as UciClass] ?? event.uciClass.toUpperCase()}</ExplainedBadge>
-            ) : null}
-          </MetaRow>
-          {event.series ? (
-            <MetaRow icon={<Trophy />} label={t.seriesFilter}>
-              <Button asChild variant="outline" size="xs" className="max-w-full min-w-0 shrink justify-start overflow-hidden">
-                <Link href={localePath(locale, `series/${event.series.slug}`)} title={event.series.name} className="min-w-0">
-                  <span className="truncate">{event.series.name}</span>
-                  {/* The round inside the pill, as the categories carry their birth years. */}
-                  {round ? (
-                    <span className="ml-1 shrink-0 font-normal tabular-nums text-muted-foreground">{fill(round.of == null ? rc.round : rc.roundOf, { n: String(round.n), of: String(round.of ?? "") })}</span>
+                ) : undefined
+              }
+              subtitle={
+                <>
+                  <p className="text-sm leading-relaxed">
+                    <time className="font-medium tabular-nums" dateTime={event.startDate}>
+                      {dateLabel}
+                    </time>
+                    <span className="text-muted-foreground">
+                      {" · "}
+                      {[place, discChips.join(", "), event.series?.name].filter(Boolean).join(" · ")}
+                    </span>
+                  </p>
+                  {isPast ? <p className="mt-1.5 text-sm font-medium">{rc.taken}</p> : null}
+                </>
+              }
+              meta={
+                <div className="flex flex-col gap-3">
+                  <MetaRow icon={<UserRound />} label={t.audience}>
+                    {whoChips.length > 0 ? (
+                      <>
+                        {whoChips.map((chip) => (
+                          <ExplainedBadge
+                            key={chip}
+                            explanation={ageHintFor(chip)}
+                            className={event.ageConfidence === "explicit" ? undefined : "border-dashed"}
+                          >
+                            {chip}
+                            {yearsFor(chip) ? <span className="ml-1 font-normal tabular-nums text-muted-foreground">{yearsFor(chip)}</span> : null}
+                          </ExplainedBadge>
+                        ))}
+                        {event.ageConfidence === "explicit" ? null : (
+                          <span className="text-xs text-muted-foreground" title={t.ageUnconfirmedHelp}>
+                            {event.ageConfidence === "previous" ? t.ageLastYear : t.ageGuessed}
+                          </span>
+                        )}
+                      </>
+                    ) : (
+                      <span className="text-sm text-muted-foreground">{t.whoUnknown}</span>
+                    )}
+                  </MetaRow>
+                  <MetaRow icon={<Bike />} label={t.formatLabel}>
+                    {discChips.length > 0 ? (
+                      discChips.map((chip) => (
+                        <Badge key={chip} variant="outline">
+                          {chip}
+                        </Badge>
+                      ))
+                    ) : (
+                      <span className="text-sm text-muted-foreground">{t.formatUnknown}</span>
+                    )}
+                  </MetaRow>
+                  <MetaRow icon={<ChartNoAxesColumnIncreasing />} label={t.levelFilter}>
+                    {levelLabel ? <Badge variant="outline">{levelLabel}</Badge> : null}
+                    {event.uciClass ? (
+                      <ExplainedBadge explanation={uciClassHelp(event.uciClass, locale)}>UCI {UCI_CLASS_LABELS[event.uciClass as UciClass] ?? event.uciClass.toUpperCase()}</ExplainedBadge>
+                    ) : null}
+                  </MetaRow>
+                  {event.series ? (
+                    <MetaRow icon={<Trophy />} label={t.seriesFilter}>
+                      <Button asChild variant="outline" size="xs" className="max-w-full min-w-0 shrink justify-start overflow-hidden">
+                        <Link href={localePath(locale, `series/${event.series.slug}`)} title={event.series.name} className="min-w-0">
+                          <span className="truncate">{event.series.name}</span>
+                          {round ? (
+                            <span className="ml-1 shrink-0 font-normal tabular-nums text-muted-foreground">{fill(round.of == null ? rc.round : rc.roundOf, { n: String(round.n), of: String(round.of ?? "") })}</span>
+                          ) : null}
+                        </Link>
+                      </Button>
+                    </MetaRow>
                   ) : null}
-                </Link>
-              </Button>
-            </MetaRow>
-          ) : null}
-          {!isPast && event.status !== "cancelled" && here?.lat != null && here.lng != null ? (
-            <RaceWeather lat={here.lat} lng={here.lng} date={event.startDate} locale={locale} hideLink />
-          ) : null}
-          {holidays.length > 0 ? (
-            // Public holiday, long weekend, summer holidays: what the date means for a family.
-            <MetaRow icon={<CalendarHeart />} label={holidays.join(", ")}>
-              <span className="text-sm">{holidays.join(" · ")}</span>
-            </MetaRow>
-          ) : null}
-        </div>
+                  {!isPast && event.status !== "cancelled" && here?.lat != null && here.lng != null ? (
+                    <RaceWeather lat={here.lat} lng={here.lng} date={event.startDate} locale={locale} hideLink />
+                  ) : null}
+                  {holidays.length > 0 ? (
+                    <MetaRow icon={<CalendarHeart />} label={holidays.join(", ")}>
+                      <span className="text-sm">{holidays.join(" · ")}</span>
+                    </MetaRow>
+                  ) : null}
+                </div>
+              }
+              actions={
+                <RaceActions
+                  event={event}
+                  locale={locale}
+                  layout="tiles"
+                  location="race_page"
+                  show={isPast ? ["directions", "share", "map"] : ["directions", "plan", "share", "map"]}
+                  primary={actionLinks[0] ?? null}
+                  directionsUrl={googleDirectionsUrl(spot, "")}
+                  mapHref={mapHref}
+                />
+              }
+            />
+          );
+        })()}
 
-        <RaceActions
-          className="mt-5"
-          event={event}
-          locale={locale}
-          layout="tiles"
-          location="race_page"
-          show={isPast ? ["directions", "share", "map"] : ["directions", "plan", "share", "map"]}
-          primary={actionLinks[0] ?? null}
-          directionsUrl={googleDirectionsUrl(spot, "")}
-          mapHref={mapHref}
-        />
         {isPast ? null : (
           <RiderCategoryLine
             className="mt-4"
@@ -371,46 +377,25 @@ async function Race({ locale, event }: { locale: Locale; event: EventListItem })
           websiteIconUrl={event.iconUrl}
           analytics={{ raceId: event.id, slug: event.slug, location: "race_page", presentation: "page" }}
         />
-        <p className="mt-3 text-xs text-muted-foreground">
-          {event.organizerVerified ? (
-            // Ownership is not a claim that every displayed fact was checked.
-            <span className="inline-flex items-center gap-1 font-medium text-foreground" title={oc.badgeHelp}>
-              <BadgeCheck className="size-3.5 text-sky-600 dark:text-sky-400" aria-hidden />
-              {oc.badge}
-            </span>
-          ) : (
-            trustText
-          )}
-          {checkedText && event.lastSeenAt ? (
-            <>
-              <span aria-hidden> · </span>
-              <time className="tabular-nums" dateTime={event.lastSeenAt}>
-                {checkedText}
-              </time>
-            </>
-          ) : null}
-        </p>
-
-        <SiteBanner src={event.ogImageUrl} alt={unshout(event.name)} className="mt-6" />
 
         <PracticalRaceFacts event={event} locale={locale} />
 
-        <section className="mt-10">
-          <h2 className="mb-3 text-lg font-semibold">{rc.about}</h2>
-          {/* The race at a glance — routes and the youngest category — before the account of it. */}
-          {summary.length ? <p className="mb-2 text-sm font-medium">{capitalizeFirst(summary.join(" · "))}</p> : null}
-          {/* One paragraph: the sentences are one account of the race, not a list. */}
-          <p className="max-w-xl text-pretty text-sm leading-relaxed text-muted-foreground">
-            {(() => {
-              const cc = event.location?.countryCode?.toUpperCase();
-              const sameLanguage = (cc === "CZ" && locale === "cs") || (cc === "SK" && (locale === "sk" || locale === "cs")) || (cc === "PL" && locale === "pl") || ((cc === "DE" || cc === "AT" || cc === "CH") && locale === "de");
-              return (sameLanguage ? event.description?.trim() : null) || raceSummary(event, locale).join(" ");
-            })()}
-          </p>
-        </section>
+        {(() => {
+          const cc = event.location?.countryCode?.toUpperCase();
+          const sameLanguage = (cc === "CZ" && locale === "cs") || (cc === "SK" && (locale === "sk" || locale === "cs")) || (cc === "PL" && locale === "pl") || ((cc === "DE" || cc === "AT" || cc === "CH") && locale === "de");
+          const ownDescription = sameLanguage ? event.description?.trim() : null;
+          if (!ownDescription) return null;
+          return (
+            <section className="mt-10">
+              <h2 className="mb-3 text-lg font-semibold">{rc.about}</h2>
+              <p className="max-w-xl text-pretty text-sm leading-relaxed text-muted-foreground">
+                {ownDescription}
+              </p>
+            </section>
+          );
+        })()}
 
-
-        {categories.length > 0 ? (
+        {categories.length > 0 && !(event.practicalDetails?.categories?.value?.length) ? (
           // The routes and classes as the organiser published them, each with
           // what its name does not already say — the distance, the ages.
           <section className="mt-10">
@@ -449,8 +434,6 @@ async function Race({ locale, event }: { locale: Locale; event: EventListItem })
             </Button>
           </section>
         ) : null}
-
-
 
         {([{ id: "previous-editions", title: rc.previousEditions, rows: editions.previous }, { id: "next-editions", title: rc.nextEditions, rows: editions.next }]).filter(group => group.rows.length > 0).map(group => (
           <section key={group.id} className="mt-10" aria-labelledby={group.id}>
@@ -494,10 +477,25 @@ async function Race({ locale, event }: { locale: Locale; event: EventListItem })
                 </li>
               ))}
             </ul>
-            <p className="mt-2 text-xs text-muted-foreground">{rc.sourcesHelp}</p>
+            <p className="mt-2 text-xs text-muted-foreground">
+              {rc.sourcesHelp}
+              {checkedText && event.lastSeenAt ? (
+                <>
+                  <span aria-hidden> · </span>
+                  <time className="tabular-nums" dateTime={event.lastSeenAt}>
+                    {checkedText}
+                  </time>
+                </>
+              ) : null}
+            </p>
           </section>
+        ) : checkedText && event.lastSeenAt ? (
+          <p className="mt-10 text-xs text-muted-foreground">
+            <time className="tabular-nums" dateTime={event.lastSeenAt}>
+              {checkedText}
+            </time>
+          </p>
         ) : null}
-
       </div>
 
       {/* Other races, not this one: a grey band across the whole page says the
@@ -541,4 +539,4 @@ function disciplineLabelForHub(locale: Locale, family: HubDiscipline): string {
   return disciplineLabel(family, locale);
 }
 
-const capitalizeFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+

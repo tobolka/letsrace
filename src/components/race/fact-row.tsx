@@ -25,11 +25,13 @@ export const FACT_ICONS = {
 export function FactRow({
   icon,
   label,
+  aside,
   children,
   className,
 }: {
   icon: ReactNode;
   label: string;
+  aside?: ReactNode;
   children: ReactNode;
   className?: string;
 }) {
@@ -39,7 +41,10 @@ export function FactRow({
         {icon}
       </span>
       <div className="min-w-0">
-        <h3 className="mb-2 text-[13px] font-semibold text-foreground">{label}</h3>
+        <div className="mb-2 flex items-baseline justify-between gap-3">
+          <h3 className="text-[13px] font-semibold text-foreground">{label}</h3>
+          {aside ? <div className="shrink-0">{aside}</div> : null}
+        </div>
         {children}
       </div>
     </div>

@@ -200,7 +200,7 @@ export function inCountry(code: string, name: string, locale: Locale): string {
 }
 
 /** Nouns that follow a number, in each language's plural forms. */
-const COUNTED: Record<"race" | "round", Record<Locale, Partial<Record<Intl.LDMLPluralRule, string>> & { other: string }>> = {
+const COUNTED: Record<"race" | "round" | "discipline" | "series", Record<Locale, Partial<Record<Intl.LDMLPluralRule, string>> & { other: string }>> = {
   race: {
     en: { one: "race", other: "races" },
     cs: { one: "závod", few: "závody", other: "závodů" },
@@ -215,10 +215,24 @@ const COUNTED: Record<"race" | "round", Record<Locale, Partial<Record<Intl.LDMLP
     pl: { one: "runda", few: "rundy", other: "rund" },
     de: { one: "Lauf", other: "Läufe" },
   },
+  discipline: {
+    en: { one: "discipline", other: "disciplines" },
+    cs: { one: "disciplína", few: "disciplíny", other: "disciplín" },
+    sk: { one: "disciplína", few: "disciplíny", other: "disciplín" },
+    pl: { one: "dyscyplina", few: "dyscypliny", other: "dyscyplin" },
+    de: { one: "Disziplin", other: "Disziplinen" },
+  },
+  series: {
+    en: { one: "series", other: "series" },
+    cs: { one: "seriál", few: "seriály", other: "seriálů" },
+    sk: { one: "séria", few: "série", other: "sérií" },
+    pl: { one: "cykl", few: "cykle", other: "cykli" },
+    de: { one: "Serie", other: "Serien" },
+  },
 };
 
 /** "1 závod", "3 závody", "12 závodů" — the old copy said "Všech 2 kol". */
-export function counted(n: number, noun: "race" | "round", locale: Locale): string {
+export function counted(n: number, noun: "race" | "round" | "discipline" | "series", locale: Locale): string {
   const forms = COUNTED[noun][locale];
   const rule = new Intl.PluralRules(locale).select(n);
   return `${n} ${forms[rule] ?? forms.other}`;

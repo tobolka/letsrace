@@ -15,6 +15,17 @@ describe("Hynek Musil redesigned RAW JSON calendar", () => {
     expect(events[1]?.startDate).toBe("2027-04-24");
     expect(events[1]?.seriesSlug).toBe("cp-mtb");
   });
+
+  it("skips Belgian cyclocross series outside public map coverage (X2O Trofee, Superprestige)", () => {
+    const html = `<html><body><script>
+      const RAW=[["2026-12-22",26,"X2O","Hofstade Plage","HOFSTADE","X"],["2026-12-23",25,"SP","Heusden-Zolder","ZOLDER","X"],["2027-3-20",1,"1. PPK*HK","Ejpovice","ČASOVKA NA GOLFU","M"],];
+    </script></body></html>`;
+    const events = parseHynekMusil("https://hynekmusil.cz/", html);
+    expect(events).toHaveLength(1);
+    expect(events[0]?.name).toBe("ČASOVKA NA GOLFU");
+    expect(parseHynekMusil("https://hynekmusil.cz/?serialosss=x2o", html)).toEqual([]);
+    expect(parseHynekMusil("https://hynekmusil.cz/?serialosss=sp", html)).toEqual([]);
+  });
 });
 
 describe("RoadCup adapter", () => {

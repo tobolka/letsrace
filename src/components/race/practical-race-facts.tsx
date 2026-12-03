@@ -30,34 +30,45 @@ export function PracticalRaceFacts({ event, locale }: { event: EventListItem; lo
   const venueMapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(venueQuery)}`;
   const date = (day: string) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`));
   const multiDay = Boolean(event.endDate && event.endDate !== event.startDate);
-  const source = (fact: NonNullable<PracticalDetails[Exclude<keyof PracticalDetails, "documents">]>) => {
-    const citations = new Map<string, { url: string; quote: string }>();
-    citations.set(fact.sourceUrl + fact.quote, { url: fact.sourceUrl, quote: fact.quote });
-    if (Array.isArray(fact.value)) for (const item of fact.value) if (item.sourceQuote) citations.set((item.sourceUrl ?? fact.sourceUrl) + item.sourceQuote, { url: item.sourceUrl ?? fact.sourceUrl, quote: item.sourceQuote });
+  const sourceAside = (fact: NonNullable<PracticalDetails[Exclude<keyof PracticalDetails, "documents">]>) => {
+    let host = fact.sourceUrl;
+    try {
+      host = new URL(fact.sourceUrl).hostname.replace(/^www\./, "");
+    } catch {
+      /* keep raw url */
+    }
     return (
-      <div className="mt-2 text-xs leading-relaxed text-muted-foreground">
-        {fact.status !== "current" && <p>{fact.status === "inherited" ? c.previous : c.neutral}</p>}
-        <a href={fact.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">{c.source}: {new URL(fact.sourceUrl).hostname}</a>
-        <details className="mt-1"><summary className="cursor-pointer">{c.sourceSays}</summary><div className="mt-2 space-y-3">{[...citations.values()].map((citation, index) => <blockquote key={index} className="border-l-2 pl-3"><p>{citation.quote}</p>{citation.url !== fact.sourceUrl && <a className="underline" href={citation.url} target="_blank" rel="noopener noreferrer">{new URL(citation.url).hostname}</a>}</blockquote>)}</div></details>
-      </div>
+      <a
+        href={fact.sourceUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        title={fact.quote ? `${c.source}: ${host}\n„${fact.quote}“` : `${c.source}: ${host}`}
+        className="text-[11px] text-muted-foreground/80 underline-offset-2 transition-colors hover:text-foreground hover:underline"
+      >
+        {host}
+      </a>
     );
   };
+  const statusNote = (fact: NonNullable<PracticalDetails[Exclude<keyof PracticalDetails, "documents">]>) =>
+    fact.status !== "current" ? (
+      <p className="mt-2 text-xs text-muted-foreground">{fact.status === "inherited" ? c.previous : c.neutral}</p>
+    ) : null;
 
-  const rows: { key: string; icon: ReactNode; label: string; content: ReactNode }[] = [];
-  if (facts.schedule) rows.push({ key: "schedule", icon: FACT_ICONS.schedule, label: names.schedule, content: <>
+  const rows: { key: string; icon: ReactNode; label: string; aside?: ReactNode; content: ReactNode }[] = [];
+  if (facts.schedule) rows.push({ key: "schedule", icon: FACT_ICONS.schedule, label: names.schedule, aside: sourceAside(facts.schedule), content: <>
     <FactList rows={facts.schedule.value.map((item, i) => ({ key: i, lead: `${multiDay ? `${date(item.date)} ` : ""}${item.approximate ? "≈ " : ""}${item.time.slice(0, 5)}${item.endTime ? `–${item.endTime}` : ""}`, label: item.label }))} />
     {facts.schedule.value.some(item => item.approximate) && <p className="mt-2 text-xs text-muted-foreground">{c.approximateNote}</p>}
-    {source(facts.schedule)}
+    {statusNote(facts.schedule)}
   </> });
-  if (facts.fees) rows.push({ key: "fees", icon: FACT_ICONS.fees, label: names.fees, content: <>
+  if (facts.fees) rows.push({ key: "fees", icon: FACT_ICONS.fees, label: names.fees, aside: sourceAside(facts.fees), content: <>
     <FactList rows={facts.fees.value.map((item, i) => ({ key: i, label: <>{item.label}{item.validUntil ? <span className="text-muted-foreground"> · {c.until} {date(item.validUntil)}</span> : null}</>, value: <span className="font-medium tabular-nums text-foreground">{new Intl.NumberFormat(locale, { style: "currency", currency: item.currency, maximumFractionDigits: 2 }).format(item.amount)}</span> }))} />
-    {source(facts.fees)}
+    {statusNote(facts.fees)}
   </> });
-  if (facts.categories) rows.push({ key: "categories", icon: FACT_ICONS.categories, label: names.categories, content: <>
+  if (facts.categories) rows.push({ key: "categories", icon: FACT_ICONS.categories, label: names.categories, aside: sourceAside(facts.categories), content: <>
     <FactList rows={facts.categories.value.map((item, i) => ({ key: i, label: item.label, value: item.birthYears ? <span className="tabular-nums">{item.birthYears}</span> : undefined }))} />
-    {source(facts.categories)}
+    {statusNote(facts.categories)}
   </> });
-  if (facts.routes) rows.push({ key: "routes", icon: FACT_ICONS.routes, label: names.routes, content: <>
+  if (facts.routes) rows.push({ key: "routes", icon: FACT_ICONS.routes, label: names.routes, aside: sourceAside(facts.routes), content: <>
     <ul className="flex flex-col gap-2">{facts.routes.value.map((item, i) => <li key={i}>
       <div className="flex min-w-0 items-baseline gap-3">
         <span className="min-w-0 flex-1 break-words">{item.name}</span>
@@ -65,23 +76,23 @@ export function PracticalRaceFacts({ event, locale }: { event: EventListItem; lo
       </div>
       {item.surface || item.gpxUrl || item.mapUrl ? <p className="flex flex-wrap gap-x-3 text-muted-foreground">{item.surface ? <span>{item.surface}</span> : null}{item.gpxUrl && <a className="underline underline-offset-4" href={item.gpxUrl} target="_blank" rel="noopener noreferrer">{c.gpx}</a>}{item.mapUrl && <a className="underline underline-offset-4" href={item.mapUrl} target="_blank" rel="noopener noreferrer">{c.map}</a>}</p> : null}
     </li>)}</ul>
-    {source(facts.routes)}
+    {statusNote(facts.routes)}
   </> });
-  if (venueName) rows.push({ key: "venue", icon: FACT_ICONS.venue, label: names.venue, content: <>
+  if (venueName) rows.push({ key: "venue", icon: FACT_ICONS.venue, label: names.venue, aside: facts.venue ? sourceAside(facts.venue) : undefined, content: <>
     <a href={venueMapUrl} target="_blank" rel="noopener noreferrer" className="font-medium underline-offset-4 hover:underline" title={c.viewOnMap}>{venueName}</a>
     {venue && <p className="text-muted-foreground">{[venue.streetAddress, [venue.postalCode, venue.locality].filter(Boolean).join(" ")].filter(Boolean).join(", ")}</p>}
     {venue?.precision === "municipality" && <p className="text-xs text-muted-foreground">{c.municipalityOnly}</p>}
-    {facts.venue && source(facts.venue)}
+    {facts.venue && statusNote(facts.venue)}
   </> });
   if (facts.organizer) {
     const o = facts.organizer.value;
-    rows.push({ key: "organizer", icon: FACT_ICONS.organizer, label: names.organizer, content: <>
+    rows.push({ key: "organizer", icon: FACT_ICONS.organizer, label: names.organizer, aside: sourceAside(facts.organizer), content: <>
       <p className="font-medium">{o.url ? <a className="underline-offset-4 hover:underline" href={o.url} target="_blank" rel="noopener noreferrer">{o.name}</a> : o.name}</p>
       {o.contactName || o.phone || o.email ? <p className="text-muted-foreground">{[o.contactName, o.phone ? <a key="phone" className="underline-offset-4 hover:underline" href={`tel:${o.phone.replace(/[^\d+]/g, "")}`}>{o.phone}</a> : null, o.email ? <a key="email" className="underline-offset-4 hover:underline" href={`mailto:${o.email}`}>{o.email}</a> : null].filter(Boolean).flatMap((part, i) => i ? [" · ", part] : [part])}</p> : null}
-      {source(facts.organizer)}
+      {statusNote(facts.organizer)}
     </> });
   }
-  if (facts.parking) rows.push({ key: "parking", icon: FACT_ICONS.parking, label: names.parking, content: <><p>{facts.parking.value.note}</p>{source(facts.parking)}</> });
+  if (facts.parking) rows.push({ key: "parking", icon: FACT_ICONS.parking, label: names.parking, aside: sourceAside(facts.parking), content: <><p>{facts.parking.value.note}</p>{statusNote(facts.parking)}</> });
   if (!rows.length) return null;
 
   return (
@@ -89,7 +100,7 @@ export function PracticalRaceFacts({ event, locale }: { event: EventListItem; lo
       <h2 id="practical-facts" className="mb-3 text-lg font-semibold">{c.title}</h2>
       <div className="divide-y divide-border/60 rounded-xl border px-4">
         {rows.map((row) => (
-          <FactRow key={row.key} icon={row.icon} label={row.label} className="py-4">
+          <FactRow key={row.key} icon={row.icon} label={row.label} aside={row.aside} className="py-4">
             {row.content}
           </FactRow>
         ))}

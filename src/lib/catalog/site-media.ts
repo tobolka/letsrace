@@ -154,8 +154,102 @@ type RankedIconCandidate = {
   order: number;
 };
 
+const HERO_NOISE_RE =
+  /(?:^|[\W_])(logo|icon|favicon|sponsor|partner|avatar|flag|badge|qr|thumb|thumbnail|widget|social|button|arrow|chevron|close|menu|search|cookie|marker|pin|spinner|loader|map)(?:[\W_]|$)/i;
+const HERO_HINT_RE = /(hero|banner|cover|header|slide|slider|carousel|intro|jumbotron|featured|bg|photo|foto)/i;
+const HERO_PHOTO_EXT_RE = /\.(jpe?g|webp|png)(?:$|[?#])/i;
+
+function extractHeroImageCandidates($: cheerio.CheerioAPI, pageUrl: string): string[] {
+  const scored: { url: string; score: number; order: number }[] = [];
+  let order = 0;
+
+  const consider = (raw: string | undefined, hintText: string, width: number, height: number) => {
+    const url = normalizeMediaUrl(raw, pageUrl);
+    if (!url) return;
+    const path = pathnameOf(url);
+    if (!HERO_PHOTO_EXT_RE.test(path)) return;
+    if (HERO_NOISE_RE.test(path) || HERO_NOISE_RE.test(hintText)) return;
+    if (width > 0 && width < 360) return;
+    if (height > 0 && height < 160) return;
+    if (width > 0 && height > 0 && height > width * 1.1) return;
+
+    let score = 0;
+    if (HERO_HINT_RE.test(hintText) || HERO_HINT_RE.test(path)) score += 3;
+    if (/\.(jpe?g|webp)(?:$|[?#])/i.test(path)) score += 2;
+    if (width >= 600 && height >= 250) score += 2;
+    scored.push({ url, score, order: order++ });
+  };
+
+  $("img").each((_, el) => {
+    const $el = $(el);
+    const raw = $el.attr("src") || $el.attr("data-src") || $el.attr("data-lazy-src");
+    const width = Number.parseInt($el.attr("width") ?? "", 10) || 0;
+    const height = Number.parseInt($el.attr("height") ?? "", 10) || 0;
+    const parentClass = $el.parent().attr("class") ?? "";
+    const hint = [
+      $el.attr("title") ?? "",
+      $el.attr("alt") ?? "",
+      $el.attr("class") ?? "",
+      $el.attr("id") ?? "",
+      parentClass,
+    ].join(" ");
+    consider(raw, hint, width, height);
+  });
+
+  $("[style*='background-image']").each((_, el) => {
+    const $el = $(el);
+    const style = $el.attr("style") ?? "";
+    const hint = [$el.attr("class") ?? "", $el.attr("id") ?? ""].join(" ");
+    for (const m of style.matchAll(/background-image\s*:\s*url\(\s*['"]?([^'")]+)['"]?\s*\)/gi)) {
+      consider(m[1], `${hint} hero-bg`, 0, 0);
+    }
+  });
+
+  // Preloaded LCP hero images (<link rel="preload" as="image">)
+  $("link[rel='preload'][as='image']").each((_, el) => {
+    const $el = $(el);
+    consider($el.attr("href") || $el.attr("imagesrcset")?.split(",")[0]?.trim().split(/\s+/)[0], "hero preload", 0, 0);
+  });
+
+  // Lazy data-bg / data-background attributes and <picture><source srcset>
+  $("[data-bg], [data-background], [data-background-image]").each((_, el) => {
+    const $el = $(el);
+    const raw = $el.attr("data-bg") || $el.attr("data-background") || $el.attr("data-background-image");
+    const hint = [$el.attr("class") ?? "", $el.attr("id") ?? "", "hero-bg"].join(" ");
+    consider(raw, hint, 0, 0);
+  });
+
+  $("picture source[srcset]").each((_, el) => {
+    const $el = $(el);
+    const first = $el.attr("srcset")?.split(",")[0]?.trim().split(/\s+/)[0];
+    const parentClass = $el.parent().attr("class") ?? "";
+    consider(first, `${parentClass} photo`, 0, 0);
+  });
+
+  // Embedded <style> blocks (WordPress/Elementor/Divi/Pagespeed hero backgrounds like iprimacup.cz)
+  $("style").each((_, el) => {
+    const css = $(el).text();
+    if (!css || !css.includes("background-image")) return;
+    for (const m of css.matchAll(/background-image\s*:\s*url\(\s*['"]?([^'")]+)['"]?\s*\)/gi)) {
+      consider(m[1], "hero-bg style", 0, 0);
+    }
+  });
+
+  scored.sort((a, b) => b.score - a.score || a.order - b.order);
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of scored) {
+    if (!seen.has(item.url)) {
+      seen.add(item.url);
+      out.push(item.url);
+      if (out.length >= 4) break;
+    }
+  }
+  return out;
+}
+
 /**
- * Pure HTML parser returning ranked OpenGraph image and site icon candidates.
+ * Pure HTML parser returning ranked OpenGraph image (plus hero photo fallbacks) and site icon candidates.
  * Does not perform network requests or generate `/favicon.ico` fallback.
  */
 export function extractSiteMediaCandidates(html: string, pageUrl: string): SiteMediaCandidates {
@@ -180,7 +274,7 @@ export function extractSiteMediaCandidates(html: string, pageUrl: string): SiteM
 
   const seenOg = new Set<string>();
   const ogImageUrls: string[] = [];
-  for (const bucket of ogBuckets) {
+  for (const bucket of [...ogBuckets, extractHeroImageCandidates($, pageUrl)]) {
     for (const url of bucket) {
       if (!seenOg.has(url)) {
         seenOg.add(url);

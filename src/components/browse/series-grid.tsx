@@ -27,7 +27,7 @@ export function SeriesGrid({ events, locale, title, size = "default", className,
 }) {
   const series = seriesIn(events, locale);
   if (!series.length) return null;
-  const grid = cn("grid grid-cols-2 sm:grid-cols-3", size === "compact" ? "gap-2" : "gap-3");
+  const grid = cn("grid grid-cols-1 sm:grid-cols-2", size === "compact" ? "gap-2" : "gap-2.5");
   const Heading = size === "compact" ? "h3" : "h2";
   const cards = series.map(({ slug, name, rounds, next, iconUrl }) => (
     <SeriesCard

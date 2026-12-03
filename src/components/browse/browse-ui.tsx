@@ -10,7 +10,6 @@ import {
   BreadcrumbItem,
   BreadcrumbLink,
   BreadcrumbList,
-  BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -22,14 +21,14 @@ export type Crumb = { label: string; href?: string };
 /** A compact, shared introduction for countries, disciplines and series. */
 export function BrowseIntro({ title, description, children }: {
   title: string;
-  description: string;
+  description: React.ReactNode;
   children?: React.ReactNode;
 }) {
   return (
     <div className="browse-intro">
       <div className="min-w-0 py-1">
         <h1 data-page-title className="text-balance text-3xl font-semibold leading-[1.12] tracking-[-0.045em] sm:text-[2.125rem]">{title}</h1>
-        <p className="mt-3 max-w-lg text-pretty text-sm leading-relaxed text-muted-foreground">{description}</p>
+        <div className="mt-3 max-w-lg text-pretty text-sm leading-relaxed text-muted-foreground">{description}</div>
         {children ? <div className="mt-5">{children}</div> : null}
       </div>
     </div>
@@ -49,26 +48,24 @@ export function BrowseHeader({
   crumbs: Crumb[];
   maxWidthClass?: string;
 }) {
+  // Drop trailing non-clickable current-page crumbs; the H1 below already states it.
+  const trail = crumbs.filter((c) => Boolean(c.href));
   return (
     <>
       <BrandBar href={`/${locale}`} sticky>
         <StickyPageTitle />
       </BrandBar>
-      {crumbs.length ? (
+      {trail.length ? (
         <Breadcrumb className={cn("mx-auto w-full px-4 pt-4 sm:px-6", maxWidthClass)}>
           <BreadcrumbList>
-            {crumbs.map((c, i) => {
-              const last = i === crumbs.length - 1;
+            {trail.map((c, i) => {
+              const last = i === trail.length - 1;
               return (
                 <Fragment key={`${c.label}-${i}`}>
                   <BreadcrumbItem className={cn(last && "min-w-0")}>
-                    {last || !c.href ? (
-                      <BreadcrumbPage className="truncate">{c.label}</BreadcrumbPage>
-                    ) : (
-                      <BreadcrumbLink asChild>
-                        <Link href={c.href}>{c.label}</Link>
-                      </BreadcrumbLink>
-                    )}
+                    <BreadcrumbLink asChild>
+                      <Link href={c.href!} className={cn(last && "truncate")}>{c.label}</Link>
+                    </BreadcrumbLink>
                   </BreadcrumbItem>
                   {last ? null : <BreadcrumbSeparator />}
                 </Fragment>
@@ -149,24 +146,30 @@ export function SeriesCard({ href, name, meta, iconUrl, size = "default" }: {
 }) {
   const compact = size === "compact";
   return (
-    <Link href={href} className={cn(TILE, compact && "gap-2.5 rounded-lg px-3 py-2")}>
+    <Link
+      href={href}
+      className={cn(
+        TILE,
+        compact ? "gap-2.5 rounded-lg px-3 py-2" : "px-3.5 py-3",
+      )}
+    >
       <span
         aria-hidden
         className={cn(
-          "flex shrink-0 items-center justify-center rounded-lg bg-muted/70",
-          compact ? "size-8 rounded-md" : "size-10",
+          "flex shrink-0 items-center justify-center overflow-hidden border border-border bg-background shadow-2xs",
+          compact ? "size-8 rounded-lg" : "size-10 rounded-lg",
         )}
       >
         <SiteIcon
           src={iconUrl}
-          size={compact ? 20 : 24}
-          imgClassName={compact ? "size-5 rounded-[3px]" : "size-6 rounded-[4px]"}
+          size={compact ? 20 : 26}
+          imgClassName={compact ? "max-h-5 max-w-5" : "max-h-6.5 max-w-6.5"}
           fallback={<Trophy className={cn("text-muted-foreground", compact ? "size-4" : "size-4.5")} aria-hidden />}
         />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className={cn("line-clamp-2 font-semibold leading-tight", compact ? "text-sm" : "text-[15px]")}>{name}</span>
-        <span className="text-xs text-muted-foreground tabular-nums">{meta}</span>
+        <span className={cn("truncate font-semibold leading-tight", compact ? "text-sm" : "text-[15px]")}>{name}</span>
+        <span className="truncate text-xs text-muted-foreground tabular-nums">{meta}</span>
       </span>
       <ChevronRight className="size-3.5 shrink-0 text-muted-foreground/60 [@media(hover:hover)_and_(pointer:fine)]:group-hover:text-foreground" aria-hidden />
     </Link>

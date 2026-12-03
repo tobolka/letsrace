@@ -22,6 +22,9 @@ const BIKE_HINT =
  */
 export const HYNEK_RUNNING_SERIES = new Set(["forest", "bbp", "bch"]);
 
+/** Belgian cyclocross series outside our public map coverage (BE is not in PUBLIC_MAP_CODES). */
+export const HYNEK_OUT_OF_COVERAGE_SERIES = new Set(["sp", "x2o"]);
+
 /** Known Hynek `?serialosss=` codes → canonical series */
 export const HYNEK_SERIES: Record<string, { name: string; slug: string; audience?: "kids" | "mixed" | "adults" }> =
   {
@@ -194,7 +197,7 @@ export function discoverHynekSeriesUrls(html: string): string[] {
       if (!code) return;
       // skip empty "back to full calendar"
       if (!code.trim()) return;
-      if (HYNEK_RUNNING_SERIES.has(code)) return;
+      if (HYNEK_RUNNING_SERIES.has(code) || HYNEK_OUT_OF_COVERAGE_SERIES.has(code)) return;
       urls.add(`https://hynekmusil.cz/?serialosss=${encodeURIComponent(code)}`);
     } catch {
       /* ignore */
@@ -204,6 +207,7 @@ export function discoverHynekSeriesUrls(html: string): string[] {
 }
 
 const HYNEK_RAW_RUNNING_SERIES_IDS = new Set([10, 12, 13]); // Forestovo, Běžecký pohár Plzeňska, Běžec Chodska
+const HYNEK_RAW_OUT_OF_COVERAGE_SERIES_IDS = new Set([25, 26]); // Telenet Superprestige, X2O Badkamers Trofee (BE)
 
 const HYNEK_RAW_SERIES_BY_ID: Record<number, { name: string; slug: string; code: string; audience?: "kids" | "mixed" }> = {
   1: { name: "Pohár Plzeňského kraje horských kol (PPKBIKE)", slug: "ppkbike", code: "ppkbike" },
@@ -253,7 +257,7 @@ function parseHynekRaw(url: string, html: string): ParsedEvent[] | null {
     const startDate = padHynekDate(String(entry[0] ?? ""));
     if (!startDate) continue;
     const seriesId = Number(entry[1]);
-    if (HYNEK_RAW_RUNNING_SERIES_IDS.has(seriesId)) continue;
+    if (HYNEK_RAW_RUNNING_SERIES_IDS.has(seriesId) || HYNEK_RAW_OUT_OF_COVERAGE_SERIES_IDS.has(seriesId)) continue;
     const label = String(entry[2] ?? "").replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
     const line1 = String(entry[3] ?? "").replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
     const line2 = String(entry[4] ?? "").replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
@@ -320,7 +324,8 @@ function parseHynekRaw(url: string, html: string): ParsedEvent[] | null {
 }
 
 export function parseHynekMusil(url: string, html: string): ParsedEvent[] {
-  if (isHynekRunningSeriesUrl(url)) return [];
+  const urlSeriesCode = seriesCodeOf(url);
+  if (isHynekRunningSeriesUrl(url) || (urlSeriesCode != null && HYNEK_OUT_OF_COVERAGE_SERIES.has(urlSeriesCode))) return [];
   const fromRaw = parseHynekRaw(url, html);
   if (fromRaw !== null) return fromRaw;
   const $ = cheerio.load(html);
