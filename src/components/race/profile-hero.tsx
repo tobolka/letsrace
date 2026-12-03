@@ -88,9 +88,9 @@ export function ProfileHero({
         )}
       </div>
 
-      {/* Overlapping square logo with a clean page-background cutout ring */}
-      <div className="relative -mt-10 ml-4 mb-5 flex items-end sm:-mt-12 sm:ml-5">
-        <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-background shadow-xs ring-4 ring-background sm:size-20">
+      {/* Overlapping square logo on the left, compact action buttons top-right below the cover */}
+      <div className="relative -mt-10 mb-5 flex flex-wrap items-end justify-between gap-3 sm:-mt-12">
+        <div className="ml-4 flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-background shadow-xs ring-4 ring-background sm:ml-5 sm:size-20">
           {activeIcon ? (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img
@@ -112,6 +112,7 @@ export function ProfileHero({
             fallbackIcon
           )}
         </div>
+        {actions ? <div className="pt-12 sm:pt-14">{actions}</div> : null}
       </div>
 
       {/* Open header body directly on the page background */}
@@ -127,7 +128,6 @@ export function ProfileHero({
 
       {subtitle ? <div className="mt-2.5">{subtitle}</div> : null}
       {meta ? <div className="mt-6">{meta}</div> : null}
-      {actions ? <div className="mt-6">{actions}</div> : null}
     </header>
   );
 }

@@ -21,7 +21,6 @@ import { BrowseHeader, BrowseIntro } from "@/components/browse/browse-ui";
 import { SeriesGrid } from "@/components/browse/series-grid";
 import { RaceDetailMap } from "@/components/race/race-detail-map";
 import { addDaysIso, raceCopy, seasonLabel, seriesIn } from "@/lib/seo-race-copy";
-import { familyColor } from "@/lib/map-visuals";
 import { RaceLinkList } from "@/components/seo/race-link-list";
 import { HubJsonLd } from "@/components/seo/hub-json-ld";
 import { HubSkeleton } from "../hub-skeleton";
@@ -147,38 +146,13 @@ async function DisciplineHub({
       />
       <BrowseHeader
         locale={locale}
+        crumbBandClassName="bg-muted/80"
         crumbs={[
           { label: rc.browse, href: `/${locale}/${hubPath(locale)}` },
           { label: name, href: `/${locale}/${hubPath(locale, code)}` },
           { label: disciplineLabel(discipline, locale) },
         ]}
-      />
-      <div className="mx-auto max-w-3xl px-4 pb-12 pt-4 sm:px-6">
-        <BrowseIntro
-          title={`${heading} ${seasonLabel()}`}
-          description={
-            <span className="inline-flex items-baseline gap-2">
-              <span
-                aria-hidden
-                className="inline-block size-2.5 shrink-0 self-center rounded-full"
-                style={{ backgroundColor: familyColor(discipline) }}
-              />
-              <span>
-                {(() => {
-                  const races = counted(events.length, "race", locale);
-                  const ser = seriesCount ? counted(seriesCount, "series", locale) : null;
-                  return {
-                    cs: `${races}${ser ? ` (${ser})` : ""} ${inCountry(code, name, locale)} na nadcházejících 12 měsíců — s termíny, místy, kategoriemi a odkazy na přihlášku.`,
-                    sk: `${races}${ser ? ` (${ser})` : ""} ${inCountry(code, name, locale)} na najbližších 12 mesiacov — s termínmi, miestami, kategóriami a odkazmi na registráciu.`,
-                    pl: `${races}${ser ? ` (${ser})` : ""} ${inCountry(code, name, locale)} na najbliższe 12 miesięcy — z terminami, miejscami, kategoriami i linkami do zapisów.`,
-                    de: `${races}${ser ? ` (${ser})` : ""} ${inCountry(code, name, locale)} in den nächsten 12 Monaten — mit Terminen, Orten, Klassen und Anmeldelinks.`,
-                    en: `${races}${ser ? ` across ${ser}` : ""} ${inCountry(code, name, locale)} over the next 12 months — with dates, venues, categories and entry links.`,
-                  }[locale];
-                })()}
-              </span>
-            </span>
-          }
-        >
+        actions={
           <BrowseActions
             locale={locale}
             mapHref={mapHref}
@@ -187,7 +161,27 @@ async function DisciplineHub({
             location="discipline_hub"
             slug={`${code.toLowerCase()}-${discipline}`}
           />
-        </BrowseIntro>
+        }
+      />
+      <div className="bg-muted/80">
+        <div className="mx-auto max-w-3xl px-4 pb-8 pt-4 sm:px-6">
+          <BrowseIntro
+            title={`${heading} ${seasonLabel()}`}
+            description={(() => {
+              const races = counted(events.length, "race", locale);
+              const ser = seriesCount ? counted(seriesCount, "series", locale) : null;
+              return {
+                cs: `${races}${ser ? ` (${ser})` : ""} ${inCountry(code, name, locale)} na nadcházejících 12 měsíců — s termíny, místy, kategoriemi a odkazy na přihlášku.`,
+                sk: `${races}${ser ? ` (${ser})` : ""} ${inCountry(code, name, locale)} na najbližších 12 mesiacov — s termínmi, miestami, kategóriami a odkazmi na registráciu.`,
+                pl: `${races}${ser ? ` (${ser})` : ""} ${inCountry(code, name, locale)} na najbliższe 12 miesięcy — z terminami, miejscami, kategoriami i linkami do zapisów.`,
+                de: `${races}${ser ? ` (${ser})` : ""} ${inCountry(code, name, locale)} in den nächsten 12 Monaten — mit Terminen, Orten, Klassen und Anmeldelinks.`,
+                en: `${races}${ser ? ` across ${ser}` : ""} ${inCountry(code, name, locale)} over the next 12 months — with dates, venues, categories and entry links.`,
+              }[locale];
+            })()}
+          />
+        </div>
+      </div>
+      <div className="mx-auto max-w-3xl px-4 pb-12 pt-2 sm:px-6">
 
         {events.length > 0 ? (
           <section className="mt-8">

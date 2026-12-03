@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
  * Reads the `h1[data-page-title]` the page renders; the bar's copy is hidden
  * from assistive tech, which has the heading itself.
  */
-export function StickyPageTitle() {
+export function StickyPageTitle({ hasActions = false }: { hasActions?: boolean }) {
   const [title, setTitle] = useState("");
   const [shown, setShown] = useState(false);
 
@@ -35,11 +35,12 @@ export function StickyPageTitle() {
       aria-hidden
       tabIndex={-1}
       onClick={() => document.getElementById("shell-stage")?.scrollTo({ top: 0, behavior: "smooth" })}
-      // Beside the logo on a phone, where the middle is taken; centred above it.
       className={cn(
-        "ml-4 min-w-0 flex-1 truncate text-left text-sm font-semibold tracking-tight transition-[opacity,translate] duration-200 ease-out motion-reduce:transition-none",
-        "sm:absolute sm:left-1/2 sm:top-1/2 sm:ml-0 sm:max-w-[min(40rem,calc(100%-16rem))] sm:flex-none sm:-translate-x-1/2 sm:text-center",
-        shown ? "translate-y-0 opacity-100 sm:-translate-y-1/2" : "pointer-events-none translate-y-1 opacity-0 sm:-translate-y-[30%]",
+        "ml-3 mr-3 min-w-0 flex-1 truncate text-left text-sm font-semibold tracking-tight transition-[opacity,translate] duration-200 ease-out motion-reduce:transition-none",
+        !hasActions && "sm:absolute sm:left-1/2 sm:top-1/2 sm:ml-0 sm:mr-0 sm:max-w-[min(40rem,calc(100%-16rem))] sm:flex-none sm:-translate-x-1/2 sm:text-center",
+        shown
+          ? cn("translate-y-0 opacity-100", !hasActions && "sm:-translate-y-1/2")
+          : cn("pointer-events-none translate-y-1 opacity-0", !hasActions && "sm:-translate-y-[30%]"),
       )}
     >
       {title}

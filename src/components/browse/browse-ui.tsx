@@ -19,16 +19,22 @@ import { cn } from "@/lib/utils";
 export type Crumb = { label: string; href?: string };
 
 /** A compact, shared introduction for countries, disciplines and series. */
-export function BrowseIntro({ title, description, children }: {
+export function BrowseIntro({ title, description, actions, children }: {
   title: string;
   description: React.ReactNode;
+  actions?: React.ReactNode;
   children?: React.ReactNode;
 }) {
   return (
     <div className="browse-intro">
       <div className="min-w-0 py-1">
-        <h1 data-page-title className="text-balance text-3xl font-semibold leading-[1.12] tracking-[-0.045em] sm:text-[2.125rem]">{title}</h1>
-        <div className="mt-3 max-w-lg text-pretty text-sm leading-relaxed text-muted-foreground">{description}</div>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+          <div className="min-w-0">
+            <h1 data-page-title className="text-balance text-3xl font-semibold leading-[1.12] tracking-[-0.045em] sm:text-[2.125rem]">{title}</h1>
+            <div className="mt-3 max-w-lg text-pretty text-sm leading-relaxed text-muted-foreground">{description}</div>
+          </div>
+          {actions ? <div className="shrink-0 sm:pt-1">{actions}</div> : null}
+        </div>
         {children ? <div className="mt-5">{children}</div> : null}
       </div>
     </div>
@@ -42,10 +48,14 @@ export function BrowseIntro({ title, description, children }: {
 export function BrowseHeader({
   locale,
   crumbs,
+  actions,
+  crumbBandClassName,
   maxWidthClass = "max-w-3xl",
 }: {
   locale: string;
   crumbs: Crumb[];
+  actions?: React.ReactNode;
+  crumbBandClassName?: string;
   maxWidthClass?: string;
 }) {
   // Drop trailing non-clickable current-page crumbs; the H1 below already states it.
@@ -53,26 +63,29 @@ export function BrowseHeader({
   return (
     <>
       <BrandBar href={`/${locale}`} sticky>
-        <StickyPageTitle />
+        <StickyPageTitle hasActions={Boolean(actions)} />
+        {actions ? <div className="ml-auto flex shrink-0 items-center gap-1.5">{actions}</div> : null}
       </BrandBar>
       {trail.length ? (
-        <Breadcrumb className={cn("mx-auto w-full px-4 pt-4 sm:px-6", maxWidthClass)}>
-          <BreadcrumbList>
-            {trail.map((c, i) => {
-              const last = i === trail.length - 1;
-              return (
-                <Fragment key={`${c.label}-${i}`}>
-                  <BreadcrumbItem className={cn(last && "min-w-0")}>
-                    <BreadcrumbLink asChild>
-                      <Link href={c.href!} className={cn(last && "truncate")}>{c.label}</Link>
-                    </BreadcrumbLink>
-                  </BreadcrumbItem>
-                  {last ? null : <BreadcrumbSeparator />}
-                </Fragment>
-              );
-            })}
-          </BreadcrumbList>
-        </Breadcrumb>
+        <div className={crumbBandClassName}>
+          <Breadcrumb className={cn("mx-auto w-full px-4 pt-4 sm:px-6", maxWidthClass)}>
+            <BreadcrumbList>
+              {trail.map((c, i) => {
+                const last = i === trail.length - 1;
+                return (
+                  <Fragment key={`${c.label}-${i}`}>
+                    <BreadcrumbItem className={cn(last && "min-w-0")}>
+                      <BreadcrumbLink asChild>
+                        <Link href={c.href!} className={cn(last && "truncate")}>{c.label}</Link>
+                      </BreadcrumbLink>
+                    </BreadcrumbItem>
+                    {last ? null : <BreadcrumbSeparator />}
+                  </Fragment>
+                );
+              })}
+            </BreadcrumbList>
+          </Breadcrumb>
+        </div>
       ) : null}
     </>
   );

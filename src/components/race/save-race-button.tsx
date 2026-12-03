@@ -39,7 +39,7 @@ export function SaveRaceButton({
    * `className` like the tiles beside it.
    */
   /** "row": a bare button with one short class, for the long server-rendered race lists. */
-  variant?: "icon" | "full" | "tile" | "row";
+  variant?: "icon" | "full" | "compact" | "tile" | "row";
   className?: string;
   inPlan?: boolean;
   onSaved?: () => Promise<void> | void;
@@ -58,7 +58,8 @@ export function SaveRaceButton({
       {busy ? <Spinner /> : added ? <CalendarCheck /> : <CalendarPlus />}
     </span>
   );
-  const size = variant === "icon" ? "icon-sm" : "default";
+  const size = variant === "icon" || variant === "compact" ? "icon-sm" : "default";
+  const buttonLabel = variant === "full" ? label : null;
 
   if (variant === "tile") {
     const tileLabel = added ? t.actionSaved : t.actionSave;
@@ -141,10 +142,10 @@ export function SaveRaceButton({
 
   if (added) {
     return (
-      <Button asChild size={size} variant={variant === "icon" ? "ghost" : "outline"} tooltip={variant === "icon" ? label : false} className={cn(variant === "icon" && "text-primary", className)}>
+      <Button asChild size={size} variant={variant === "icon" ? "ghost" : "outline"} tooltip={variant === "icon" || variant === "compact" ? label : false} className={cn((variant === "icon" || variant === "compact") && "text-primary", className)}>
         <Link href={localePath(locale, `account`)} aria-label={`${label} — ${raceName}`}>
           {icon}
-          {variant === "full" ? label : null}
+          {buttonLabel}
         </Link>
       </Button>
     );
@@ -173,7 +174,7 @@ export function SaveRaceButton({
         }}
       >
         {icon}
-        {variant === "full" ? label : null}
+        {buttonLabel}
       </Button>
       {authOpen ? (
         <AuthDialog open locale={locale} reason={t.saveAuthReason} onClose={() => setAuthOpen(false)} onSuccess={() => setAuthOpen(false)} />

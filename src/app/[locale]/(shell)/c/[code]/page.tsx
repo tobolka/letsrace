@@ -140,42 +140,9 @@ async function CountryHub({
       />
       <BrowseHeader
         locale={locale}
+        crumbBandClassName="bg-muted/80"
         crumbs={[{ label: rc.browse, href: `/${locale}/${hubPath(locale)}` }, { label: name }]}
-      />
-      <div className="mx-auto max-w-3xl px-4 pb-12 pt-4 sm:px-6">
-        <BrowseIntro
-          title={`${heading} ${seasonLabel()}`}
-          description={
-            <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={`/flags/${code.toLowerCase()}.svg`}
-                alt=""
-                width={18}
-                height={13}
-                loading="lazy"
-                decoding="async"
-                referrerPolicy="no-referrer"
-                className="inline-block h-[13px] w-[18px] shrink-0 rounded-[2px] object-cover outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
-              />
-              <span>
-                {(() => {
-                  const races = counted(events.length, "race", locale);
-                  const discs = families.length ? counted(families.length, "discipline", locale) : null;
-                  const ser = seriesCount ? counted(seriesCount, "series", locale) : null;
-                  const extra = [discs, ser].filter(Boolean).join(" · ");
-                  return {
-                    cs: `${races}${extra ? ` (${extra})` : ""} ${inCountry(code, name, locale)} na nadcházejících 12 měsíců — s termíny, místy a odkazy na registraci.`,
-                    sk: `${races}${extra ? ` (${extra})` : ""} ${inCountry(code, name, locale)} na najbližších 12 mesiacov — s termínmi, miestami a odkazmi na registráciu.`,
-                    pl: `${races}${extra ? ` (${extra})` : ""} ${inCountry(code, name, locale)} na najbliższe 12 miesięcy — z terminami, miejscami i linkami do zapisów.`,
-                    de: `${races}${extra ? ` (${extra})` : ""} ${inCountry(code, name, locale)} in den nächsten 12 Monaten — mit Terminen, Orten und Anmeldelinks.`,
-                    en: `${races}${extra ? ` (${extra})` : ""} ${inCountry(code, name, locale)} over the next 12 months — with dates, venues and entry links.`,
-                  }[locale];
-                })()}
-              </span>
-            </span>
-          }
-        >
+        actions={
           <BrowseActions
             locale={locale}
             mapHref={`/${locale}?country=${code}&dateFrom=${today}&dateTo=`}
@@ -184,7 +151,29 @@ async function CountryHub({
             location="country_hub"
             slug={code.toLowerCase()}
           />
-        </BrowseIntro>
+        }
+      />
+      <div className="bg-muted/80">
+        <div className="mx-auto max-w-3xl px-4 pb-8 pt-4 sm:px-6">
+          <BrowseIntro
+            title={`${heading} ${seasonLabel()}`}
+            description={(() => {
+              const races = counted(events.length, "race", locale);
+              const discs = families.length ? counted(families.length, "discipline", locale) : null;
+              const ser = seriesCount ? counted(seriesCount, "series", locale) : null;
+              const extra = [discs, ser].filter(Boolean).join(" · ");
+              return {
+                cs: `${races}${extra ? ` (${extra})` : ""} ${inCountry(code, name, locale)} na nadcházejících 12 měsíců — s termíny, místy a odkazy na registraci.`,
+                sk: `${races}${extra ? ` (${extra})` : ""} ${inCountry(code, name, locale)} na najbližších 12 mesiacov — s termínmi, miestami a odkazmi na registráciu.`,
+                pl: `${races}${extra ? ` (${extra})` : ""} ${inCountry(code, name, locale)} na najbliższe 12 miesięcy — z terminami, miejscami i linkami do zapisów.`,
+                de: `${races}${extra ? ` (${extra})` : ""} ${inCountry(code, name, locale)} in den nächsten 12 Monaten — mit Terminen, Orten und Anmeldelinks.`,
+                en: `${races}${extra ? ` (${extra})` : ""} ${inCountry(code, name, locale)} over the next 12 months — with dates, venues and entry links.`,
+              }[locale];
+            })()}
+          />
+        </div>
+      </div>
+      <div className="mx-auto max-w-3xl px-4 pb-12 pt-2 sm:px-6">
 
         <CollectionGrid locale={locale} countryCode={code} />
 

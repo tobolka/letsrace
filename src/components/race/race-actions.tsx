@@ -118,6 +118,8 @@ export function RaceActions({
   // The rest, in the order the place asked for.
   const rest = show.filter((a) => a !== "primary");
   const fill = layout === "grid" ? "w-full" : undefined;
+  const rowSize = layout === "row" ? "sm" : "default";
+  const rowBtnClass = layout === "row" ? "max-sm:px-2" : fill;
 
   function button(action: RaceAction) {
     switch (action) {
@@ -125,7 +127,7 @@ export function RaceActions({
         return tiles ? (
           <SaveRaceButton key={action} eventId={event.id} raceName={event.name} locale={locale} variant="tile" className={TILE} />
         ) : (
-          <SaveRaceButton key={action} eventId={event.id} raceName={event.name} locale={locale} variant="full" className={fill} />
+          <SaveRaceButton key={action} eventId={event.id} raceName={event.name} locale={locale} variant={layout === "row" ? "compact" : "full"} className={layout === "row" ? undefined : fill} />
         );
       case "map":
         if (!hasMap) return null;
@@ -135,10 +137,10 @@ export function RaceActions({
             <span>{t.navMap}</span>
           </Link>
         ) : (
-          <Button key={action} asChild variant="outline" className={fill}>
-            <Link href={mapHref} onClick={onMapClick}>
+          <Button key={action} asChild variant="outline" size={rowSize} className={rowBtnClass}>
+            <Link href={mapHref} aria-label={t.viewOnMap} title={t.viewOnMap} onClick={onMapClick}>
               <MapPinned data-icon="inline-start" />
-              {t.viewOnMap}
+              <span className={layout === "row" ? "max-sm:hidden" : undefined}>{layout === "row" ? t.navMap : t.viewOnMap}</span>
             </Link>
           </Button>
         );
@@ -154,9 +156,15 @@ export function RaceActions({
             <Navigation aria-hidden />
             <span>{t.directions}</span>
           </a>
+        ) : layout === "row" ? (
+          <Button key={action} asChild variant="outline" size="icon-sm" tooltip={t.directionsHelp}>
+            <a href={directionsUrl} target="_blank" rel="noopener noreferrer" aria-label={t.directions} onClick={() => trackEnter("directions")}>
+              <Navigation />
+            </a>
+          </Button>
         ) : (
           <Button key={action} asChild variant="outline" className={fill}>
-            <a href={directionsUrl} target="_blank" rel="noopener noreferrer" title={t.directionsHelp} onClick={() => trackEnter("directions")}>
+            <a href={directionsUrl} target="_blank" rel="noopener noreferrer" aria-label={t.directions} title={t.directionsHelp} onClick={() => trackEnter("directions")}>
               <Navigation data-icon="inline-start" />
               {t.directions}
             </a>
@@ -181,6 +189,21 @@ export function RaceActions({
             </span>
             <span>{linkCopied ? t.linkCopied : t.actionShare}</span>
           </button>
+        ) : layout === "row" ? (
+          <Button
+            key={action}
+            type="button"
+            variant="outline"
+            size="icon-sm"
+            tooltip={linkCopied ? t.linkCopied : t.actionShare}
+            aria-label={linkCopied ? t.linkCopied : t.shareRace}
+            onClick={(e) => {
+              e.currentTarget.blur();
+              press();
+            }}
+          >
+            {linkCopied ? <Check /> : <Share />}
+          </Button>
         ) : (
           <Button
             key={action}

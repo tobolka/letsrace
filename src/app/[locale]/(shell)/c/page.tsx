@@ -67,9 +67,13 @@ async function Browse({ locale }: { locale: Locale }) {
         path={hubPath(locale)}
         events={[]}
       />
-      <BrowseHeader locale={locale} crumbs={[{ label: rc.browse }]} />
-      <div className="mx-auto max-w-3xl px-4 pb-12 pt-4 sm:px-6">
-        <BrowseIntro title={rc.browse} description={collectionCopy[locale].browseIntro} />
+      <BrowseHeader locale={locale} crumbBandClassName="bg-muted/80" crumbs={[{ label: rc.browse }]} />
+      <div className="bg-muted/80">
+        <div className="mx-auto max-w-3xl px-4 pb-8 pt-6 sm:px-6">
+          <BrowseIntro title={rc.browse} description={collectionCopy[locale].browseIntro} />
+        </div>
+      </div>
+      <div className="mx-auto max-w-3xl px-4 pb-12 pt-2 sm:px-6">
         <CollectionGrid locale={locale} />
         <TileGrid title={rc.byCountry} className="mt-8">
           {tallies.map((c) => (

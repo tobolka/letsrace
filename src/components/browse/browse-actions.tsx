@@ -4,15 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Check, MapPinned, Share } from "lucide-react";
 import { toast } from "sonner";
-import { ACTION_TILE, ACTION_TILE_BAR } from "@/components/race/race-actions";
+import { Button } from "@/components/ui/button";
 import { useSwapClass } from "@/hooks/use-swap-class";
 import { track } from "@/lib/analytics";
 import { messagesFor } from "@/lib/i18n/messages";
 import { cn } from "@/lib/utils";
 
 /**
- * Shared tile bar for country, discipline and series pages — matches the race
- * detail page's Apple Maps-style action tiles (Map + Share).
+ * Compact top-right action buttons (Map + Share) for country, discipline and series headers.
  */
 export function BrowseActions({
   locale,
@@ -63,29 +62,34 @@ export function BrowseActions({
   }
 
   return (
-    <div className={cn(ACTION_TILE_BAR, "grid-cols-2", className)}>
-      <Link
-        href={mapHref}
-        aria-label={t.viewOnMap}
-        title={t.viewOnMap}
-        onClick={() => track("cta_click", { slug, location, source: "show_on_map" })}
-        className={ACTION_TILE}
-      >
-        <MapPinned aria-hidden />
-        <span>{t.viewOnMap}</span>
-      </Link>
-      <button
+    <div className={cn("flex items-center gap-1.5", className)}>
+      <Button
         type="button"
+        variant="outline"
+        size="icon-sm"
+        tooltip={linkCopied ? t.linkCopied : t.actionShare}
         aria-label={linkCopied ? t.linkCopied : t.actionShare}
         aria-pressed={linkCopied}
-        className={cn(ACTION_TILE, linkCopied && "border-primary bg-primary text-primary-foreground hover:bg-primary")}
-        onClick={() => void onShare()}
+        onClick={(e) => {
+          e.currentTarget.blur();
+          void onShare();
+        }}
       >
         <span key={linkCopied ? "copied" : "share"} className={cn("inline-flex", shareSwap)}>
-          {linkCopied ? <Check aria-hidden /> : <Share aria-hidden />}
+          {linkCopied ? <Check /> : <Share />}
         </span>
-        <span>{linkCopied ? t.linkCopied : t.actionShare}</span>
-      </button>
+      </Button>
+      <Button asChild variant="outline" size="sm" className="max-sm:px-2">
+        <Link
+          href={mapHref}
+          aria-label={t.viewOnMap}
+          title={t.viewOnMap}
+          onClick={() => track("cta_click", { slug, location, source: "show_on_map" })}
+        >
+          <MapPinned data-icon="inline-start" />
+          <span className="max-sm:hidden">{t.navMap}</span>
+        </Link>
+      </Button>
     </div>
   );
 }

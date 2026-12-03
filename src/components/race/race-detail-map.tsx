@@ -25,7 +25,7 @@ export function RaceDetailMap({ events, locale, href, label }: {
   const dLat = Math.max(MIN_HALF_SPAN / 2, (north - south) * 0.1), dLng = Math.max(MIN_HALF_SPAN, (east - west) * 0.1);
   const single = located.length === 1 ? located[0] : null;
   return (
-    <div className="relative h-72 overflow-hidden rounded-xl border sm:h-80">
+    <div className="relative isolate h-72 overflow-hidden rounded-xl border sm:h-80">
       <RaceMapLazy
         embedded
         events={located}

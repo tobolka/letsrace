@@ -147,39 +147,52 @@ async function Series({ locale, slug }: { locale: Locale; slug: string }) {
           place: e.location?.municipality ?? e.location?.name ?? null,
         }))}
       />
-      <BrowseHeader locale={locale} crumbs={[...browseCrumbs(locale, browsePlace(data.events)), { label: data.series.name }]} />
-      <div className="mx-auto max-w-3xl px-4 pb-12 pt-4 sm:px-6">
-        <ProfileHero
-          coverUrl={data.series.ogImageUrl}
-          coverAlt={data.series.name}
-          iconUrl={data.series.iconUrl}
-          accentColor={disciplineColor(data.series.disciplines.length ? data.series.disciplines : (data.events[0]?.disciplines ?? []))}
-          fallbackIcon={<Trophy className="size-7 text-muted-foreground" aria-hidden />}
-          title={data.series.name}
-          badge={
-            data.series.organizerVerified ? (
-              <span title={oc.badgeHelp} aria-label={oc.badge}>
-                <BadgeCheck className="size-5 text-sky-600 dark:text-sky-400" aria-hidden />
-              </span>
-            ) : undefined
-          }
-          subtitle={
-            <p className="max-w-xl text-pretty text-sm leading-relaxed text-muted-foreground">
-              {words.own ?? [data.events.length ? counted(data.events.length, "round", locale) : null, words.season ? fillCopy(seriesLabels(locale).season, { season: words.season }) : null, ...countries.map((c) => countryDisplayName(c, locale))].filter(Boolean).join(" · ")}
-            </p>
-          }
-          meta={<SeriesFacts series={data.series} season={words.season} locale={locale} />}
-          actions={
-            <BrowseActions
-              locale={locale}
-              mapHref={`/${locale}?series=${data.series.slug}&dateFrom=${todayIso()}&dateTo=`}
-              shareTitle={data.series.name}
-              sharePath={localePath(locale, `series/${data.series.slug}`)}
-              location="series_page"
-              slug={data.series.slug}
-            />
-          }
-        />
+      <BrowseHeader
+        locale={locale}
+        crumbBandClassName="bg-muted/80"
+        crumbs={[...browseCrumbs(locale, browsePlace(data.events)), { label: data.series.name }]}
+        actions={
+          <BrowseActions
+            locale={locale}
+            mapHref={`/${locale}?series=${data.series.slug}&dateFrom=${todayIso()}&dateTo=`}
+            shareTitle={data.series.name}
+            sharePath={localePath(locale, `series/${data.series.slug}`)}
+            location="series_page"
+            slug={data.series.slug}
+          />
+        }
+      />
+      <div className="bg-muted/80">
+        <div className="mx-auto max-w-3xl px-4 pb-8 pt-4 sm:px-6">
+          <ProfileHero
+            coverUrl={data.series.ogImageUrl}
+            coverAlt={data.series.name}
+            iconUrl={data.series.iconUrl}
+            accentColor={disciplineColor(data.series.disciplines.length ? data.series.disciplines : (data.events[0]?.disciplines ?? []))}
+            fallbackIcon={<Trophy className="size-7 text-muted-foreground" aria-hidden />}
+            title={data.series.name}
+            badge={
+              data.series.organizerVerified ? (
+                <span title={oc.badgeHelp} aria-label={oc.badge}>
+                  <BadgeCheck className="size-5 text-sky-600 dark:text-sky-400" aria-hidden />
+                </span>
+              ) : undefined
+            }
+            subtitle={
+              <p className="max-w-xl text-pretty text-sm leading-relaxed text-muted-foreground">
+                {words.own ?? [data.events.length ? counted(data.events.length, "round", locale) : null, words.season ? fillCopy(seriesLabels(locale).season, { season: words.season }) : null, ...countries.map((c) => countryDisplayName(c, locale))].filter(Boolean).join(" · ")}
+              </p>
+            }
+            meta={
+              <div className="[&_[data-slot=badge]]:bg-background">
+                <SeriesFacts series={data.series} season={words.season} locale={locale} />
+              </div>
+            }
+          />
+        </div>
+      </div>
+
+      <div className="mx-auto max-w-3xl px-4 pb-12 pt-2 sm:px-6">
         {seriesLinks.length ? <h2 className="mt-6 mb-2 text-[13px] font-semibold">{FACT_COPY[locale].links}</h2> : null}
         <RaceLinkRows
           links={seriesLinks}
