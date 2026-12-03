@@ -38,9 +38,11 @@ export function ProfileHero({
 }) {
   const [coverFailed, setCoverFailed] = useState<string | null>(null);
   const [iconFailed, setIconFailed] = useState<string | null>(null);
+  const [smallIconSrc, setSmallIconSrc] = useState<string | null>(null);
 
   const activeCover = coverUrl && coverFailed !== coverUrl ? coverUrl : null;
   const activeIcon = iconUrl && iconFailed !== iconUrl ? iconUrl : null;
+  const isTinyIcon = Boolean(activeIcon && smallIconSrc === activeIcon);
 
   return (
     <header className={cn("browse-intro", className)}>
@@ -86,7 +88,7 @@ export function ProfileHero({
         )}
       </div>
 
-      {/* Overlapping square logo with a clean page-background cutout ring and subtle border */}
+      {/* Overlapping square logo with a clean page-background cutout ring */}
       <div className="relative -mt-10 ml-4 mb-5 flex items-end sm:-mt-12 sm:ml-5">
         <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-background shadow-xs ring-4 ring-background sm:size-20">
           {activeIcon ? (
@@ -97,7 +99,13 @@ export function ProfileHero({
               loading="eager"
               decoding="async"
               referrerPolicy="no-referrer"
-              className="max-h-11 max-w-11 object-contain sm:max-h-14 sm:max-w-14"
+              className={cn("object-contain", isTinyIcon ? "size-8" : "size-full")}
+              onLoad={(e) => {
+                const img = e.currentTarget;
+                if (img.naturalWidth > 0 && img.naturalWidth <= 32 && img.naturalHeight <= 32) {
+                  setSmallIconSrc(activeIcon);
+                }
+              }}
               onError={() => setIconFailed(activeIcon)}
             />
           ) : (
