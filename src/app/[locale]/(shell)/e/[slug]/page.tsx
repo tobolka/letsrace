@@ -287,7 +287,7 @@ async function Race({ locale, event }: { locale: Locale; event: EventListItem })
                   </>
                 }
                 meta={
-                  <div className="flex flex-col gap-3 [&_[data-slot=badge]]:bg-background">
+                  <div className="flex flex-col gap-3">
                     <MetaRow icon={<UserRound />} label={t.audience}>
                       {whoChips.length > 0 ? (
                         <>

@@ -183,11 +183,7 @@ async function Series({ locale, slug }: { locale: Locale; slug: string }) {
                 {words.own ?? [data.events.length ? counted(data.events.length, "round", locale) : null, words.season ? fillCopy(seriesLabels(locale).season, { season: words.season }) : null, ...countries.map((c) => countryDisplayName(c, locale))].filter(Boolean).join(" · ")}
               </p>
             }
-            meta={
-              <div className="[&_[data-slot=badge]]:bg-background">
-                <SeriesFacts series={data.series} season={words.season} locale={locale} />
-              </div>
-            }
+            meta={<SeriesFacts series={data.series} season={words.season} locale={locale} />}
           />
         </div>
       </div>
