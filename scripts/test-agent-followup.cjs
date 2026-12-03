@@ -233,6 +233,140 @@ try {
   assert.equal(otherPlan.nextCheckReason, 'try_other_official_source');
   assert.equal(otherPlan.due, true);
 
+  // 5. sourceChanges() ignores page.follow churn on shared homepages
+  const followDir = fs.mkdtempSync(path.join(os.tmpdir(), 'race-finder-follow-'));
+  try {
+    const fLedger = path.join(followDir, 'pages.jsonl');
+    const sharedUrl = 'https://series.example/';
+    fs.writeFileSync(fLedger, [
+      JSON.stringify({ url: sharedUrl, at: at.toISOString(), status: 200, dateSignals: ['2026-10-17'], structuredEvents: [], follow: ['https://series.example/a'] }),
+      JSON.stringify({ url: sharedUrl, at: new Date(+at + DAY).toISOString(), status: 200, dateSignals: ['2026-10-17'], structuredEvents: [], follow: ['https://series.example/b', 'https://series.example/c'] }),
+    ].join('\n'));
+    const fChanges = sourceChanges(followDir);
+    assert.equal(fChanges.get(sharedUrl).at, 0, 'follow-only churn must not register as a content change');
+    const fPlan = followup(
+      { ...record, answer: { ...record.answer, verdict: 'not_announced' } },
+      { wanted_year: 2027, race: { id: '01234567', last_date: '2026-10-17', website: sharedUrl } },
+      fChanges,
+      null,
+      +at + 2 * DAY,
+    );
+    assert.equal(fPlan.nextCheckBy, 'mac');
+    assert.equal(fPlan.nextCheckReason, 'calendar_still_previous_year');
+    assert.equal(fPlan.due, false);
+  } finally {
+    fs.rmSync(followDir, { recursive: true, force: true });
+  }
+
+  // 6. Past races stop scheduling follow-ups
+  const pastNow = Date.parse('2026-12-03T10:00:00Z');
+  assert.equal(
+    followup({ case: 'regulations-11111111', kind: 'find_regulations', at: at.toISOString(), answer: { verdict: 'not_published' } },
+      { race: { id: '11111111', date: '2026-12-02' } }, new Map(), null, pastNow),
+    null,
+    'past non-find_next_date race should return null',
+  );
+  assert.equal(
+    followup({ case: 'pair-11111111', kind: 'decide_duplicate', at: at.toISOString(), answer: { verdict: 'unsure', reason: 'other' } },
+      { a: { id: '11111111', date: '2026-11-30', end_date: '2026-12-01' } }, new Map(), null, pastNow),
+    null,
+    'past decide_duplicate via body.a should return null',
+  );
+  assert.notEqual(
+    followup({ case: 'regulations-22222222', kind: 'find_regulations', at: at.toISOString(), answer: { verdict: 'not_published' } },
+      { race: { id: '22222222', date: '2026-12-01', end_date: '2026-12-03' } }, new Map(), null, pastNow),
+    null,
+    'race ending today is not strictly in the past',
+  );
+  assert.equal(
+    followup({ case: 'nextdate-33333333', kind: 'find_next_date', at: at.toISOString(), answer: { verdict: 'not_announced' } },
+      { wanted_year: 2026, race: { id: '33333333', last_date: '2025-11-18' } }, new Map(), null, pastNow),
+    null,
+    'find_next_date > 14 days past expected season date should return null',
+  );
+  assert.notEqual(
+    followup({ case: 'nextdate-44444444', kind: 'find_next_date', at: at.toISOString(), answer: { verdict: 'not_announced' } },
+      { wanted_year: 2026, race: { id: '44444444', last_date: '2025-11-20' } }, new Map(), null, pastNow),
+    null,
+    'find_next_date within 14 days of expected season date still schedules',
+  );
+
+  // 7. Terminal verdicts mentioning 502/timeout are not re-queued; non-find_next_date temporary_error routes to codex in 3 days
+  for (const [kind, verdict] of [
+    ['find_regulations', 'found'],
+    ['find_next_date', 'announced'],
+    ['decide_duplicate', 'same'],
+    ['decide_duplicate', 'different'],
+    ['decide_ride', 'race'],
+    ['decide_ride', 'ride'],
+    ['judge_source', 'watch'],
+    ['judge_source', 'skip'],
+    ['find_regulations', 'not_a_race'],
+  ]) {
+    assert.equal(
+      followup(
+        { case: 'regulations-55555555', kind, at: at.toISOString(), answer: { verdict, note: 'Primary returned 502 timeout, confirmed via mirror.' } },
+        { wanted_year: 2027, race: { id: '55555555', date: '2027-06-01', last_date: '2026-06-01' } },
+        new Map(),
+        null,
+        +at + 2 * DAY,
+      ),
+      null,
+      `terminal verdict ${kind}:${verdict} must not be re-queued on 502/timeout in note`,
+    );
+  }
+  const calFoundPlan = followup(
+    { case: 'calendar-66666666', kind: 'find_races', at: at.toISOString(), answer: { verdict: 'found', note: 'One subpage had 502 timeout, calendar read ok.' } },
+    { from_date: '2026-11-18' },
+    new Map(),
+    null,
+    +at + 2 * DAY,
+  );
+  assert.equal(calFoundPlan.nextCheckBy, 'codex');
+  assert.equal(calFoundPlan.nextCheckReason, 'scheduled_recheck');
+  assert.equal(Date.parse(calFoundPlan.nextAt), +at + 14 * DAY);
+
+  const regTempErr = followup(
+    { case: 'regulations-77777777', kind: 'find_regulations', at: at.toISOString(), answer: { verdict: 'unsure', reason: 'inaccessible', http_status: 502, note: 'HTTP 502' } },
+    { race: { id: '77777777', date: '2027-06-01' } },
+    new Map(),
+    null,
+    +at + 3 * DAY,
+  );
+  assert.equal(regTempErr.lastOutcome, 'temporary_error');
+  assert.equal(regTempErr.nextCheckBy, 'codex');
+  assert.equal(regTempErr.nextCheckReason, 'temporary_http_error');
+  assert.equal(Date.parse(regTempErr.nextAt), +at + 3 * DAY);
+  assert.equal(regTempErr.due, true);
+
+  // 8. find_races with verified === false rotates on the 7-day recheck path
+  const calRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'race-finder-cal-'));
+  try {
+    const cCases = path.join(calRoot, 'agent', 'cases');
+    const cAnswers = path.join(calRoot, 'agent', 'answers');
+    for (const dir of [cCases, cAnswers]) fs.mkdirSync(dir, { recursive: true });
+    const calName = 'calendar-88888888';
+    const calBody = { case: calName, kind: 'find_races', from_date: '2026-11-18', source: { url: 'https://cal.example/' } };
+    const calSaved = { case: calName, kind: 'find_races', at: at.toISOString(), answer: { verdict: 'found', races: [] } };
+    save(path.join(cCases, calName + '.json'), calBody);
+    const calAnswerFile = path.join(cAnswers, calName + '.json');
+    save(calAnswerFile, calSaved);
+    save(path.join(cAnswers, 'verified.json'), [{ case: calName, answerAt: calSaved.at, verified: false }]);
+
+    rotateAnswers(cCases, cAnswers, null, +at + 6 * DAY);
+    assert.equal(fs.existsSync(calAnswerFile), true, 'unverified find_races waits 7 days before rotating');
+    const fStateBefore = JSON.parse(fs.readFileSync(path.join(cAnswers, 'followup-state.json'), 'utf8'));
+    assert.equal(fStateBefore[calName].due, false);
+    assert.equal(fStateBefore[calName].nextCheckBy, 'codex');
+
+    rotateAnswers(cCases, cAnswers, null, +at + 7 * DAY);
+    assert.equal(fs.existsSync(calAnswerFile), false, 'unverified find_races rotates to earlier/ at 7 days');
+    const fStateAfter = JSON.parse(fs.readFileSync(path.join(cAnswers, 'followup-state.json'), 'utf8'));
+    assert.equal(fStateAfter[calName].due, true);
+  } finally {
+    fs.rmSync(calRoot, { recursive: true, force: true });
+  }
+
   console.log('PASS: delayed retries, early source changes, OCR handoff, catalogue receipt, archived quota, and outcome-aware follow-up');
 } finally {
   fs.rmSync(root, { recursive:true, force:true });

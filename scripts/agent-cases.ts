@@ -57,6 +57,9 @@ async function main() {
   const earlier = skip ? join(skip, "earlier") : null;
   const previouslyAsked = new Set(earlier && existsSync(earlier) ? readdirSync(earlier)
     .flatMap(name => name.match(/(nextdate-[0-9a-f]{8})\.json$/)?.[1] ?? []) : []);
+  const followupStateFile = skip ? join(skip, "followup-state.json") : null;
+  const followupState: Record<string, { due?: boolean; nextCheckBy?: string }> =
+    followupStateFile && existsSync(followupStateFile) ? JSON.parse(readFileSync(followupStateFile, "utf8")) : {};
   const answeredPairs = new Set<string>(skip && existsSync(skip) ? readdirSync(skip).filter(name => /^(?:duplicate|pair)-[0-9a-f]{8}\.json$/.test(name)).flatMap(name => {
     try { const { a, b } = JSON.parse(readFileSync(join(skip, name), "utf8")).answer ?? {}; return a && b ? [pairKey(a, b)] : []; } catch { return []; }
   }) : []);
@@ -96,7 +99,7 @@ async function main() {
     and coalesce(e.status,'') not in ('cancelled','completed')
     order by e.start_date, (l.country_code in ('CZ','SK')) desc, e.id limit ${Math.max(wantRegulations * 20, 400)}`)
     .map(race => ({ race, needs: needsRoundRegulationsOrDetails(race) }))
-    .filter(({ race, needs }) => needs.needsRegulations && !answered(`regulations-${race.id.slice(0, 8)}`));
+    .filter(({ needs }) => needs.needsRegulations);
   const classifiedMissing = missing.map(({ race, needs }) => ({ race, needs, decision: classifyRow(race) }));
   // Non-competitive events (source category or ride name) are skipped; ambiguous ones are sent to decide_ride.
   const realRaces = groupSameRace(
@@ -106,27 +109,27 @@ async function main() {
         case: `regulations-${race.id.slice(0, 8)}`,
         kind: "find_regulations",
         race: shown(race) as ReturnType<typeof shown> & { same_race_ids?: string[] },
-        ...(needs.genericSeriesRules ? { current_regulations_note: "current_regulations_url_is_generic_series_rules" } : {}),
+        ...(needs.genericSeriesRules ? { current_regulations_note: "current_regulations_url_is_generic_series_rules", current_regulations_url: race.regulations_url } : {}),
       })),
   )
-    .filter(item => !(item.race.same_race_ids ?? []).some(id => answered(`regulations-${id.slice(0, 8)}`))).slice(0, wantRegulations);
+    .filter(item => ![item.race.id, ...(item.race.same_race_ids ?? [])].some(id => answered(`regulations-${id.slice(0, 8)}`))).slice(0, wantRegulations);
   cases.push(...realRaces);
   for (const { race } of classifiedMissing.filter(({ decision }) => decision.action === "decide_ride").slice(0, 10)) queueDecideRide(race);
 
   // Each pair once, whether a held new race or the catalogue raised it and whichever way round.
   const seenPairs = new Set<string>();
+  const plan = arg("plan") ? JSON.parse(readFileSync(arg("plan")!, "utf8")) as { newRaces: { held: { name: string; date: string; because: string[] }[] } } : null;
   // Duplicates: the held new races, each with the listed race the cycle's own check stumbled on.
   const wantDuplicates = Number(arg("duplicates") ?? 20);
-  if (wantDuplicates && arg("plan")) {
-    const plan = JSON.parse(readFileSync(arg("plan")!, "utf8")) as { newRaces: { held: { name: string; date: string; because: string[] }[] } };
+  if (wantDuplicates && plan) {
     const held = plan.newRaces.held.filter(item => item.because.length === 1 && item.because[0] === "may_already_be_listed");
     let made = 0;
     for (const item of held) {
       if (made >= wantDuplicates) break;
       const name = item.name.replace(/'/g, "''");
-      const [race] = rows(`e.name='${name}' and e.start_date='${item.date}' and e.merged_into_id is null order by e.created_at desc limit 1`);
+      const [race] = rows(`e.name='${name}' and e.start_date='${item.date}' and e.start_date >= current_date and e.visibility = 'public' and coalesce(e.status,'') not in ('cancelled','completed','hidden') and e.merged_into_id is null order by e.created_at desc limit 1`);
       if (!race || answered(`duplicate-${race.id.slice(0, 8)}`)) continue;
-      const near = rows(`e.id<>'${race.id}' and e.merged_into_id is null and e.start_date between date '${race.start_date}' - 3 and date '${race.start_date}' + 3`);
+      const near = rows(`e.id<>'${race.id}' and e.merged_into_id is null and e.visibility = 'public' and coalesce(e.status,'') not in ('cancelled','completed','hidden') and e.start_date between date '${race.start_date}' - 3 and date '${race.start_date}' + 3`);
       const scored = near.filter(known => datesCompatible({ startDate: known.start_date, endDate: known.end_date }, { startDate: race.start_date, endDate: race.end_date }, 1))
         .map(known => ({ known, match: assessDuplicate(asDedup(race), asDedup(known)) }))
         // The same test the cycle used to hold the race: a shared weekend alone is not a resemblance.
@@ -142,7 +145,6 @@ async function main() {
   }
   const today = new Date().toISOString().slice(0, 10);
   const short = (value: string) => createHash("md5").update(value).digest("hex").slice(0, 8);
-  const plan = arg("plan") ? JSON.parse(readFileSync(arg("plan")!, "utf8")) as { newRaces: { held: { name: string; date: string; because: string[] }[] } } : null;
 
   // Details are a separate lane and rotate with the other desk cases.
   if (process.env.AGENT_DETAILS_FALLBACK === "1") {
@@ -174,14 +176,56 @@ async function main() {
       pageCache.set(url, snap);
       return snap;
     };
+    const extractIdsSeen = new Set<string>();
+    const extractCandidates: {
+      case: string;
+      race: {
+        id: string; name: string; date: string; end_date: string | null; place: string | null;
+        country: string | null; series: string | null; disciplines: string[] | null;
+        website: string | null; registration: string | null; same_race_ids?: string[];
+      };
+    }[] = [];
+    for (const row of practical) {
+      const queueDecision = classifyRow(row);
+      if (queueDecision.action === "skip_non_competitive" || queueDecision.action === "decide_ride") continue;
+      if (answeredAs(`ride-${row.id.slice(0, 8)}`, "ride") || answeredAs(`regulations-${row.id.slice(0, 8)}`, "not_a_race")) continue;
+      const stored = row.practical_details ?? {};
+      if (!(row.regulations_url || row.website_url || row.registration_url) || !fields.some(field => !stored[field])) continue;
+      if (extractIdsSeen.has(row.id)) continue;
+      extractIdsSeen.add(row.id);
+      extractCandidates.push({
+        case: `details-${row.id.slice(0, 8)}`,
+        race: {
+          id: row.id,
+          name: row.name,
+          date: row.start_date,
+          end_date: row.end_date,
+          place: row.municipality ?? row.place,
+          country: row.country_code,
+          series: row.series,
+          disciplines: row.disciplines,
+          website: row.website_url,
+          registration: row.registration_url,
+        },
+      });
+    }
+    const keptExtractIds = new Set(
+      groupSameRace(extractCandidates)
+        .filter(item => ![item.race.id, ...(item.race.same_race_ids ?? [])].some(id =>
+          answered(`details-${id.slice(0, 8)}`) || answeredAs(`regulations-${id.slice(0, 8)}`, "not_a_race"),
+        ))
+        .map(item => item.race.id),
+    );
     let extracts = 0, checks = 0;
     for (const row of practical) {
       const queueDecision = classifyRow(row);
-      if (queueDecision.action === "skip_non_competitive" || answeredAs(`ride-${row.id.slice(0, 8)}`, "ride")) continue;
+      if (queueDecision.action === "skip_non_competitive" || answeredAs(`ride-${row.id.slice(0, 8)}`, "ride") || answeredAs(`regulations-${row.id.slice(0, 8)}`, "not_a_race")) continue;
       if (queueDecision.action === "decide_ride") { queueDecideRide(row); continue; }
       const race = { id:row.id,name:row.name,date:row.start_date,end_date:row.end_date,place:row.municipality };
       const stored = row.practical_details ?? {};
-      if (extracts < 8 && (row.regulations_url || row.website_url || row.registration_url) && fields.some(field=>!stored[field])) {
+      const extractName = `details-${row.id.slice(0, 8)}`;
+      if (extracts < 8 && keptExtractIds.has(row.id) && !answered(extractName)) {
+        keptExtractIds.delete(row.id);
         const previousMissingReason = detailNotes[row.id]?.reason ?? null;
         const resolved = await resolveDetailSources(
           { ...race, municipality: row.municipality, series: row.series },
@@ -195,19 +239,16 @@ async function main() {
           detailNotesChanged = true;
         }
         const urls = resolved.urls.length ? resolved.urls : [...new Set([row.regulations_url,row.website_url,row.registration_url].filter((url): url is string=>Boolean(url)))];
-        const name = `details-${short(JSON.stringify([race,urls]))}`;
-        if (!answered(name)) {
-          cases.push({
-            case: name,
-            kind: "extract_details",
-            race,
-            urls,
-            ...(resolved.officialDetailUrl ? { officialDetailUrl: resolved.officialDetailUrl } : {}),
-            ...(resolved.missingDetailReason ? { missingDetailReason: resolved.missingDetailReason } : {}),
-            ...(resolved.previousMissingReason ? { previousMissingReason: resolved.previousMissingReason } : {}),
-          });
-          extracts++;
-        }
+        cases.push({
+          case: extractName,
+          kind: "extract_details",
+          race,
+          urls,
+          ...(resolved.officialDetailUrl ? { officialDetailUrl: resolved.officialDetailUrl } : {}),
+          ...(resolved.missingDetailReason ? { missingDetailReason: resolved.missingDetailReason } : {}),
+          ...(resolved.previousMissingReason ? { previousMissingReason: resolved.previousMissingReason } : {}),
+        });
+        extracts++;
       }
       for (const field of fields) {
         const fact = stored[field];
@@ -216,7 +257,7 @@ async function main() {
         const storedFactHash = hash(fact);
         const previous = gate[row.id];
         if (previous?.fields[field]?.value === storedHash && Date.now()-Date.parse(previous.fields[field]?.at ?? previous.at)<14*86400000) continue;
-        const name = `detailcheck-${short(JSON.stringify([race,field,storedFactHash, today.slice(0,7)]))}`;
+        const name = `detailcheck-${short(JSON.stringify([race,field,storedFactHash]))}`;
         if (!answered(name)) {
           cases.push({case:name,kind:"verify_details",race,field,storedHash,storedFactHash,stored_value:fact.value,urls:[fact.sourceUrl]});
           checks++;
@@ -242,13 +283,23 @@ async function main() {
 
   // Next edition: last season's races whose own pages mention the coming year without a date we could take.
   const archive = arg("editions"); let editions = 0; const wantEditions = Number(arg("next-dates") ?? 15);
-  if (archive && existsSync(join(archive, "edition-status.json")) && existsSync(join(archive, "race-review.json"))) {
+  const reviewFile = archive ? [join(archive, "replay", "race-review.json"), join(archive, "race-review.json")].find(file => existsSync(file)) : null;
+  if (archive && existsSync(join(archive, "edition-status.json")) && reviewFile) {
     const status = JSON.parse(readFileSync(join(archive, "edition-status.json"), "utf8")) as { summary: { season: number }; rows: { race: string; state: string }[] };
     const wantedYear = Number(status.summary.season);
-    const review = new Map((JSON.parse(readFileSync(join(archive, "race-review.json"), "utf8")) as { id: string; name: string; start_date: string; website_url: string | null; location?: { country_code?: string; municipality?: string }; checkedUrls?: string[] }[]).map(race => [race.id, race]));
+    const cutoffDate = new Date(Date.now() - 14 * 86_400_000).toISOString().slice(0, 10);
+    const review = new Map((JSON.parse(readFileSync(reviewFile, "utf8")) as { id: string; name: string; start_date: string; website_url: string | null; location?: { country_code?: string; municipality?: string }; checkedUrls?: string[] }[]).map(race => [race.id, race]));
     const reviewed = existsSync(join(archive, "reviewed-answers.json")) ? JSON.parse(readFileSync(join(archive, "reviewed-answers.json"), "utf8")) as Record<string, unknown> : {};
-    const waiting = status.rows.filter(row => (["waiting", "year_only"].includes(row.state) ||
-      row.state === "not_announced" && previouslyAsked.has("nextdate-" + row.race.slice(0, 8))) && !reviewed[row.race]).map(row => review.get(row.race)).filter((race): race is NonNullable<typeof race> => Boolean(race))
+    const waiting = status.rows.filter(row => {
+      if (reviewed[row.race]) return false;
+      if (["waiting", "year_only"].includes(row.state)) return true;
+      if (row.state !== "not_announced") return false;
+      const caseId = `nextdate-${row.race.slice(0, 8)}`;
+      const stateEntry = followupState[caseId];
+      return previouslyAsked.has(caseId) && stateEntry?.due === true && stateEntry?.nextCheckBy === "codex";
+    }).map(row => review.get(row.race))
+      .filter((race): race is NonNullable<typeof race> => Boolean(race))
+      .filter(race => !Number.isInteger(wantedYear) || !/^\d{4}-\d{2}-\d{2}$/.test(race.start_date) || `${wantedYear}-${race.start_date.slice(5)}` >= cutoffDate)
       .sort((a, b) => Number(["CZ", "SK"].includes(b.location?.country_code ?? "")) - Number(["CZ", "SK"].includes(a.location?.country_code ?? "")) || a.start_date.slice(5).localeCompare(b.start_date.slice(5)));
     const waitingIds = waiting.map(race => race.id).filter(id => /^[a-f0-9-]{36}$/i.test(id));
     type WaitingMeta = { id: string; disciplines: string[] | null; series: string | null; organizer: string | null; registration_url: string | null; municipality: string | null; place: string | null; sources: string[] | null };
@@ -326,7 +377,7 @@ async function main() {
       where x.watched_url_id=w.id and e.start_date>=current_date and e.merged_into_id is null) have
     from public.watched_urls w where w.status='active' and w.kind in ('calendar','federation') and coalesce(w.http_status,200) < 400
       and w.url not ilike '%portal.czechcyclingfederation.com%' -- drawn by a script in the browser; the Mac reads it through Chrome, an agent's fetch sees an empty page
-    order by w.last_fetched_at desc nulls last) t`);
+    order by w.last_fetched_at asc nulls first) t`);
   // Filtered views of one calendar (Cycling Austria's "all", "road", a region, page 3) are one read.
   const views = groupCalendars(calendars.map(calendar => ({ case: `calendar-${short(calendar.url)}`, kind: "find_races", from_date: today, source: { url: calendar.url, kind: calendar.kind } as { url: string; kind: string; also?: string[] }, we_have: calendar.have ?? [] })));
   let asked = 0;

@@ -236,7 +236,8 @@ function pullAccepted(state){
  let filled=0;
  for(const row of rows){
   if(!/^[-a-f0-9]{36}$/.test(row.id)||!/^https?:\/\/\S+$/.test(row.url??''))continue;
-  filled+=Number(sql('letsrace',`with done as (update public.events set regulations_url='${row.url.replace(/'/g,"''")}' where id='${row.id}'::uuid and regulations_url is null returning 1) select count(*) from done`).trim());
+  const escaped=row.url.replace(/'/g,"''");
+  filled+=Number(sql('letsrace',`with done as (update public.events set regulations_url='${escaped}' where id='${row.id}'::uuid and regulations_url is distinct from '${escaped}' returning 1) select count(*) from done`).trim());
  }
  state.acceptedPulledAt=now;return filled;
 }
@@ -396,10 +397,10 @@ async function main(){
   // Race pages the weekly calendar audit found in no catalogue copy (scripts/source-yield-gaps.cjs) are looked at as sources.
   const gapUrls=path.join(data,'source-yield-urls.json');
   const discoveryArgs=['scripts/discover-races.ts',`--country=${target.country}`,`--season=${target.season}`,`--out=${path.join(data,'discovery',discoveryName)}`,...(fs.existsSync(gapUrls)?[`--sources=${gapUrls}`]:[])];
-  const agentBatch=fs.existsSync(submissionPath(data,discoveryDay,target));
+  const agentBatch=(()=>{try{const parsed=JSON.parse(fs.readFileSync(submissionPath(data,discoveryDay,target),'utf8'));return Array.isArray(parsed)&&parsed.length>0;}catch{return false;}})();
   const discoveryDue=state.discoveryDay!==discoveryDay||(agentBatch&&state.discoveryAgentDay!==discoveryDay);
   if(discoveryDue){
-   await upkeep('discovery','discoveryAt',0,`Hledám nové weby pořadatelů (${discoveryName})`,[...discoveryArgs,`--mode=${SEARCH_ON?'all':'read'}`,`--providers=${SEARCH_PROVIDER}`,'--no-ai','--scheduled',`--max=${SEARXNG_ON?100:60}`,`--minutes=${SEARXNG_ON?12:8}`,`--cycle=${discoveryDay}`,`--agent-inbox=${path.join(data,'agent','discovery',discoveryName)}`],SEARXNG_ON?780:540,{BRAVE_SEARCH_LIMIT:BRAVE_ON?'16':'0',SERPER_SEARCH_LIMIT:SERPER_ON?'10':'0',SEARXNG_SEARCH_LIMIT:SEARXNG_ON?'100':'0'});
+   await upkeep('discovery','discoveryAt',0,`Hledám nové weby pořadatelů (${discoveryName})`,[...discoveryArgs,`--mode=${SEARCH_ON?'all':'read'}`,`--providers=${SEARCH_PROVIDER}`,'--no-ai','--scheduled',`--max=${SEARXNG_ON?100:60}`,`--minutes=${SEARXNG_ON?12:8}`,`--cycle=${discoveryDay}`,...(agentBatch?[`--agent-inbox=${path.join(data,'agent','discovery',discoveryName)}`]:[])],SEARXNG_ON?780:540,{BRAVE_SEARCH_LIMIT:BRAVE_ON?'16':'0',SERPER_SEARCH_LIMIT:SERPER_ON?'10':'0',SEARXNG_SEARCH_LIMIT:SEARXNG_ON?'100':'0'});
    if(['done','partial'].includes(report.steps?.discovery?.outcome)){
     state.discoveryDay=discoveryDay;
     if(agentBatch)state.discoveryAgentDay=discoveryDay;

@@ -292,4 +292,75 @@ const save = (file, value) => {
   }
 }
 
+// Test 5: recorded_separate and candidates_saved outcomes in applied.json count as completed/inCatalogue,
+// and find_next_date expiry uses wanted_year + last_date.slice(4).
+{
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'race-finder-e2e-outcomes-'));
+  try {
+    const archive = path.join(root, 'organiser-check-2026');
+    const cases = path.join(root, 'agent', 'cases');
+    const answers = path.join(root, 'agent', 'answers');
+    const now = Date.parse('2026-11-29T11:00:00.000Z');
+    const pairCase = 'pair-12345678';
+    const calCase = 'calendar-87654321';
+    const expiredNext = 'nextdate-11111111';
+    const futureNext = 'nextdate-22222222';
+    const at = '2026-11-20T08:00:00.000Z';
+
+    save(path.join(cases, 'index.json'), [
+      { case: pairCase, kind: 'decide_duplicate' },
+      { case: calCase, kind: 'find_races' },
+    ]);
+    save(path.join(cases, pairCase + '.json'), { case: pairCase, kind: 'decide_duplicate', a: { id: 'a1' }, b: { id: 'b1' } });
+    save(path.join(cases, calCase + '.json'), { case: calCase, kind: 'find_races', source: { url: 'https://fed.example/' } });
+    save(path.join(cases, expiredNext + '.json'), { wanted_year: 2026, race: { id: 'r-exp', last_date: '2025-05-10', website: 'https://exp.example/' } });
+    save(path.join(cases, futureNext + '.json'), { wanted_year: 2027, race: { id: 'r-fut', last_date: '2026-06-10', website: 'https://fut.example/' } });
+
+    save(path.join(answers, pairCase + '.json'), {
+      case: pairCase, kind: 'decide_duplicate', at,
+      answer: { a: 'a1', b: 'b1', verdict: 'different', evidence: [{ url: 'https://a.example/', quote: 'Race A' }], note: 'different' },
+    });
+    save(path.join(answers, calCase + '.json'), {
+      case: calCase, kind: 'find_races', at,
+      answer: { source: 'https://fed.example/', verdict: 'found', races: [{ name: 'Race 1', start_date: '2027-04-01', url: 'https://fed.example/', quote: 'Race 1 2027-04-01' }] },
+    });
+    save(path.join(answers, expiredNext + '.json'), {
+      case: expiredNext, kind: 'find_next_date', at: '2026-01-01T08:00:00.000Z',
+      answer: { race: 'r-exp', verdict: 'not_announced' },
+    });
+    save(path.join(answers, futureNext + '.json'), {
+      case: futureNext, kind: 'find_next_date', at,
+      answer: { race: 'r-fut', verdict: 'not_announced' },
+    });
+    save(path.join(answers, 'verified.json'), [
+      { case: pairCase, answerAt: at, verified: true, verdict: 'different' },
+      { case: calCase, answerAt: at, verified: true, verdict: 'found' },
+    ]);
+    save(path.join(answers, 'applied.json'), {
+      [pairCase]: { at: '2026-11-21T08:00:00.000Z', outcome: 'recorded_separate', reason: null },
+      [calCase]: { at: '2026-11-21T08:00:00.000Z', outcome: 'candidates_saved', reason: '2 saved, 0 published' },
+    });
+    save(path.join(archive, 'edition-status.json'), {
+      rows: [
+        { race: 'r-exp', state: 'waiting' },
+        { race: 'r-fut', state: 'waiting' },
+      ],
+    });
+
+    const report = agentHealth(root, archive, now).report;
+    assert.equal(report.inCatalogue, 2);
+    assert.equal(report.writtenToCatalogue, 2);
+    assert.equal(report.publiclyVerified, 2);
+    assert.equal(report.waitingVerification, 0);
+    assert.equal(report.blocked, 0);
+    // expiredNext (expected 2026-05-10) is expired as of 2026-11-29 so it does not count as due/late;
+    // calCase + futureNext (expected 2027-06-10) remain planned (2).
+    assert.equal(report.planned, 2);
+    assert.equal(report.due, 0);
+    assert.equal(report.late, 0);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+}
+
 console.log('PASS: agent health funnel, waiting/blocked reasons with age, and discovery source tracking');

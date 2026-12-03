@@ -25,6 +25,7 @@ type Fact = { value: object; source_url: string; quote: string; identity_quote: 
 type Saved = { at:string; case: string; kind: "extract_details" | "verify_details"; answer: { race: string; verdict: string; reason?: string; note?: string; facts: Record<string, Fact>;
   context: { date: string; end: string | null; urls: string[]; field?: string; storedHash?: string; storedFactHash?: string } } };
 type Gate = Record<string, { at: string; fields: Record<string, { verdict: string; reason: string; value: string; at?: string }> }>;
+type JournalEntry = { at: string; outcome: string; detail?: unknown; attempts?: number };
 async function readJson<T>(file: string, empty: T): Promise<T> {
   try { return JSON.parse(await readFile(file, "utf8")) as T; }
   catch (error) { if ((error as NodeJS.ErrnoException).code === "ENOENT") return empty; throw error; }
@@ -42,10 +43,20 @@ async function main() {
   for (const [key,value] of Object.entries(parse(await readFile(".env.local","utf8")))) process.env[key] ??= value;
   const files = await readdir(dir).catch(error => { if (error.code === "ENOENT") return []; throw error; });
   const journal = join(dir, "practical-reviewed.json");
-  const done = await readJson<Record<string,unknown>>(journal,{});
+  const done = await readJson<Record<string, JournalEntry>>(journal, {});
   const ocrPath = join(dir, "ocr.json");
   const ocr = await readJson<Record<string, { answerAt: string; at: string; changed?: boolean; documents: { url: string; text: string }[] }>>(ocrPath, {});
   const db = createServerSupabase();
+  const today = new Date().toISOString().slice(0, 10);
+  const docCache = new Map<string, PracticalDocument | null>();
+  const fetchDocument = async (url: string): Promise<PracticalDocument | null> => {
+    if (docCache.has(url)) return docCache.get(url)!;
+    const source = await readDocument(url, { maxBytes: 8 * 1024 * 1024 }).catch(() => null);
+    const content = source?.html ? pageAsText(source.html, url) : { text: source?.text ?? "", links: [] };
+    const doc = content.text.trim() ? { url, text: content.text, links: [...content.links] } : null;
+    docCache.set(url, doc);
+    return doc;
+  };
   let processed = 0, retry = 0;
   const deadline = Date.now() + 5 * 60_000;
   for (const file of files.filter(file => /^(?:details|detailcheck)-[a-f0-9]{8}\.json$/.test(file)).sort()) {
@@ -53,7 +64,11 @@ async function main() {
     const saved = await readJson<Saved | null>(join(dir,file),null);
     if (!saved || !["extract_details","verify_details"].includes(saved.kind)) continue;
     const journalKey = file + ":" + saved.at;
-    if (done[journalKey]) continue;
+    const prev = done[journalKey];
+    if (prev) {
+      if (prev.outcome !== "unreadable_retry") continue;
+      if ((prev.attempts ?? 1) >= 3 || Date.now() - Date.parse(prev.at) < 6 * 3600_000) continue;
+    }
     const { answer } = saved;
     const record = async (outcome: string, detail?: unknown) => {
       done[journalKey] = { at:new Date().toISOString(), outcome, detail };
@@ -77,12 +92,13 @@ async function main() {
       continue;
     }
     const { context: asked } = answer;
-    const { data: race,error } = await db.from("events").select("id,name,status,start_date,end_date,regulations_url,website_url,practical_details,public_revision,location:locations(venue,municipality)").eq("id",answer.race).eq("visibility","public").is("merged_into_id",null).maybeSingle();
+    const { data: race,error } = await db.from("events").select("id,name,status,start_date,end_date,regulations_url,website_url,registration_url,practical_details,public_revision,location:locations(venue,municipality)").eq("id",answer.race).eq("visibility","public").is("merged_into_id",null).maybeSingle();
     if (error) throw new Error(error.message);
     if (!race || ["cancelled","completed"].includes(race.status ?? "") || race.start_date !== asked.date || race.end_date !== asked.end) { await record("race_changed"); continue; }
+    if ((race.end_date ?? race.start_date) < today) { await record("past_race"); continue; }
     const stored = (race.practical_details ?? {}) as Record<string,{value:unknown;sourceUrl:string}>;
     const current = asked.field ? stored[asked.field] : undefined;
-    const hubUrls = [race.regulations_url,race.website_url];
+    const hubUrls = [race.regulations_url, race.website_url, race.registration_url];
     const eligible = asked.field
       ? [current?.sourceUrl]
       : [...new Set([...hubUrls, ...asked.urls.filter(url => isVerifiedDetailUrlForHub(url, hubUrls))])];
@@ -93,12 +109,21 @@ async function main() {
     const documents: PracticalDocument[] = [];
     let unreadable = false;
     for (const url of new Set(Object.values(facts).map(fact=>fact.source_url))) {
-      const source = await readDocument(url,{maxBytes:8*1024*1024}).catch(()=>null);
-      const content = source?.html ? pageAsText(source.html,url) : {text:source?.text ?? "",links:[]};
-      if (content.text.trim()) documents.push({url,text:content.text,links:[...content.links]});
+      const doc = await fetchDocument(url);
+      if (doc) documents.push(doc);
       else unreadable = true;
     }
-    if (unreadable) { retry++; continue; }
+    if (unreadable) {
+      const attempts = (prev?.outcome === "unreadable_retry" ? (prev.attempts ?? 1) : 0) + 1;
+      if (attempts >= 3) {
+        await record("unreadable");
+      } else {
+        done[journalKey] = { at: new Date().toISOString(), outcome: "unreadable_retry", attempts };
+        await replaceJson(journal, done);
+        retry++;
+      }
+      continue;
+    }
     for (const [field,fact] of Object.entries(facts)) {
       // The verifier uses the field quote and each list row's verbatim quote.
       if (Array.isArray(fact.value)) facts[field] = {...fact,value:fact.value.map(item=>{
@@ -107,7 +132,7 @@ async function main() {
         return {...data,sourceUrl:fact.source_url,sourceQuote:quote};
       })};
     }
-    const evidenceContext = {name:race.name,startDate:race.start_date,endDate:race.end_date,knownVenue:race.location?.venue ?? undefined,municipality:race.location?.municipality,ownUrls:[race.website_url,race.regulations_url],documents};
+    const evidenceContext = {name:race.name,startDate:race.start_date,endDate:race.end_date,knownVenue:race.location?.venue ?? undefined,municipality:race.location?.municipality,ownUrls:[race.website_url,race.regulations_url,race.registration_url],documents};
     // Limit evidence to attributable documents. Quotes are still checked per field.
     evidenceContext.documents = documents.filter(doc=>isOwnDocument(doc,evidenceContext)||isSeriesDocumentOfRound(doc,evidenceContext));
     const checked = verifyPracticalExtraction({facts},evidenceContext);
@@ -118,7 +143,7 @@ async function main() {
       const gate = await readJson<Gate>(gatePath,{});
       const now = new Date().toISOString();
       const fields = {...gate[race.id]?.fields,[asked.field]:{value:hash(current.value),at:now,verdict:confirmed?"confirmed":"unsure",reason:confirmed?"Codex evidence re-read by Mac":"Verified source differs; inspect the proposed value before any correction"}};
-      gate[race.id] = {at:gate[race.id]?.at ?? now,fields};
+      gate[race.id] = {at:confirmed?now:(gate[race.id]?.at ?? now),fields};
       await replaceJson(gatePath,gate);
       await record(confirmed?"confirmed":"needs_review",confirmed?undefined:{field:asked.field,stored:current.value,supported:supported.value,source:facts[asked.field]?.source_url});
     } else if (Object.keys(checked.details).length) {

@@ -189,8 +189,10 @@ function agentHealth(data, archive, now = Date.now()) {
     const rejected = check?.verified === false && (!check.answerAt || check.answerAt === saved.at);
     const plan = followup(rejected && answer.verdict ? {...saved, answer: {...answer, verdict: 'unsure', reason: 'other'}} : saved,
       body, changes, ocr[id], now);
-    const expires = body?.race?.end_date ?? body?.race?.date;
-    const expired = expires && Date.parse(expires) < now - DAY;
+    const expires = saved.kind === 'find_next_date' && body?.wanted_year && /^\d{4}-\d{2}-\d{2}$/.test(body?.race?.last_date ?? '')
+      ? `${body.wanted_year}${body.race.last_date.slice(4)}`
+      : (body?.race?.end_date ?? body?.race?.date);
+    const expired = Boolean(expires) && Date.parse(expires) < now - DAY;
     const activeAnswer = json(path.join(answers, id + '.json'));
     const open = current.has(id) && !activeAnswer;
     const closedEdition = ['found','published'].includes(edition?.state) && saved.kind === 'find_next_date';
@@ -248,7 +250,7 @@ function agentHealth(data, archive, now = Date.now()) {
         if (!activeAnswer) continue;
         report.waiting++;
         pushWaiting(id, saved.kind, 'awaiting_apply', saved.at);
-      } else if (['applied','merged'].includes(receipt.outcome)) {
+      } else if (['applied', 'merged', 'recorded_separate', 'candidates_saved'].includes(receipt.outcome)) {
         report.inCatalogue++;
         report.publiclyVerified++;
       } else if (['held','conflict','failed','rejected','blocked'].includes(receipt.outcome)) {

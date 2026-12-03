@@ -15,10 +15,11 @@
 const fs = require('node:fs'); const os = require('node:os'); const path = require('node:path');
 const { discoveryTarget, submissionPath, sourceUrls, MAX_URLS } = require('./agent-discovery.cjs');
 const { answerRecords, classifyOutcome, followup, latestAnswer, sourceChanges, uncertainty } = require('./agent-followup.cjs');
-const { checkAnswer, PROMPTS } = require('./agent-answer.cjs');
+const { checkAnswer, PROMPTS, RULES } = require('./agent-answer.cjs');
 
 const data = process.env.LETSRACE_DATA_DIR || path.join(os.homedir(), 'Library/Application Support/LetsRace/data');
 const cases = path.join(data, 'agent', 'cases'), answers = path.join(data, 'agent', 'answers');
+const refusalsFile = path.join(answers, '.refusals.json');
 const DAILY = Number(process.env.AGENT_DAILY_CASES) > 0 ? Number(process.env.AGENT_DAILY_CASES) : 500;
 const pragueDay = (at = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Prague', year: 'numeric', month: '2-digit', day: '2-digit' }).format(at);
 const json = (file, fallback = null) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return fallback; } };
@@ -26,13 +27,46 @@ const pgBin = () => process.env.LOCAL_PG_BIN || '/opt/homebrew/opt/postgresql@17
 const pgQuery = (sql) => require('node:child_process').execFileSync(`${pgBin()}/psql`, ['-h', '127.0.0.1', '-p', '54329', '-U', 'postgres', '-d', 'letsrace', '-qAt', '-c', sql], { encoding: 'utf8', maxBuffer: 2 ** 24 }).trim();
 const pgText = (value) => `convert_from(decode('${Buffer.from(String(value), 'utf8').toString('hex')}','hex'),'UTF8')`;
 
+function parseMax(args, fallback, cap) {
+  const raw = args.find(value => value.startsWith('--max='))?.slice(6);
+  const parsed = raw === undefined ? fallback : Number(raw);
+  const value = Number.isFinite(parsed) && parsed >= 1 ? Math.floor(parsed) : fallback;
+  return Math.min(value, cap);
+}
+
+function normalizeUrlKey(raw) {
+  if (typeof raw !== 'string') return '';
+  try {
+    const u = new URL(raw.trim());
+    u.hash = '';
+    u.hostname = u.hostname.toLowerCase();
+    return `${u.protocol}//${u.host}${u.pathname.replace(/\/+$/, '')}${u.search}`;
+  } catch {
+    return raw.trim().replace(/\/+$/, '');
+  }
+}
+
+function readRefusalsToday(day = pragueDay()) {
+  const all = json(refusalsFile, {});
+  const map = all?.[day];
+  return map && typeof map === 'object' && !Array.isArray(map) ? map : {};
+}
+
+function recordRefusal(caseId, day = pragueDay()) {
+  const todayMap = { ...readRefusalsToday(day) };
+  todayMap[caseId] = (Number(todayMap[caseId]) || 0) + 1;
+  fs.mkdirSync(answers, { recursive: true });
+  fs.writeFileSync(`${refusalsFile}.tmp`, JSON.stringify({ [day]: todayMap }));
+  fs.renameSync(`${refusalsFile}.tmp`, refusalsFile);
+}
+
 function previousDiscoveryUrls(scopeDir) {
   const seen = new Set();
   if (!fs.existsSync(scopeDir)) return seen;
   for (const name of fs.readdirSync(scopeDir)) {
     if (!/^\d{4}-\d{2}-\d{2}\.json$/.test(name)) continue;
     const list = json(path.join(scopeDir, name), []);
-    if (Array.isArray(list)) for (const u of list) seen.add(u);
+    if (Array.isArray(list)) for (const u of list) seen.add(normalizeUrlKey(u));
   }
   return seen;
 }
@@ -40,9 +74,11 @@ function previousDiscoveryUrls(scopeDir) {
 function activeWatchedUrls(urls) {
   if (!urls.length) return new Set();
   try {
-    const list = urls.map(pgText).join(',');
-    const raw = pgQuery(`select coalesce(json_agg(url),'[]') from public.watched_urls where status='active' and url in (${list})`);
-    return new Set(JSON.parse(raw || '[]'));
+    const hosts = [...new Set(urls.map(u => { try { return new URL(u).hostname.toLowerCase(); } catch { return ''; } }).filter(Boolean))];
+    if (!hosts.length) return new Set();
+    const list = hosts.map(pgText).join(',');
+    const raw = pgQuery(`select coalesce(json_agg(url),'[]') from public.watched_urls where status='active' and lower(split_part(split_part(regexp_replace(url, '^https?://', ''), '/', 1), ':', 1)) in (${list})`);
+    return new Set(JSON.parse(raw || '[]').map(normalizeUrlKey));
   } catch { return new Set(); }
 }
 
@@ -56,7 +92,19 @@ function state() {
 
 function main() {
   const [command, ...rest] = process.argv.slice(2);
-  if (command === 'status') { const s = state(); console.log(JSON.stringify({ open: s.open.length, answeredToday: s.today, leftToday: s.left, dailyLimit: DAILY })); return; }
+  if (command === 'status') {
+    const s = state();
+    const refusalsToday = readRefusalsToday();
+    const skippedRefusedToday = s.open.filter(item => (refusalsToday[item.case] ?? 0) >= 2).length;
+    console.log(JSON.stringify({
+      open: Math.max(0, s.open.length - skippedRefusedToday),
+      answeredToday: s.today,
+      leftToday: s.left,
+      dailyLimit: DAILY,
+      skippedRefusedToday,
+    }));
+    return;
+  }
   if (command === 'discovery') {
     const day = pragueDay();
     const target = discoveryTarget(day);
@@ -69,8 +117,18 @@ function main() {
     const requested = sourceUrls(JSON.parse(fs.readFileSync(rest[0], 'utf8')));
     const alreadySubmitted = previousDiscoveryUrls(path.dirname(file));
     const alreadyWatched = activeWatchedUrls(requested);
-    const skipped = requested.filter(u => alreadySubmitted.has(u) || alreadyWatched.has(u));
-    const urls = requested.filter(u => !alreadySubmitted.has(u) && !alreadyWatched.has(u));
+    const skipped = requested.filter(u => {
+      const key = normalizeUrlKey(u);
+      return alreadySubmitted.has(key) || alreadyWatched.has(key);
+    });
+    const urls = requested.filter(u => {
+      const key = normalizeUrlKey(u);
+      return !alreadySubmitted.has(key) && !alreadyWatched.has(key);
+    });
+    if (!urls.length && skipped.length) {
+      console.log(JSON.stringify({ ...target, saved: false, skippedAlreadyCovered: skipped, message: 'All URLs already covered; slot still open' }));
+      return;
+    }
     fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
     const temp = file + '.' + process.pid + '.tmp';
     fs.writeFileSync(temp, JSON.stringify(urls), { flag: 'wx', mode: 0o600 });
@@ -83,15 +141,40 @@ function main() {
     return;
   }
   if (command === 'next') {
-    const s = state(); const max = Math.min(Number(rest.find(value => value.startsWith('--max='))?.slice(6) ?? 5), s.left);
+    const today = pragueDay();
+    const s = state();
+    const max = Math.min(parseMax(rest, 5, 5), s.left);
+    const refusalsToday = readRefusalsToday(today);
+    const skippedRefusedToday = s.open.filter(item => (refusalsToday[item.case] ?? 0) >= 2).length;
+    const selected = [];
+    let skippedExpired = 0;
+    for (const item of s.open) {
+      if (selected.length >= max) break;
+      if ((refusalsToday[item.case] ?? 0) >= 2) continue;
+      const body = json(path.join(cases, `${item.case}.json`));
+      if (!body) continue;
+      if (item.kind !== 'find_next_date') {
+        const expiry = body?.race?.end_date ?? body?.race?.date;
+        if (typeof expiry === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(expiry) && expiry < today) {
+          skippedExpired++;
+          continue;
+        }
+      }
+      selected.push({ item, body });
+    }
     const ocr = json(path.join(answers, 'ocr.json'), {});
     const followupState = json(path.join(answers, 'followup-state.json'), {});
-    const editions = fs.existsSync(data) ? fs.readdirSync(data).filter(name => /^organiser-check-\d{4}$/.test(name))
-      .sort().reverse().map(name => path.join(data, name)).find(dir => fs.existsSync(path.join(dir, 'edition-status.json')) || fs.existsSync(path.join(dir, 'pages.jsonl'))) : null;
-    const changes = sourceChanges(editions);
-    const batch = s.open.slice(0, Math.max(0, Math.min(5, max))).map(item => {
+    let changesCache = null;
+    const getChanges = () => {
+      if (changesCache) return changesCache;
+      const editions = fs.existsSync(data) ? fs.readdirSync(data).filter(name => /^organiser-check-\d{4}$/.test(name))
+        .sort().reverse().map(name => path.join(data, name)).find(dir => fs.existsSync(path.join(dir, 'edition-status.json')) || fs.existsSync(path.join(dir, 'pages.jsonl'))) : null;
+      changesCache = sourceChanges(editions);
+      return changesCache;
+    };
+    const instructionsByKind = {};
+    const batch = selected.map(({ item, body }) => {
       const name = item.case + '.json';
-      const body = json(path.join(cases, name));
       const previous = latestAnswer(answers, name);
       const documents = ocr[item.case]?.answerAt === previous?.at ? ocr[item.case]?.documents : null;
       const showPrevious = previous && (
@@ -100,10 +183,11 @@ function main() {
         || previous.answer?.outcome === 'detail_source_missing'
         || previous.answer?.outcome === 'needs_other_source'
       );
-      const plan = showPrevious ? followup(previous, body, changes, ocr[item.case]) : null;
+      const plan = showPrevious ? followup(previous, body, getChanges(), ocr[item.case]) : null;
       const savedState = followupState[item.case];
+      if (!instructionsByKind[item.kind]) instructionsByKind[item.kind] = PROMPTS[item.kind];
       return {
-        ...body, instructions: PROMPTS[item.kind],
+        ...body,
         ...(documents?.length ? { localOcr: documents } : {}),
         ...(showPrevious ? {
           previousReview: {
@@ -114,11 +198,24 @@ function main() {
             nextCheckReason: plan?.nextCheckReason ?? savedState?.nextCheckReason ?? null,
             note: previous.answer?.note ?? null,
             checkAfter: plan?.checkAfter ?? previous.answer?.check_after ?? null,
+            ...(previous.answer?.url ? { url: previous.answer.url } : {}),
+            ...(previous.answer?.start_date ? { start_date: previous.answer.start_date } : {}),
+            ...(previous.answer?.end_date ? { end_date: previous.answer.end_date } : {}),
           },
         } : {}),
       };
     });
-    console.log(JSON.stringify({ leftToday: s.left, open: s.open.length, cases: batch }, null, 1));
+    const open = max > 0 && selected.length < max
+      ? selected.length
+      : Math.max(selected.length, s.open.length - skippedRefusedToday - skippedExpired);
+    console.log(JSON.stringify({
+      leftToday: s.left,
+      open,
+      skippedRefusedToday,
+      rules: RULES,
+      instructionsByKind,
+      cases: batch,
+    }, null, 1));
     return;
   }
   if (command === 'answer') {
@@ -126,13 +223,17 @@ function main() {
     if (!/^[a-z]+-[0-9a-f]{8}$/.test(name)) throw Error('Unknown case name');
     const body = json(path.join(cases, `${name}.json`)); if (!body) throw Error(`No such case: ${name}`);
     const target = path.join(answers, `${name}.json`); if (fs.existsSync(target)) throw Error(`${name} already has an answer`);
-    if (!state().left) throw Error(`Today's ${DAILY} answers are used up; come back tomorrow`);
+    const s = state();
+    if (!s.left) throw Error(`Today's ${DAILY} answers are used up; come back tomorrow`);
     const checked = checkAnswer(body.kind, body, fs.readFileSync(file, 'utf8'));
-    if (!checked.ok) throw Error(`Refused: ${checked.why}`);
+    if (!checked.ok) {
+      recordRefusal(name);
+      throw Error(`Refused: ${checked.why}`);
+    }
     fs.mkdirSync(answers, { recursive: true });
     fs.writeFileSync(`${target}.tmp`, JSON.stringify({ case: name, kind: body.kind, at: new Date().toISOString(), by: process.env.AGENT_NAME || 'codex', answer: checked.answer }, null, 1));
     fs.renameSync(`${target}.tmp`, target);
-    console.log(JSON.stringify({ saved: name, verdict: checked.answer.verdict, leftToday: state().left }));
+    console.log(JSON.stringify({ saved: name, verdict: checked.answer.verdict, leftToday: s.left - 1, open: Math.max(0, s.open.length - 1) }));
     return;
   }
   if (command === 'check') {
@@ -187,7 +288,7 @@ function main() {
     const sql = `select coalesce(json_agg(t),'[]') from (select w.url, w.kind, w.operational_state as state, w.last_extract_status as last_read, left(coalesce(w.last_error,''),200) as last_error, w.last_fetched_at,
       (select count(*) from public.event_sources x join public.events e on e.id=x.event_id where x.watched_url_id=w.id and e.merged_into_id is null) as races_from_it
       from public.watched_urls w where w.status='active' and (w.operational_state in ('unreadable','review','broken') or w.last_extract_status in ('needs_review','error'))
-      order by 7 desc, w.last_fetched_at desc nulls last limit ${Math.min(Number(rest.find(value => value.startsWith('--max='))?.slice(6) ?? 15), 50)}) t`;
+      order by 7 desc, w.last_fetched_at desc nulls last limit ${parseMax(rest, 20, 50)}) t`;
     console.log(pgQuery(sql));
     return;
   }

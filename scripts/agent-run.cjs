@@ -15,7 +15,7 @@
  * such as Codex, or a test double is used.
  */
 const fs = require('node:fs'); const os = require('node:os'); const path = require('node:path'); const cp = require('node:child_process');
-const { checkAnswer, PROMPTS } = require('./agent-answer.cjs');
+const { checkAnswer, PROMPTS, RULES } = require('./agent-answer.cjs');
 
 const arg = key => process.argv.find(value => value.startsWith(`--${key}=`))?.slice(key.length + 3);
 const number = (name, fallback) => { const n = Number(process.env[name]); return Number.isFinite(n) && n > 0 ? n : fallback; };
@@ -65,7 +65,7 @@ function main() {
     try {
       const body = json(path.join(cases, `${item.case}.json`), null); if (!body) continue;
       fs.writeFileSync(path.join(directory, 'case.json'), JSON.stringify(body, null, 1));
-      const reply = ask(`${PROMPTS[item.kind]}\n\nThe case is in the file case.json in the current directory. Read it first.`, directory, limits);
+      const reply = ask(`${PROMPTS[item.kind]}\n\n${RULES}\n\nThe case is in the file case.json in the current directory. Read it first.`, directory, limits);
       run.asked++; run.seconds += reply.seconds; run.usd += reply.usd ?? 0;
       if (cannotWork(`${reply.text}\n${reply.stderr}`)) { run.stopped = `the agent cannot work: ${(reply.text || reply.stderr).trim().slice(0, 120)}`; break; }
       const checked = reply.timedOut ? { ok: false, why: 'time limit' } : checkAnswer(item.kind, body, reply.text);

@@ -19,6 +19,7 @@ const TEMP_HTTP_STATUS = new Set([408, 429, 500, 502, 503, 504, 520, 521, 522, 5
 const TEMP_ERROR_RE = /\b(?:500|502|503|504|52[0-4])\b|bad gateway|service unavailable|gateway timeout|temporar(?:ily|y) unavailable|dočasn[ěe]\s+nedostup|výpadek|timed?\s*out|timeout|server error/i;
 const OTHER_SOURCE_RE = /jiný\s+(?:oficiální\s+)?zdroj|other\s+(?:official\s+)?source|different\s+source|zkusit\s+jiný|missing\s+detail\s+source|chybí\s+zdroj|detail_source_missing|needs_other_source/i;
 const ANNOUNCEMENT_CUE_RE = /dokonč|finaliz|zveřejn|oznám|publik|vydá|vyjde|schvál|potvrd|upřesn|check.?after|kalendář|calendar|termínovk|announce|publish|confirm|release|veröffent|bekannt|expected|available/i;
+const NON_TERMINAL_VERDICTS = new Set(['unsure', 'not_published', 'not_announced', 'none']);
 
 const MONTH_MAP = new Map([
   ['ledna', 1], ['leden', 1], ['januára', 1], ['január', 1], ['january', 1], ['januar', 1], ['jan', 1],
@@ -41,6 +42,11 @@ function formatUtcDate(year, month, day) {
   const date = new Date(Date.UTC(year, month - 1, day));
   if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
   return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+function isValidIsoDate(value) {
+  if (typeof value !== 'string' || !ISO_DATE.test(value)) return false;
+  return formatUtcDate(Number(value.slice(0, 4)), Number(value.slice(5, 7)), Number(value.slice(8, 10))) === value;
 }
 
 function resolveYear(month, day, explicitYear, referenceMs) {
@@ -181,7 +187,7 @@ function sourceChanges(archive) {
     }
     // Ignore counters, navigation and decoration. Early wake-up needs a new edition signal;
     // error->200 recovery is tracked separately so transient blips don't wake unchanged calendars.
-    const signal = fingerprint([page.dateSignals ?? [], page.structuredEvents ?? [], page.follow ?? []]);
+    const signal = fingerprint([page.dateSignals ?? [], page.structuredEvents ?? []]);
     const atMs = Date.parse(page.at);
     if (!previous) {
       changed.set(page.url, { signal, at: 0, recoveredAt: 0, failed: false });
@@ -213,11 +219,24 @@ function nextEditionInterval(body, checked) {
 function followup(saved, body, changes, ocr, now = Date.now()) {
   const checked = Date.parse(saved.at);
   if (!Number.isFinite(checked)) return null;
+  const today = new Date(now).toISOString().slice(0, 10);
+  if (saved.kind !== 'find_next_date') {
+    const raceDate = body?.race?.end_date ?? body?.race?.date ?? body?.a?.end_date ?? body?.a?.date;
+    if (isValidIsoDate(raceDate) && raceDate < today) return null;
+  } else {
+    const previous = body?.race?.last_date;
+    const season = body?.wanted_year;
+    if (isValidIsoDate(previous) && season != null && Number.isInteger(Number(season))) {
+      const reference = Date.parse(`${Number(season)}${previous.slice(4)}T00:00:00Z`);
+      if (Number.isFinite(reference) && now - reference > 14 * DAY) return null;
+    }
+  }
   const verdict = saved.answer?.verdict;
   const reason = verdict === 'unsure' ? uncertainty(saved.answer) : null;
   const lastOutcome = classifyOutcome(saved, body);
+  const isTempError = lastOutcome === 'temporary_error' && (!verdict || NON_TERMINAL_VERDICTS.has(verdict));
   let days;
-  if (lastOutcome === 'temporary_error') days = 1;
+  if (isTempError) days = saved.kind === 'find_next_date' ? 1 : 3;
   else if (saved.kind === 'find_races') days = verdict === 'found' ? 14 : 7;
   else if (verdict === 'not_announced') days = nextEditionInterval(body, checked);
   else if (verdict === 'not_published') {
@@ -233,8 +252,8 @@ function followup(saved, body, changes, ocr, now = Date.now()) {
   let nextCheckReason;
   let nextCheckBy = 'codex';
 
-  if (lastOutcome === 'temporary_error') {
-    nextCheckBy = 'mac';
+  if (isTempError) {
+    nextCheckBy = saved.kind === 'find_next_date' ? 'mac' : 'codex';
     nextCheckReason = 'temporary_http_error';
   } else if (lastOutcome === 'unchanged_calendar') {
     nextCheckBy = 'mac';
@@ -265,11 +284,11 @@ function followup(saved, body, changes, ocr, now = Date.now()) {
   }
 
   let sourceChanged = false;
-  if (changes && (saved.kind === 'find_next_date' || lastOutcome === 'temporary_error' || lastOutcome === 'unchanged_calendar')) {
+  if (changes && (saved.kind === 'find_next_date' || isTempError || lastOutcome === 'unchanged_calendar')) {
     for (const href of caseUrls(body)) {
       const source = changes.get(href);
       if (!source) continue;
-      const wakeAt = lastOutcome === 'temporary_error'
+      const wakeAt = isTempError
         ? Math.max(source.at ?? 0, source.recoveredAt ?? 0)
         : (source.at ?? 0);
       if (wakeAt > checked) {
@@ -328,7 +347,7 @@ function evaluateAnswers(cases, answers, archive, now = Date.now()) {
     if (!saved) continue;
     const body = json(path.join(cases, name));
     const row = verified.get(saved.case);
-    const recheck = row?.verified === false && row.answerAt === saved.at && saved.kind !== 'find_races';
+    const recheck = row?.verified === false && row.answerAt === saved.at;
     const plan = followup(recheck ? { ...saved, answer: { ...saved.answer, verdict: 'unsure', reason: 'other' } } : saved, body, changes, ocr[saved.case], now);
     items.push({ name, file, saved, body, plan });
   }
@@ -354,7 +373,13 @@ function rotateAnswers(cases, answers, archive, now = Date.now()) {
   const state = json(stateFile, {});
   let stateChanged = false;
   for (const { name, file, saved, body, plan } of evaluateAnswers(cases, answers, archive, now)) {
-    if (!plan) continue;
+    if (!plan) {
+      if (state[saved.case]) {
+        delete state[saved.case];
+        stateChanged = true;
+      }
+      continue;
+    }
     const entry = {
       case: saved.case,
       kind: saved.kind,

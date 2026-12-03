@@ -14,8 +14,6 @@ const outcome = (kind, reason) => console.log('step_outcome ' + JSON.stringify({
 const { rotateAnswers, macRecheckDue } = require('./agent-followup.cjs');
 const editions = fs.existsSync(data) ? fs.readdirSync(data).filter(name => /^organiser-check-\d{4}$/.test(name))
   .sort().reverse().map(name => path.join(data, name)).find(dir => fs.existsSync(path.join(dir, 'edition-status.json'))) : null;
-rotateAnswers(cases, answers, editions);
-const macRechecks = macRecheckDue(cases, answers, editions);
 // Fresh cases from the Mac's copy of the catalogue and the latest cycle's held races. If that fails, yesterday's stand.
 if (!process.argv.includes('--keep-cases')) {
   const cycles = path.join(data, 'local-cycles'); let plan = null;
@@ -30,15 +28,39 @@ const inCycle = process.env.AGENT_IN_CYCLE === '1';
 const ran = inCycle ? cp.spawnSync(process.execPath, [path.join(__dirname, 'agent-run.cjs'), `--cases=${cases}`, `--out=${answers}`, `--max=${max}`], { encoding: 'utf8', maxBuffer: 2 ** 24 }) : null;
 let run = inCycle ? null : { ran: false, why: 'the agent works through the desk' }; if (inCycle) try { run = JSON.parse((ran.stdout ?? '').trim().split('\n').at(-1)); } catch { /* reported below */ }
 if (!run) { console.error((ran.stderr || ran.stdout || 'the agent run gave no result').slice(-400)); outcome('failed', 'crashed'); process.exit(1); }
-const practical = cp.spawnSync(process.execPath, [path.join(__dirname, '..', 'node_modules/tsx/dist/cli.mjs'), path.join(__dirname, 'agent-practical.ts'), `--answers=${answers}`, `--gate=${path.join(data, 'details-gate.json')}`], { encoding: 'utf8', timeout: 8 * 60_000 });
-if (practical.status !== 0) {
-  console.error(practical.error?.message ?? practical.stderr);
-  run.practicalError = 'practical_verification_failed';
-}
-if (practical.stdout) process.stdout.write(practical.stdout);
-// Answers may have arrived through the desk since the last look; check whatever is new.
 const newest = file => { try { return fs.statSync(file).mtimeMs; } catch { return 0; } };
-const lastAnswer = fs.existsSync(answers) ? Math.max(0, ...fs.readdirSync(answers).filter(name => /^[a-z]+-[0-9a-f]{8}\.json$/.test(name)).map(name => newest(path.join(answers, name)))) : 0;
+const PRACTICAL_FILE = /^(?:details|detailcheck)-[0-9a-f]{8}\.json$/;
+const CASE_FILE = /^[a-z]+-[0-9a-f]{8}\.json$/;
+const answerFiles = fs.existsSync(answers) ? fs.readdirSync(answers) : [];
+const practicalFiles = answerFiles.filter(name => PRACTICAL_FILE.test(name));
+const lastPracticalAnswer = Math.max(0, ...practicalFiles.map(name => newest(path.join(answers, name))));
+const practicalReviewed = path.join(answers, 'practical-reviewed.json');
+const hasPendingPractical = (() => {
+  if (!practicalFiles.length) return false;
+  if (!fs.existsSync(practicalReviewed) || lastPracticalAnswer > newest(practicalReviewed)) return true;
+  try {
+    const done = JSON.parse(fs.readFileSync(practicalReviewed, 'utf8'));
+    const nowMs = Date.now();
+    return practicalFiles.some(name => {
+      try {
+        const saved = JSON.parse(fs.readFileSync(path.join(answers, name), 'utf8'));
+        const entry = done[`${name}:${saved.at}`];
+        if (!entry) return true;
+        return entry.outcome === 'unreadable_retry' && (nowMs - Date.parse(entry.at ?? '')) >= 6 * 3600_000;
+      } catch { return false; }
+    });
+  } catch { return true; }
+})();
+if (hasPendingPractical) {
+  const practical = cp.spawnSync(process.execPath, [path.join(__dirname, '..', 'node_modules/tsx/dist/cli.mjs'), path.join(__dirname, 'agent-practical.ts'), `--answers=${answers}`, `--gate=${path.join(data, 'details-gate.json')}`], { encoding: 'utf8', timeout: 8 * 60_000 });
+  if (practical.status !== 0) {
+    console.error(practical.error?.message ?? practical.stderr);
+    run.practicalError = 'practical_verification_failed';
+  }
+  if (practical.stdout) process.stdout.write(practical.stdout);
+}
+// Answers may have arrived through the desk since the last look; check whatever is new (excluding practical cases).
+const lastAnswer = Math.max(0, ...answerFiles.filter(name => CASE_FILE.test(name) && !PRACTICAL_FILE.test(name)).map(name => newest(path.join(answers, name))));
 if ((run.ran && run.asked) || lastAnswer > newest(path.join(answers, 'verified.json'))) {
   // The quotes are looked for on the pages themselves; what is not found there goes nowhere.
   const verify = cp.spawnSync(process.execPath, [path.join(__dirname, '..', 'node_modules/tsx/dist/cli.mjs'), path.join(__dirname, 'agent-verify.ts'), `--answers=${answers}`], { encoding: 'utf8', maxBuffer: 2 ** 24, timeout: 15 * 60_000 });
@@ -86,6 +108,8 @@ if ((run.ran && run.asked) || lastAnswer > newest(path.join(answers, 'verified.j
   }
   run.plannedDates = planned;
 }
+rotateAnswers(cases, answers, editions);
+const macRechecks = macRecheckDue(cases, answers, editions);
 const left = (() => { try { return JSON.parse(fs.readFileSync(path.join(cases, 'index.json'), 'utf8')).filter(item => !fs.existsSync(path.join(answers, `${item.case}.json`))).length; } catch { return null; } })();
 console.log('agent_daily ' + JSON.stringify({ ...run, casesLeft: left, macRecheckDue: macRechecks.length }));
 // Not signed in or out of allowance is a wait, not a failure of the step.
