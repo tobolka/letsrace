@@ -165,7 +165,7 @@ async function Series({ locale, slug }: { locale: Locale; slug: string }) {
           }
           subtitle={
             <p className="max-w-xl text-pretty text-sm leading-relaxed text-muted-foreground">
-              {words.own ?? [data.events.length ? counted(data.events.length, "round", locale) : null, words.season ? `${seriesLabels(locale).season} ${words.season}` : null, ...countries.map((c) => countryDisplayName(c, locale))].filter(Boolean).join(" · ")}
+              {words.own ?? [data.events.length ? counted(data.events.length, "round", locale) : null, words.season ? fillCopy(seriesLabels(locale).season, { season: words.season }) : null, ...countries.map((c) => countryDisplayName(c, locale))].filter(Boolean).join(" · ")}
             </p>
           }
           meta={<SeriesFacts series={data.series} season={words.season} locale={locale} />}
