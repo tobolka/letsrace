@@ -103,4 +103,118 @@ describe("age classes from the regulations", () => {
   it("ignores another edition's regulations", () => {
     expect(regulationAges(list("categories", ["Junioři", "Muži Elite"], 2025), 2026)).toBeNull();
   });
+
+  it("keeps u17 and junior from birthYears when coded labels have no name match (Gravel Epic Šternberk)", () => {
+    const details = {
+      categories: {
+        status: "current",
+        editionYear: 2027,
+        value: [
+          { label: "Ž1", birthYears: "15 - 39 let" },
+          { label: "Ž2", birthYears: "40 - 59 let" },
+          { label: "Ž3", birthYears: "60 a více" },
+          { label: "M1", birthYears: "15 - 39 let" },
+          { label: "M2", birthYears: "40 - 59 let" },
+          { label: "M3", birthYears: "60 a více" },
+        ],
+      },
+      ...list("fees", ["dvojice", "jednotlivec"], 2027),
+    };
+    const read = regulationAges(details, 2027);
+    expect(read?.ages).toEqual(["u17", "youth", "junior", "amateur", "masters"]);
+    expect(read?.byCourse).toBe(true);
+    expect(read?.coversWholeField).toBe(true);
+    const patch = regulationAgePatch(
+      { age_categories: ["u17", "youth", "junior", "elite", "amateur", "masters"], age_confidence: "default" },
+      read,
+    );
+    expect(patch?.age_confidence).toBe("explicit");
+    expect(patch?.age_categories).toEqual(["u17", "youth", "junior", "amateur", "masters"]);
+    expect(regulationAgePatch({ age_categories: patch!.age_categories, age_confidence: "explicit" }, read, true)).toBeNull();
+  });
+
+  it("confirms complete adult/masters/junior class tables when fees are deadline/tier based", () => {
+    const sportful = regulationAges(
+      {
+        ...list(
+          "categories",
+          ["Elite/sport 19/29", "Master 1 30/34", "Master 2 35/39", "Master 3 40/44", "Master 4 45/49", "Master 10 75 anni oltre"],
+          2027,
+        ),
+        ...list("fees", ["Quota dal 01/10/2026 al 15/04/2027", "Iscrizioni riaperte a Feltre 18 e 19 giugno 2027"], 2027),
+      },
+      2027,
+    );
+    expect(sportful?.byCourse).toBe(true);
+    expect(sportful?.coversWholeField).toBe(true);
+    const sportfulPatch = regulationAgePatch({ age_categories: ["kids", "elite", "amateur", "masters"], age_confidence: "default" }, sportful);
+    expect(sportfulPatch?.age_confidence).toBe("explicit");
+    expect(sportfulPatch?.age_categories).toEqual(["elite", "masters"]);
+
+    const rostocker = regulationAges(
+      {
+        categories: {
+          status: "current",
+          editionYear: 2027,
+          value: [
+            { label: "Master 4", birthYears: "ab 60 Jahre" },
+            { label: "Master 3", birthYears: "50-59 Jahre" },
+            { label: "Master 2", birthYears: "40-49 Jahre" },
+            { label: "Master 1", birthYears: "30-39 Jahre" },
+            { label: "Elite", birthYears: "23-29 Jahre" },
+            { label: "Männer U23", birthYears: "19-22 Jahre" },
+            { label: "Junioren", birthYears: "16-19 Jahre" },
+          ],
+        },
+        ...list("fees", ["Rennen 1 ab 06.10.26", "Rennen 2 ab 01.01.27", "Rennen 3 ab 01.03.27"], 2027),
+      },
+      2027,
+    );
+    expect(rostocker?.coversWholeField).toBe(true);
+    const rostockerPatch = regulationAgePatch(
+      { age_categories: ["u17", "youth", "junior", "u23", "elite", "amateur", "masters"], age_confidence: "default" },
+      rostocker,
+    );
+    expect(rostockerPatch?.age_confidence).toBe("explicit");
+    expect(rostockerPatch?.age_categories).toEqual(["junior", "u23", "elite", "masters"]);
+  });
+
+  it("does not over-confirm short or partially understood lists with generic fees", () => {
+    const cleten = regulationAges(
+      {
+        ...list("categories", ["OPEN M/F, JUNIOR M/F, ALLIEVI M/F, ESORDIENTI M/F, MASTER M/F TUTTI APERTA ENTI CONVENZIONATI FCI"], 2026),
+        ...list("fees", ["ISCRIZIONE"], 2026),
+      },
+      2026,
+    );
+    expect(cleten?.coversWholeField).toBe(false);
+    const cletenPatch = regulationAgePatch({ age_categories: ["junior", "amateur", "masters"], age_confidence: "default" }, cleten);
+    expect(cletenPatch?.age_confidence ?? "default").toBe("default");
+
+    const schauinsland = regulationAges(
+      {
+        ...list("categories", ["Einzelzeitfahren", "Teamwertung", "Skiroller", "Tandem", "Kinderradanhänger", "Handbike", "Klapprad"], 2027),
+        ...list("fees", ["Startgeld", "Nachmeldungen am Sonntag, 18. Juli 2027"], 2027),
+      },
+      2027,
+    );
+    expect(schauinsland?.coversWholeField).toBe(false);
+    const schauinslandPatch = regulationAgePatch({ age_categories: ["kids", "amateur"], age_confidence: "default" }, schauinsland);
+    expect(schauinslandPatch).toBeNull();
+  });
+
+  it("does not over-confirm an adult-only class table when fees are priced by course", () => {
+    const read = regulationAges(
+      {
+        ...list("categories", ["Muži 19-29", "Muži 30-39", "Muži 40-49", "Muži 50+", "Ženy 19-39", "Ženy 40+"], 2027),
+        ...list("fees", ["90 km MTB", "30 km MTB"], 2027),
+      },
+      2027,
+    );
+    expect(read?.byCourse).toBe(true);
+    expect(read?.coversWholeField).toBe(false);
+    const patch = regulationAgePatch({ age_categories: ["kids", "amateur", "masters"], age_confidence: "default" }, read);
+    expect(patch?.age_categories).toContain("kids");
+    expect(patch?.age_confidence ?? "default").toBe("default");
+  });
 });

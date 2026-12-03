@@ -142,6 +142,12 @@ export async function saveFoundLinks(row: { id: string; website_url?: string | n
   return Object.keys(changes).length;
 }
 
+/** Record that this race's sources were cleanly checked now without triggering a public revision. */
+export async function touchLastSeen(db: ReturnType<typeof createServerSupabase>, eventId: string): Promise<void> {
+  const { error } = await db.from("events").update({ last_seen_at: new Date().toISOString() }).eq("id", eventId);
+  if (error) throw Error(`Updating last_seen_at: ${error.message}`);
+}
+
 /** Follow actual official links; no search charges, constructed URLs or new race writes. */
 export async function enrichPracticalDetails(options: { max?: number; ids?: string[]; apply?: boolean; structuredOnly?: boolean; search?: { ledger: string; day: number; month: number }; deadline?: number; log?: (line: string) => void; audit?: (value: unknown) => void | Promise<void> } = {}) {
   const db = createServerSupabase(), deadline = options.deadline ?? Date.now() + 8 * 60_000;
@@ -330,7 +336,12 @@ export async function enrichPracticalDetails(options: { max?: number; ids?: stri
       const partial = unreadable > 0 || queue.some(url => !seen.has(url) && isPracticalDocumentUrl(url));
       if (partial) { result.partialReads++; defer(); }
       const hash = createHash("sha256").update(JSON.stringify({ documents, name: row.name, startDate: row.start_date, endDate: row.end_date, knownVenue: row.location?.venue })).digest("hex"), reader = `${probe}:${row.id}`;
-      if (await alreadyRead(db, checkpointUrl, reader, hash)) { result.unchanged++; checkpoint = partial ? "failed" : "silent"; return; }
+      if (await alreadyRead(db, checkpointUrl, reader, hash)) {
+        if (options.apply && !partial) await touchLastSeen(db, row.id);
+        result.unchanged++;
+        checkpoint = partial ? "failed" : "silent";
+        return;
+      }
       if (Date.now() + 10_000 >= deadline) { defer(); stopReason ??= "deadline"; return; }
       const context = { name: row.name, startDate: row.start_date, endDate: row.end_date, knownVenue: row.location?.venue ?? undefined, municipality: row.location?.municipality ?? null, ownUrls: [row.website_url, row.regulations_url], documents };
       let deterministic: PracticalDetails = {};
@@ -378,6 +389,7 @@ export async function enrichPracticalDetails(options: { max?: number; ids?: stri
         result.changedFacts += saved.changed?.length ?? 0; result.changedRaces += Number(Boolean(saved.changed?.length)); result.skippedLocked += saved.skipped?.length ?? 0;
         // Failed/partial source reads remain retryable, even after useful other facts were saved.
         if (!partial && !modelDeferred) await markRead(db, checkpointUrl, reader, hash);
+        if (!partial) await touchLastSeen(db, row.id);
         checkpoint = modelDeferred ? null : partial ? "failed" : "silent";
       }
       if (modelDeferred) stopReason ??= "model";

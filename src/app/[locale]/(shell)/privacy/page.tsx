@@ -54,7 +54,7 @@ const DOCS: Record<Locale, LegalDocument> = {
         h: "Cookies a úložiště prohlížeče",
         p: [
           "Používáme jen nezbytné cookies, které tě drží přihlášeného. Proto se tě na cookies neptáme. V úložišti prohlížeče si pamatujeme nastavení, jako jsou filtry, sloupce tabulky nebo zavřená upozornění.",
-          "Návštěvnost a vybrané interakce měříme vlastní instalací Umami na Cloudflare s databází Neon v EU, bez analytických cookies a bez propojování návštěv mezi weby. Odesíláme veřejné cesty stránek, zdroj návštěvy, označení kampaně a základní informace o zařízení. Měříme také obecné názvy navštívených sekcí, počty výsledků, použité katalogové filtry a potvrzené uložení závodu. Neodesíláme soukromé adresy stránek, obsah vyhledávání, údaje účtu ani formulářů. Rychlost načítání stránek měří anonymně Vercel Speed Insights, také bez cookies. Respektujeme signály Do Not Track a Global Privacy Control.",
+          "Návštěvnost a vybrané interakce měříme vlastní instalací Umami na Cloudflare s databází Neon v EU, bez analytických cookies a bez propojování návštěv mezi weby. Odesíláme veřejné cesty stránek, zdroj návštěvy, označení kampaně a základní informace o zařízení. Měříme také obecné názvy navštívených sekcí, počty výsledků, použité katalogové filtry a potvrzené uložení závodu. Neodesíláme soukromé adresy stránek, obsah vyhledávání, údaje účtu ani formulářů. Respektujeme signály Do Not Track a Global Privacy Control.",
         ],
       },
       {
@@ -136,7 +136,7 @@ const DOCS: Record<Locale, LegalDocument> = {
         h: "Cookies and browser storage",
         p: [
           "We use only the cookies needed to keep you signed in, which is why we do not ask you about cookies. Browser storage remembers settings such as filters, table columns or notices you closed.",
-          "Visits and selected interactions are measured with our own Umami installation on Cloudflare and a Neon database in the EU, without analytics cookies or linking visitors across websites. We send public page paths, referral sources, campaign labels and basic device information. We also measure generic section names, result counts, catalogue filters and confirmed race saves. Private page paths, search text, account details and form contents are excluded. Page speed is measured anonymously by Vercel Speed Insights, also without cookies. We respect Do Not Track and Global Privacy Control.",
+          "Visits and selected interactions are measured with our own Umami installation on Cloudflare and a Neon database in the EU, without analytics cookies or linking visitors across websites. We send public page paths, referral sources, campaign labels and basic device information. We also measure generic section names, result counts, catalogue filters and confirmed race saves. Private page paths, search text, account details and form contents are excluded. We respect Do Not Track and Global Privacy Control.",
         ],
       },
       {
@@ -218,7 +218,7 @@ const DOCS: Record<Locale, LegalDocument> = {
         h: "Cookies i pamięć przeglądarki",
         p: [
           "Używamy tylko niezbędnych cookies do utrzymania logowania, dlatego nie pytamy o zgodę na cookies. Pamięć przeglądarki zapamiętuje ustawienia, np. filtry, kolumny tabeli lub zamknięte komunikaty.",
-          "Ruch i wybrane interakcje mierzymy we własnej instalacji Umami na Cloudflare, z bazą Neon w UE, bez analitycznych cookies i łączenia odwiedzin między witrynami. Przesyłamy publiczne ścieżki stron, źródła wizyt, oznaczenia kampanii i podstawowe informacje o urządzeniu. Mierzymy też ogólne nazwy odwiedzanych sekcji, liczbę wyników, filtry katalogu i potwierdzone zapisanie wyścigu. Wykluczamy prywatne ścieżki stron, treść wyszukiwania, dane konta i formularzy. Szybkość ładowania stron anonimowo mierzy Vercel Speed Insights, również bez cookies. Respektujemy Do Not Track i Global Privacy Control.",
+          "Ruch i wybrane interakcje mierzymy we własnej instalacji Umami na Cloudflare, z bazą Neon w UE, bez analitycznych cookies i łączenia odwiedzin między witrynami. Przesyłamy publiczne ścieżki stron, źródła wizyt, oznaczenia kampanii i podstawowe informacje o urządzeniu. Mierzymy też ogólne nazwy odwiedzanych sekcji, liczbę wyników, filtry katalogu i potwierdzone zapisanie wyścigu. Wykluczamy prywatne ścieżki stron, treść wyszukiwania, dane konta i formularzy. Respektujemy Do Not Track i Global Privacy Control.",
         ],
       },
       {
@@ -300,7 +300,7 @@ const DOCS: Record<Locale, LegalDocument> = {
         h: "Cookies a úložisko prehliadača",
         p: [
           "Používame len nevyhnutné cookies, ktoré ťa držia prihláseného, preto sa ťa na cookies nepýtame. V úložisku prehliadača si pamätáme nastavenia, napríklad filtre, stĺpce tabuľky alebo zavreté upozornenia.",
-          "Návštevnosť a vybrané interakcie meriame vlastnou inštaláciou Umami na Cloudflare s databázou Neon v EÚ, bez analytických cookies a prepájania návštev medzi webmi. Posielame verejné cesty stránok, zdroj návštevy, označenia kampaní a základné informácie o zariadení. Meriame aj všeobecné názvy navštívených sekcií, počty výsledkov, katalógové filtre a potvrdené uloženie pretekov. Neposielame súkromné adresy stránok, obsah vyhľadávania, údaje účtu ani formulárov. Rýchlosť načítania stránok meria anonymne Vercel Speed Insights, tiež bez cookies. Rešpektujeme Do Not Track a Global Privacy Control.",
+          "Návštevnosť a vybrané interakcie meriame vlastnou inštaláciou Umami na Cloudflare s databázou Neon v EÚ, bez analytických cookies a prepájania návštev medzi webmi. Posielame verejné cesty stránok, zdroj návštevy, označenia kampaní a základné informácie o zariadení. Meriame aj všeobecné názvy navštívených sekcií, počty výsledkov, katalógové filtre a potvrdené uloženie pretekov. Neposielame súkromné adresy stránok, obsah vyhľadávania, údaje účtu ani formulárov. Rešpektujeme Do Not Track a Global Privacy Control.",
         ],
       },
       {
@@ -382,7 +382,7 @@ const DOCS: Record<Locale, LegalDocument> = {
         h: "Cookies und Browserspeicher",
         p: [
           "Wir nutzen nur die Cookies, die nötig sind, damit du angemeldet bleibst; deshalb fragen wir dich nicht nach Cookies. Der Browserspeicher merkt sich Einstellungen wie Filter, Tabellenspalten oder geschlossene Hinweise.",
-          "Besuche und ausgewählte Interaktionen messen wir mit einer eigenen Umami-Installation auf Cloudflare und einer Neon-Datenbank in der EU, ohne Analyse-Cookies oder websiteübergreifende Verknüpfung. Erfasst werden öffentliche Seitenpfade, Verweisquellen, Kampagnenkennzeichnungen und grundlegende Geräteinformationen. Wir messen auch allgemeine Bereichsnamen, Ergebniszahlen, Katalogfilter und bestätigte gespeicherte Rennen. Private Seitenpfade, Suchtexte, Kontodaten und Formularinhalte sind ausgeschlossen. Die Ladegeschwindigkeit misst Vercel Speed Insights anonym, ebenfalls ohne Cookies. Do Not Track und Global Privacy Control werden respektiert.",
+          "Besuche und ausgewählte Interaktionen messen wir mit einer eigenen Umami-Installation auf Cloudflare und einer Neon-Datenbank in der EU, ohne Analyse-Cookies oder websiteübergreifende Verknüpfung. Erfasst werden öffentliche Seitenpfade, Verweisquellen, Kampagnenkennzeichnungen und grundlegende Geräteinformationen. Wir messen auch allgemeine Bereichsnamen, Ergebniszahlen, Katalogfilter und bestätigte gespeicherte Rennen. Private Seitenpfade, Suchtexte, Kontodaten und Formularinhalte sind ausgeschlossen. Do Not Track und Global Privacy Control werden respektiert.",
         ],
       },
       {

@@ -261,10 +261,29 @@ function writeCoverage(archive,directory){
  const result={at:new Date().toISOString(),...now,history};atomic(file,result);
  return {season:now.season,races:now.races,withEdition:now.withEdition};
 }
+/** Split applied public.events updates into content-changing races and last_seen_at-only touches using the send journal. */
+function appliedEventCounts(journalFile,appliedEvents,plannedContentRaces){
+ if(!appliedEvents)return {updatedRaces:0,seenRaces:0};
+ try{
+  const entries=fs.readFileSync(journalFile,'utf8').split('\n').filter(Boolean).map(JSON.parse)
+   .filter(entry=>entry.tab==='public.events'&&entry.op==='update');
+  if(entries.length){
+   let updatedRaces=0,seenRaces=0;
+   for(const entry of entries){
+    const cols=Object.keys(entry.after||{});
+    if(cols.some(c=>c!=='last_seen_at'))updatedRaces++;
+    else if(cols.length)seenRaces++;
+   }
+   return {updatedRaces,seenRaces};
+  }
+ }catch{}
+ const updatedRaces=Math.min(appliedEvents,plannedContentRaces||0);
+ return {updatedRaces,seenRaces:Math.max(0,appliedEvents-updatedRaces)};
+}
 async function main(){
  fs.mkdirSync(data,{recursive:true,mode:0o700});const release=acquireLock(path.join(data,'local-cycle.lock'));
  const started=Date.now(),runId=new Date().toISOString().replace(/[:.]/g,'-'),directory=path.join(data,'local-cycles',runId);fs.mkdirSync(directory,{recursive:true,mode:0o700});
- const report={version:2,id:runId,startedAt:new Date().toISOString(),state:'running',stage:'Příprava',publishedNewRaces:0,updatedRaces:0,heldRaces:0,readSources:0,readAttempts:0,localDatabaseRequests:0,publicChecks:[],sourceFailures:0,aiCostUsd:0,deferredNewRaces:0,problems:[],targetRead:false,moreWork:false,nextWorkAt:null};
+ const report={version:2,id:runId,startedAt:new Date().toISOString(),state:'running',stage:'Příprava',publishedNewRaces:0,updatedRaces:0,seenRaces:0,heldRaces:0,readSources:0,readAttempts:0,localDatabaseRequests:0,publicChecks:[],sourceFailures:0,aiCostUsd:0,deferredNewRaces:0,problems:[],targetRead:false,moreWork:false,nextWorkAt:null};
  const save=()=>{atomic(path.join(directory,'result.json'),report);atomic(path.join(data,'local-cycle-latest.json'),report);};
  // On macOS the process clock stands still while the Mac sleeps and the wall clock does not; the gap is the sleep.
  let stageWall=Date.now(),stageMono=process.hrtime.bigint();
@@ -555,14 +574,16 @@ async function main(){
     const today=new Date().toISOString().slice(0,10);if(state.fillDay?.date!==today)state.fillDay={date:today,races:0};
     const allowance=Math.min(FILLED_RACES_PER_CYCLE,FILLED_RACES_PER_DAY-state.fillDay.races);
     const fills=fillPlan(path.join(directory,'fills'),{target:remote,maxRaces:Math.max(0,allowance),gate:json(path.join(data,'details-gate.json'),{})});
-    report.fills={races:fills.races,places:fills.places,waiting:fills.waiting};state.fillsWaiting=allowance>0?fills.waiting:0;
+    report.fills={races:fills.races,seenRaces:fills.seenRaces,places:fills.places,waiting:fills.waiting};state.fillsWaiting=allowance>0?fills.waiting:0;
     // While this file exists, details found here wait for a quality check and nothing of them is sent.
     report.detailsHeld=fs.existsSync(path.join(data,'hold-details.json'));
     if(fills.rows&&!report.rehearsal&&!report.detailsHeld){
      stage('Odesílám doplněné údaje');
      const sentFills=await run(process.execPath,['scripts/local-sync.cjs','send',`--changes=${fills.file}`,`--confirm=${fills.sha256}`,`--problems=${path.join(directory,'fills','problems.json')}`]);
      const result=JSON.parse(sentFills.output);atomic(path.join(directory,'fills','sent.json'),result);
-     report.updatedRaces=result.byTable['public.events']?.applied||0;report.filledPlaces=result.byTable['public.locations']?.applied||0;report.fills.conflicts=result.totals.conflict+result.totals.failed;
+     const appliedEvents=result.byTable['public.events']?.applied||0;
+     const counts=appliedEventCounts(`${fills.file}.journal`,appliedEvents,fills.races);
+     report.updatedRaces=counts.updatedRaces;report.seenRaces=counts.seenRaces;report.filledPlaces=result.byTable['public.locations']?.applied||0;report.fills.conflicts=result.totals.conflict+result.totals.failed;
      state.fillDay.races+=report.updatedRaces;save();
     }
     if(!report.rehearsal){state.targetCheckedAt=new Date().toISOString();state.eventsAtLastPlan=eventsNow;state.deferredNewRaces=report.deferredNewRaces;state.sendFailed=false;saveState();}
@@ -628,7 +649,7 @@ async function main(){
    }
   }catch(error){console.warn('Přehled Race Finderu se nepodařilo aktualizovat: '+error.message);}
   // A race refused again is not progress: organiser.attempted counts those too.
-  report.progressed=report.readAttempts>0||organiser.read>0||organiser.published>0||report.publishedNewRaces>0||report.updatedRaces>0;
+  report.progressed=report.readAttempts>0||organiser.read>0||organiser.published>0||report.publishedNewRaces>0||report.updatedRaces>0||report.seenRaces>0;
   report.moreWork=moreWorkLeft({readAttempts:report.readAttempts,dueAfter,organiserRead:organiser.read,organiserPublished:organiser.published,organiserUnread:organiser.unread,organiserDeferred:organiser.deferred});
   const nextPoll=sql('letsrace',"select coalesce(min(next_poll_at),now()+interval '6 hours') from public.watched_urls where status='active' and next_poll_at>now()").trim();
   const moments=[Date.parse(nextPoll.replace(' ','T').replace(/([+-]\d\d)$/,'$1:00'))];
@@ -673,4 +694,4 @@ async function main(){
   console.log(`=== done ${report.finishedAt}\n=== failed steps: ${report.state==='attention'?1:0}\n=== deferred steps: 0`);
  }
 }
-module.exports={holdAfter,heldNow,sleptThrough,FAILURE_DELAYS_MS,stepOutcome,STEP_OUTCOMES,stepError,formatStepError,sanitizeError,acquireLock,run,organiserDue,targetNeeded,targetWanted,editionSeason,coverageFrom,aiAllowanceLeft,aiBudgetWait,nextPragueDay};if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1;});
+module.exports={holdAfter,heldNow,sleptThrough,FAILURE_DELAYS_MS,stepOutcome,STEP_OUTCOMES,stepError,formatStepError,sanitizeError,acquireLock,appliedEventCounts,run,organiserDue,targetNeeded,targetWanted,editionSeason,coverageFrom,aiAllowanceLeft,aiBudgetWait,nextPragueDay};if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1;});

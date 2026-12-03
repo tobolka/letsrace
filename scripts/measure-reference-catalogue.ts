@@ -46,7 +46,7 @@ function validateReference(reference: Reference) {
 
 async function main() {
   const arg = (key: string) => process.argv.find(a => a.startsWith(`--${key}=`))?.slice(key.length + 3);
-  const input = arg("reference") ?? "docs/quality/reference-2026-11-03.json";
+  const input = arg("reference") ?? "docs/quality/reference-2026-11-04.json";
   const raw = await readFile(input, "utf8"), reference = JSON.parse(raw) as Reference;
   validateReference(reference);
   const referenceHash = createHash("sha256").update(raw).digest("hex");

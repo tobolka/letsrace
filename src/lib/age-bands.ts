@@ -55,20 +55,20 @@ export function ageCategoriesFromList(
   return AGE_CATEGORIES.filter((c) => found.has(c));
 }
 
-/** Ages written out: "15-35 let", "36 let - 60 let", "40 a více let". */
+/** Ages written out: "15-35 let", "36 let - 60 let", "40 a více let", "50/54 anni", "M3 30-39". */
 function agesInText(rawName: string): { ageMin?: number; ageMax?: number } {
-  const name = rawName.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
-  const range = name.match(/(?<![\d.])(\d{1,2})\s*(?:let\s*)?(?:[-–]|bis|az|a)\s*(\d{1,2})\s*(?:let|lat|rokov|rokú|years|jahren?|anni)\b/);
+  const name = rawName.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/ł/g, "l");
+  const range = name.match(/(?<![\d./])(\d{1,2})\s*(?:let\s*)?(?:[-–/]|bis|az|a)\s*(\d{1,2})\s*(?:let|lat|rokov|roku|years|jahren?|anni)\b/);
   if (range) return { ageMin: Number(range[1]), ageMax: Number(range[2]) };
-  // A masters list writes the bands bare: "40-44", "75-79".
-  const bare = name.match(/^\s*([2-8]\d)\s*[-–]\s*([2-8]\d)\s*$/);
-  if (bare) return { ageMin: Number(bare[1]), ageMax: Number(bare[2]) };
-  const plus = name.match(/(?<![\d.])(\d{1,2})\s*(?:\+|a\s*vice|let\s*a\s*vice|and\s*over|und\s*alter)/);
+  // A masters list writes the bands bare or after a short class code: "40-44", "M3 30-39", "K4 40-49".
+  const bare = name.match(/^\s*(?:[a-z]{1,15}(?:\s+[a-z0-9/]{1,6})?:?\s+|[a-z]\d{1,2}:?\s+)?([2-8]\d)\s*[-–]\s*([2-8]\d)\s*$/);
+  if (bare && Number(bare[1]) <= Number(bare[2])) return { ageMin: Number(bare[1]), ageMax: Number(bare[2]) };
+  const plus = name.match(/(?<![\d.])(\d{1,2})\s*(?:\+|(?:let|lat|anni|rokov|roku|years|jahren?)?\s*(?:a\s*vice|and\s*over|und\s*alter|ed?\s+oltre|i\s+wiecej)\b|(?:let|lat|anni)\s+oltre\b)/);
   if (plus) return { ageMin: Number(plus[1]) };
-  const above = name.match(/\b(?:nad|over|above|ab)\s*(\d{1,2})\s*(?:let|lat|rokov|years|jahren?|anni)\b/);
-  if (above) return { ageMin: Number(above[1]) };
-  const upper = name.match(/\b(?:do|up to|bis)\s*(\d{1,2})\s*(?:let|lat|rokov|years|jahre)\b/);
-  if (upper) return { ageMax: Number(upper[1]) };
+  const above = name.match(/\b(nad|over|above|ab|powyzej)\s*(\d{1,2})\s*(?:let|lat|rokov|roku(?:\s+zycia)?|years|jahren?|anni)\b/);
+  if (above) return { ageMin: Number(above[2]) + (above[1] === "powyzej" ? 1 : 0) };
+  const upper = name.match(/\b(do|up to|bis|ponizej)\s*(\d{1,2})\s*(?:let|lat|rokov|roku(?:\s+zycia)?|years|jahren?|anni)\b/);
+  if (upper) return { ageMax: Math.max(0, Number(upper[2]) - (upper[1] === "ponizej" ? 1 : 0)) };
   return {};
 }
 

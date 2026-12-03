@@ -58,3 +58,8 @@ scripts/.tmp/
 # local CLI link (the Vercel projects are retired)
 .vercel
 /reports/mac-activity/
+
+# local Claude Code state and skill symlinks
+.claude/worktrees/
+.claude/skills/
+.claude/settings.local.json

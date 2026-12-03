@@ -650,6 +650,8 @@ export type Database = {
           updated_at: string
           visibility: string
           facebook_url: string | null
+          og_image_url: string | null
+          icon_url: string | null
           website_url: string | null
         }
         Insert: {
@@ -691,6 +693,8 @@ export type Database = {
           updated_at?: string
           visibility?: string
           facebook_url?: string | null
+          og_image_url?: string | null
+          icon_url?: string | null
           website_url?: string | null
         }
         Update: {
@@ -732,6 +736,8 @@ export type Database = {
           updated_at?: string
           visibility?: string
           facebook_url?: string | null
+          og_image_url?: string | null
+          icon_url?: string | null
           website_url?: string | null
         }
         Relationships: [
@@ -1262,6 +1268,9 @@ export type Database = {
           updated_at: string
           visibility: string
           facebook_url: string | null
+          og_image_url: string | null
+          icon_url: string | null
+          media_checked_at: string | null
           website_url: string | null
         }
         Insert: {
@@ -1289,6 +1298,9 @@ export type Database = {
           updated_at?: string
           visibility?: string
           facebook_url?: string | null
+          og_image_url?: string | null
+          icon_url?: string | null
+          media_checked_at?: string | null
           website_url?: string | null
         }
         Update: {
@@ -1316,6 +1328,9 @@ export type Database = {
           updated_at?: string
           visibility?: string
           facebook_url?: string | null
+          og_image_url?: string | null
+          icon_url?: string | null
+          media_checked_at?: string | null
           website_url?: string | null
         }
         Relationships: []

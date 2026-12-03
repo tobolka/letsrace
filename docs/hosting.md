@@ -56,6 +56,7 @@ Cloudflare cron triggers (UTC) call the Worker's own routes with `CRON_SECRET`
 | `30 5 * * *` | `/api/cron/public-refresh` |
 | `40 5 * * *` | `/api/cron/publication` |
 | `45 5 * * *` | `/api/cron/alerts` |
+| `0 6 * * *` | `/api/cron/owner-mail` |
 
 Each run may use up to 5 minutes of CPU (`limits.cpu_ms`). A failed run shows in the Worker's
 logs; check the effect in the database (for example `weather_history_attempts.started_at`).

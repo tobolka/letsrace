@@ -96,12 +96,6 @@ async function render(name, copy) {
 (async () => {
   for (const [locale, copy] of Object.entries(cards)) await render(locale, copy);
   await render("default", cards.en);
-  await Promise.all([1, 2].map(async (density) => {
-    await sharp(photo)
-      .resize(352 * density, 112 * density, { fit: "cover" })
-      .webp({ quality: 88 })
-      .toFile(join(root, `public/intro-race${density === 2 ? "@2x" : ""}.webp`));
-  }));
 })().catch((error) => {
   console.error(error);
   process.exitCode = 1;

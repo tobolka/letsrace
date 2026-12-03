@@ -29,12 +29,13 @@ export function SeriesGrid({ events, locale, title, size = "default", className,
   if (!series.length) return null;
   const grid = cn("grid grid-cols-2 sm:grid-cols-3", size === "compact" ? "gap-2" : "gap-3");
   const Heading = size === "compact" ? "h3" : "h2";
-  const cards = series.map(({ slug, name, rounds, next }) => (
+  const cards = series.map(({ slug, name, rounds, next, iconUrl }) => (
     <SeriesCard
       key={slug}
       href={localePath(locale, `series/${slug}`)}
       name={name}
       meta={[counted(rounds, "round", locale), next ? fill(raceCopy[locale].nextRound, { date: shortDate(next, locale) }) : null].filter(Boolean).join(" · ")}
+      iconUrl={iconUrl}
       size={size}
     />
   ));

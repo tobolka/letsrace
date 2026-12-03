@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { ArrowRight, CalendarDays, ExternalLink, FileText, Globe, Medal, Trophy, Wind } from "lucide-react";
 import Link from "next/link";
+import { SiteIcon } from "@/components/race/site-media";
 import { track } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 

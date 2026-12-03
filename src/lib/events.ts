@@ -60,6 +60,10 @@ export type EventListItem = {
   resultsUrl: string | null;
   /** The race's Facebook page, else its series'. Organisers often post dates and posters only there. */
   facebookUrl?: string | null;
+  /** Open Graph / social preview image URL from the race's or series' website. */
+  ogImageUrl?: string | null;
+  /** Site icon / favicon URL from the race's or series' website. */
+  iconUrl?: string | null;
   /** When online entry closes, if the organiser says. */
   registrationClosesAt?: string | null;
   listingUrl: string | null;
@@ -80,7 +84,7 @@ export type EventListItem = {
     venue?: string;
     regionCode?: string;
   } | null;
-  series: { id: string; name: string; slug: string } | null;
+  series: { id: string; name: string; slug: string; ogImageUrl?: string | null; iconUrl?: string | null } | null;
   /** Legacy property name: a race/series has a managing organiser, not verified facts. */
   organizerVerified?: boolean;
   /** Where the race was found, on the race's own page only. */
@@ -119,7 +123,20 @@ export type EventFilters = {
   polygon?: [number, number][];
 };
 
-const EVENT_LIST_COLUMNS = `id, slug, name, start_date, end_date, disciplines, formats, audience, age_categories, age_confidence, status, visibility, event_type, competition_type, season, website_url, facebook_url, registration_url, regulations_url, results_url, registration_closes_at, source_kind, level, class_label, uci_class, created_at, last_seen_at, updated_at`;
+const EVENT_LIST_COLUMNS = `id, slug, name, start_date, end_date, disciplines, formats, audience, age_categories, age_confidence, status, visibility, event_type, competition_type, season, website_url, facebook_url, og_image_url, icon_url, registration_url, regulations_url, results_url, registration_closes_at, source_kind, level, class_label, uci_class, created_at, last_seen_at, updated_at`;
+
+/** Only valid https:// URLs without whitespace are accepted as public site media URLs. */
+function httpsMediaUrl(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!/^https:\/\/\S+$/i.test(trimmed)) return null;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:" ? trimmed : null;
+  } catch {
+    return null;
+  }
+}
 
 /** `YYYY-MM-DD`, and a real day — the only date shape this catalogue stores. */
 export function isIsoDay(value: string | null | undefined): value is string {
@@ -150,7 +167,7 @@ export async function listEvents(filters: EventFilters = {}): Promise<EventListI
     .select(
       `${EVENT_LIST_COLUMNS}${filters.includeCategories ? ", categories:event_categories(id,name,age_min,age_max,distance_km,audience)" : ""},
        ${locationSelect},
-       series:series!events_series_id_fkey(id, name, slug, visibility, website_url, facebook_url, age_categories)`,
+       series:series!events_series_id_fkey(id, name, slug, visibility, website_url, facebook_url, og_image_url, icon_url, age_categories)`,
     )
     .order("start_date", { ascending: true })
     .order("id", { ascending: true });
@@ -347,6 +364,8 @@ export type SeriesListItem = {
   description: string | null;
   websiteUrl: string | null;
   facebookUrl?: string | null;
+  ogImageUrl: string | null;
+  iconUrl: string | null;
   countryCode: string | null;
   disciplines: string[];
   ageCategories: string[];
@@ -376,6 +395,8 @@ function mapSeriesRow(row: Record<string, unknown>, eventCount = 0): SeriesListI
     description: (row.description as string) ?? null,
     websiteUrl: publicRaceUrl(row.website_url as string | null),
     facebookUrl: facebookPageUrl(row.facebook_url),
+    ogImageUrl: httpsMediaUrl(row.og_image_url),
+    iconUrl: httpsMediaUrl(row.icon_url),
     countryCode: (row.country_code as string) ?? null,
     disciplines: (row.disciplines as string[]) ?? [],
     ageCategories: (row.age_categories as string[]) ?? [],
@@ -394,7 +415,7 @@ function mapSeriesRow(row: Record<string, unknown>, eventCount = 0): SeriesListI
 }
 
 const SERIES_PUBLIC_COLUMNS =
-  "id, name, slug, short_name, description, website_url, facebook_url, country_code, disciplines, age_categories, age_categories_confirmed_at, audience_hint, series_type, level, competition_type, season, source_url, source_kind, last_seen_at, organizer_verified_at";
+  "id, name, slug, short_name, description, website_url, facebook_url, og_image_url, icon_url, country_code, disciplines, age_categories, age_categories_confirmed_at, audience_hint, series_type, level, competition_type, season, source_url, source_kind, last_seen_at, organizer_verified_at";
 
 async function readSeriesCountsFromEvents(
   supabase: ReturnType<typeof createServerSupabase>,
@@ -532,7 +553,7 @@ async function readPublicSeriesRow(slug: string) {
 }
 
 export const getPublicSeriesRow = cache((slug: string) => unstable_cache(() => readPublicSeriesRow(slug),
-  ["public-series-row-v4", slug], { revalidate: 3600, tags: [PUBLIC_CATALOGUE_TAG, publicSeriesTag(slug)] })());
+  ["public-series-row-v5", slug], { revalidate: 3600, tags: [PUBLIC_CATALOGUE_TAG, publicSeriesTag(slug)] })());
 
 /** Use an independent database read when checking what the public page shows. */
 export async function readPublicSeries(slug: string, readRow = readPublicSeriesRow): Promise<{ series: SeriesListItem; events: EventListItem[] } | null> {
@@ -548,7 +569,7 @@ export async function readPublicSeries(slug: string, readRow = readPublicSeriesR
     .select(
       `${EVENT_LIST_COLUMNS},
        location:locations(id, name, municipality, country_code, lat, lng),
-       series:series!events_series_id_fkey(id, name, slug, visibility, website_url, facebook_url, age_categories)`,
+       series:series!events_series_id_fkey(id, name, slug, visibility, website_url, facebook_url, og_image_url, icon_url, age_categories)`,
     )
     .order("start_date", { ascending: true }).order("id");
   if (eventError) throw new Error(eventError.message);
@@ -561,7 +582,7 @@ export async function readPublicSeries(slug: string, readRow = readPublicSeriesR
 }
 
 export const getSeriesBySlug = cache((slug: string) => unstable_cache(() => readPublicSeries(slug, getPublicSeriesRow),
-  ["public-series-rounds-v6", slug], { revalidate: 3600, tags: [PUBLIC_CATALOGUE_TAG, publicSeriesTag(slug)] })());
+  ["public-series-rounds-v7", slug], { revalidate: 3600, tags: [PUBLIC_CATALOGUE_TAG, publicSeriesTag(slug)] })());
 
 export async function getEventById(id: string) {
   const supabase = createServerSupabase();
@@ -597,7 +618,7 @@ function publicEventDetailQuery(supabase: ReturnType<typeof createServerSupabase
     .select(
       `${EVENT_LIST_COLUMNS}, description, public_revision, organizer_verified_at, practical_details,
        location:locations(id, name, municipality, country_code, lat, lng, venue, region_code),
-       series:series!events_series_id_fkey(id, name, slug, visibility, website_url, facebook_url, age_categories, organizer_verified_at),
+       series:series!events_series_id_fkey(id, name, slug, visibility, website_url, facebook_url, og_image_url, icon_url, age_categories, organizer_verified_at),
        sources:event_sources(source_url, kind),
        categories:event_categories(id, name, age_min, age_max, distance_km, audience)`,
     )
@@ -645,7 +666,7 @@ async function loadPublicEventBySlug(slug: string, prepared?: EventListItem): Pr
 // function has the same native source in the API and page bundles, even when
 // the bundler gives the loader different names. Keep the slug in the key.
 const publicEventDetailCache = (slug: string, prepared?: EventListItem) => unstable_cache(
-  loadPublicEventBySlug.bind(null, slug, prepared), ["public-event-by-slug-v9", slug],
+  loadPublicEventBySlug.bind(null, slug, prepared), ["public-event-by-slug-v10", slug],
   { revalidate: 7 * 24 * 60 * 60, tags: [PUBLIC_CATALOGUE_TAG, publicEventTag(slug)] },
 )();
 
@@ -850,6 +871,9 @@ function sourcesFromRow(row: Record<string, unknown>): { url: string; kind: stri
 function mapEventRow(row: Record<string, unknown>): EventListItem {
   const location = row.location as Record<string, unknown> | null;
   const series = row.series as Record<string, unknown> | null;
+  const visibleSeries = series && String(series.visibility ?? "public") !== "hidden" ? series : null;
+  const seriesOgImageUrl = httpsMediaUrl(visibleSeries?.og_image_url);
+  const seriesIconUrl = httpsMediaUrl(visibleSeries?.icon_url);
   const categories = row.categories as Record<string, unknown>[] | null;
   const outbound = resolveEventOutboundUrls({
     websiteUrl: row.website_url as string | null,
@@ -896,6 +920,8 @@ function mapEventRow(row: Record<string, unknown>): EventListItem {
     regulationsUrl: outbound.regulationsUrl,
     resultsUrl: outbound.resultsUrl,
     facebookUrl: facebookPageUrl(row.facebook_url) ?? facebookPageUrl(series?.facebook_url),
+    ogImageUrl: httpsMediaUrl(row.og_image_url) ?? seriesOgImageUrl,
+    iconUrl: httpsMediaUrl(row.icon_url) ?? seriesIconUrl,
     registrationClosesAt: (row.registration_closes_at as string | null) ?? null,
     listingUrl: outbound.listingUrl,
     sourceKind: String(row.source_kind ?? "scraped"),
@@ -929,11 +955,13 @@ function mapEventRow(row: Record<string, unknown>): EventListItem {
         }
       : null,
     series:
-      series && String(series.visibility ?? "public") !== "hidden"
+      visibleSeries
         ? {
-            id: String(series.id),
-            name: repairText(String(series.name)),
-            slug: String(series.slug),
+            id: String(visibleSeries.id),
+            name: repairText(String(visibleSeries.name)),
+            slug: String(visibleSeries.slug),
+            ...(seriesOgImageUrl ? { ogImageUrl: seriesOgImageUrl } : {}),
+            ...(seriesIconUrl ? { iconUrl: seriesIconUrl } : {}),
           }
         : null,
     sources: sourcesFromRow(row),
@@ -1261,7 +1289,7 @@ const upcomingRacesForOrganiserHost = unstable_cache(async (today: string, host:
     .select(
       `${EVENT_LIST_COLUMNS},
        location:locations(id, name, municipality, country_code, lat, lng),
-       series:series!events_series_id_fkey(id, name, slug, visibility, website_url, facebook_url, age_categories)`,
+       series:series!events_series_id_fkey(id, name, slug, visibility, website_url, facebook_url, og_image_url, icon_url, age_categories)`,
     )
     .eq("visibility", PUBLIC_VISIBILITY)
     .is("merged_into_id", null)

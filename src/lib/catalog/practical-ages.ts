@@ -16,9 +16,11 @@ function agesOf(item: Item, refYear: number): AgeCategory[] {
   const withYears = ageCategoriesFromList([{ name }], { refYear });
   // Children's and youth classes by their name alone. An adult class ("Muži", "Männer/Frauen") keeps what its
   // birth years add: in a regional race the men's class is the open one, which the years show.
-  if (byName.length && byName.every((age) => !ADULT.includes(age))) return byName;
-  const ages = AGE_CATEGORIES.filter((age) => byName.includes(age) || (withYears.includes(age) && ADULT.includes(age)));
-  if (ages.length) return ages;
+  if (byName.length) {
+    if (byName.every((age) => !ADULT.includes(age))) return byName;
+    const ages = AGE_CATEGORIES.filter((age) => byName.includes(age) || (withYears.includes(age) && ADULT.includes(age)));
+    if (ages.length) return ages;
+  }
   return withYears.length ? withYears : parseContestCategories([name], { refYear });
 }
 
@@ -28,14 +30,16 @@ export type RegulationAges = {
   /** The race's own category list (propozice) is read for this edition: what it names is the whole field. */
   ownList: boolean;
   /**
-   * The own list is a class table we understand completely and names both ends of the field (a children's or youth
-   * class and an adult one), so a fee table priced by course ("25 km", "50 km") adds no class the list leaves out:
-   * it is the whole field, whatever the fees say.
+   * The own list is a class table we understand completely and either names both ends of the field (a children's
+   * or youth class and an adult one) or the fee table has no course-priced lines, so the fees add no class the
+   * list leaves out: it is the whole field.
    */
   coversWholeField: boolean;
   labels: string[];
   sourceUrl: string | null;
 };
+
+const COURSE_FEE = /\b\d+\s*km\b|\b(trasa|okruh|strecke|percorso|dystans|runde|maraton|marathon|half|short|long|medium|small|classic|fun|hobby)\b/i;
 
 /**
  * The age classes this edition's regulations name, on our own fixed list.
@@ -66,11 +70,12 @@ export function regulationAges(details: Record<string, Field> | null, refYear: n
   // ("Erwachsene, Jugendliche & Kinder ab 6 Jahre") say who may enter, and a line we cannot place ("R9 ME UCI C2")
   // may be the very class we would otherwise drop.
   const understood = lines.length >= 4 && lines.every((item) => agesOf(item, refYear).length > 0);
+  const pricedByCourse = current("fees").some((item) => !agesOf(item, refYear).length && COURSE_FEE.test(item.label ?? ""));
   return {
     ages: AGE_CATEGORIES.filter((age) => found.has(age)),
     byCourse: current("fees").some((item) => !agesOf(item, refYear).length),
     ownList: listed.size > 0,
-    coversWholeField: understood && names([...KIDS, ...YOUNG_YOUTH, "u17", "youth"]) && names(ADULT),
+    coversWholeField: understood && ((names([...KIDS, ...YOUNG_YOUTH, "u17", "youth"]) && names(ADULT)) || !pricedByCourse),
     labels: [...new Set(all.map((item) => item.label!))],
     sourceUrl: all.find((item) => item.sourceUrl)?.sourceUrl ?? null,
   };

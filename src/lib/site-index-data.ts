@@ -11,7 +11,7 @@ import { repairText } from "@/lib/text";
 
 export const SITE_INDEX_COUNTRIES = ["CZ", "SK", "PL", "DE", "AT", "IT", "CH"];
 
-type SiteIndexSeries = { slug: string; name: string; rounds: number; next: string | null };
+type SiteIndexSeries = { slug: string; name: string; rounds: number; next: string | null; iconUrl?: string | null };
 type SiteIndexSoon = {
   id: string;
   slug: string;

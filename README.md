@@ -13,7 +13,7 @@ Map-first cycling race calendar and finder for kids and adults across Central Eu
 - Supabase (Postgres + PostGIS)
 - Leaflet raster map (Carto Voyager tiles, a small custom runtime in `public/maps/light-v1`)
 - Watcher with layered extraction (JSON-LD → host adapters → generic)
-- Admin for sources, discovery queue, **manual event create/edit with field locks**
+- Admin for owner tasks, user inbox, and **manual event create/edit with field locks**
 
 ## Hosting
 
@@ -36,18 +36,16 @@ npm run dev
 
 ## Admin features
 
-- Paste federation / series / race URLs (bulk)
-- Extraction preview before trusting a page
-- Discovery queue (accept/reject found links)
-- **Add event manually** with URL + full field edit
-- **Edit scraped events** and lock fields so the watcher will not overwrite them
-- Run watcher on demand; the cron triggers in `wrangler.jsonc` call the `/api/cron/*` jobs daily (Cloudflare Workers)
+- **Owner tasks** (`/admin`): items that need manual review or a decision
+- **User inbox** (`/admin/inbox`): reported races, race proposals and organiser claims
+- **Events catalogue** (`/admin/events`): search and filter events, edit scraped events and lock fields so the pipeline will not overwrite them
+- **Add event manually** (`/admin/events/new`): URL + full field edit
 
 ## Watcher
 
 `GET/POST /api/cron/watch` with `Authorization: Bearer $CRON_SECRET`
 
-Polls due `watched_urls`, hashes content, extracts events, discovers child links, respects locked overrides. Cron runs twice daily (05:00 and 17:00 UTC) on the Hobby plan.
+Polls due `watched_urls`, hashes content, extracts events, discovers child links, and respects locked overrides. Source reading and heavy browser/AI steps run on the Mac runner (`scripts/local-runner.cjs`), while scheduled server jobs run daily via Cloudflare Workers cron triggers (`wrangler.jsonc` — see [docs/hosting.md](docs/hosting.md)).
 
 ## Paid JSON API
 
@@ -59,4 +57,4 @@ Structured JSON endpoints under `/api/v1/*` (`GET /api/v1/events`, `GET /api/v1/
 
 ## Locales
 
-`en` (default), `cs`, `pl`, `sk` — race names stay in the original language.
+`cs` (default), `en`, `pl`, `sk`, `de` — race names stay in the original language.

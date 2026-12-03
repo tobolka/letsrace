@@ -635,15 +635,19 @@ export function addDaysIso(iso: string, days: number): string {
   return new Date(Date.parse(`${iso}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 }
 
+export type SeriesSummary = { slug: string; name: string; rounds: number; next: string | null; iconUrl?: string | null };
+
 /** The series running in a set of races, most rounds first. */
-export function seriesIn(events: EventListItem[], locale?: Locale): { slug: string; name: string; rounds: number; next: string | null }[] {
+export function seriesIn(events: EventListItem[], locale?: Locale): SeriesSummary[] {
   const today = new Date().toISOString().slice(0, 10);
-  const by = new Map<string, { slug: string; name: string; rounds: number; next: string | null }>();
+  const by = new Map<string, SeriesSummary>();
   for (const e of events) {
     if (!e.series) continue;
     const s = by.get(e.series.slug) ?? { slug: e.series.slug, name: e.series.name, rounds: 0, next: null };
     s.rounds += 1;
     if (e.startDate >= today && (!s.next || e.startDate < s.next)) s.next = e.startDate;
+    const iconUrl = e.series.iconUrl ?? e.iconUrl;
+    if (iconUrl && !s.iconUrl) s.iconUrl = iconUrl;
     by.set(e.series.slug, s);
   }
   return [...by.values()].sort((a, b) => b.rounds - a.rounds || a.name.localeCompare(b.name, locale));

@@ -1,7 +1,8 @@
 import { Fragment } from "react";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Trophy } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
+import { SiteIcon } from "@/components/race/site-media";
 import { BrandBar } from "@/components/shell/section-header";
 import { StickyPageTitle } from "@/components/browse/sticky-page-title";
 import {

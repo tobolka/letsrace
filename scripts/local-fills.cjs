@@ -13,9 +13,11 @@ const { psql } = require('./local-sync.cjs');
 
 // regulations_url is not carried here any more: it goes to the server as a proposal through the gate
 // (scripts/pipeline2-local-regulations.ts), with the words it rests on. LOCAL_FILL_REGULATIONS=1 brings it back.
-const EVENT_FIELDS = ['website_url', 'registration_url', ...(process.env.LOCAL_FILL_REGULATIONS === '1' ? ['regulations_url'] : []), 'results_url', 'class_label', 'competition_type', 'description', 'level', 'uci_class', 'formats', 'registration_opens_at', 'registration_closes_at', 'disciplines', 'facebook_url'];
+const EVENT_FIELDS = ['website_url', 'registration_url', ...(process.env.LOCAL_FILL_REGULATIONS === '1' ? ['regulations_url'] : []), 'results_url', 'class_label', 'competition_type', 'description', 'level', 'uci_class', 'formats', 'registration_opens_at', 'registration_closes_at', 'disciplines', 'facebook_url', 'og_image_url', 'icon_url'];
+const SERIES_FIELDS = ['facebook_url', 'og_image_url', 'icon_url'];
 /** Categories are one fact: their companions move only with them. */
 const AGE_FIELDS = ['age_categories', 'age_confidence', 'audience'];
+const AGE_LOCKS = ['categories', 'event_categories', ...AGE_FIELDS];
 const LOCATION_FIELDS = ['lat', 'lng', 'geog', 'geocode_query', 'geocode_status'];
 const isEmpty = value => value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0) || (typeof value === 'object' && value !== null && !Array.isArray(value) && Object.keys(value).length === 0);
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
@@ -67,6 +69,7 @@ function eventFills(work, base, target) {
   base ??= {};
   // Not the same edition any more, so nothing the Mac read about it applies.
   if (work.start_date !== target.start_date || work.name !== target.name) return null;
+  const locks = target.locked_fields ?? [];
   const after = {}, before = {};
   for (const field of EVENT_FIELDS) {
     if (!isEmpty(work[field]) && isEmpty(base[field]) && isEmpty(target[field])) { after[field] = work[field]; before[field] = target[field] ?? null; }
@@ -75,8 +78,19 @@ function eventFills(work, base, target) {
   if (betterWebsite(work.website_url, base.website_url, target.website_url)) { after.website_url = work.website_url; before.website_url = target.website_url; }
   const practical = practicalFill(work, base, target);
   if (practical) { after.practical_details = practical; before.practical_details = target.practical_details ?? {}; }
-  if (!isEmpty(work.age_categories) && isEmpty(base.age_categories) && isEmpty(target.age_categories)) {
+  const ageLocked = AGE_LOCKS.some(lock => locks.includes(lock));
+  const emptyAgeFill = !isEmpty(work.age_categories) && isEmpty(base.age_categories) && isEmpty(target.age_categories);
+  const explicitAgeUpgrade = !isEmpty(work.age_categories) && work.age_confidence === 'explicit'
+    && !isEmpty(target.age_categories) && target.age_confidence !== 'explicit' && base.age_confidence !== 'explicit';
+  if (!ageLocked && (emptyAgeFill || explicitAgeUpgrade)) {
     for (const field of AGE_FIELDS) if (!same(work[field], target[field])) { after[field] = work[field]; before[field] = target[field] ?? null; }
+  }
+  const workSeen = work.last_seen_at ? Date.parse(work.last_seen_at) : NaN;
+  const targetSeen = target.last_seen_at ? Date.parse(target.last_seen_at) : NaN;
+  if (Number.isFinite(workSeen) && !locks.includes('last_seen_at')
+    && (!target.last_seen_at || !Number.isFinite(targetSeen) || workSeen - targetSeen > 60 * 60_000)) {
+    after.last_seen_at = work.last_seen_at;
+    before.last_seen_at = target.last_seen_at ?? null;
   }
   return Object.keys(after).length ? { after, before } : null;
 }
@@ -90,41 +104,70 @@ function locationFill(work, base, target) {
   return { after, before };
 }
 
-const rows = (database, query) => new Map(JSON.parse(psql(database, `select coalesce(json_agg(t), '[]') from (${query}) t`)).map(row => [row.id, row]));
+/** Series links and branding, only where empty in both the copy and on the server. */
+function seriesFills(work, base, target) {
+  if (!work || !target) return null;
+  base ??= {};
+  if (work.slug !== target.slug) return null;
+  const after = {}, before = {};
+  for (const field of SERIES_FIELDS) {
+    if (!isEmpty(work[field]) && isEmpty(base[field]) && isEmpty(target[field])) { after[field] = work[field]; before[field] = target[field] ?? null; }
+  }
+  return Object.keys(after).length ? { after, before } : null;
+}
 
-function fillPlan(directory, { work = 'letsrace', base = 'letsrace_baseline', target, maxRaces = 40, maxPlaces = 40, gate = null }) {
+const readRows = (queryFn, database, query) => new Map(JSON.parse(queryFn(database, `select coalesce(json_agg(t), '[]') from (${query}) t`)).map(row => [row.id, row]));
+
+function fillPlan(directory, { work = 'letsrace', base = 'letsrace_baseline', target, maxRaces = 40, maxPlaces = 40, maxSeries = 40, maxSeen = 500, gate = null, query = psql }) {
   mkdirSync(directory, { recursive: true });
-  const columns = ['id', 'name', 'start_date', 'merged_into_id', 'practical_details', ...EVENT_FIELDS, ...AGE_FIELDS].join(',');
+  const columns = ['id', 'name', 'start_date', 'merged_into_id', 'practical_details', 'last_seen_at', ...EVENT_FIELDS, ...AGE_FIELDS].join(',');
   // Upcoming races only: an old edition's details help nobody enough to refresh its page.
-  const eventsFrom = database => rows(database, `select ${columns} from public.events where start_date >= current_date`);
+  const eventsFrom = database => readRows(query, database, `select ${columns} from public.events where start_date >= current_date`);
   const [workEvents, baseEvents, targetEvents] = [eventsFrom(work), eventsFrom(base), eventsFrom(target)];
-  const targetLocks = rows(target, `select event_id as id, locked_fields from public.event_overrides`);
+  const targetLocks = readRows(query, target, `select event_id as id, locked_fields from public.event_overrides`);
   const changes = [];
-  let waiting = 0, races = 0;
+  let waiting = 0, races = 0, seenRaces = 0;
   const filled = new Map();
+  const fields = {};
   for (const [id, row] of workEvents) {
     const held = targetEvents.get(id);
     const checked = gate ? { ...row, practical_details: confirmedDetails(row.practical_details, gate[id]) } : row;
     const fill = eventFills(checked, baseEvents.get(id), held && { ...held, locked_fields: targetLocks.get(id)?.locked_fields });
     if (!fill) continue;
+    const keys = Object.keys(fill.after);
+    const seenOnly = keys.length === 1 && keys[0] === 'last_seen_at';
+    if (seenOnly) {
+      if (seenRaces >= maxSeen) continue;
+      seenRaces++;
+      for (const field of keys) fields[field] = (fields[field] ?? 0) + 1;
+      changes.push({ tab: 'public.events', pk: { id }, owner: id, op: 'update', before: fill.before, after: fill.after });
+      continue;
+    }
     if (races >= maxRaces) { waiting++; continue; }
     races++;
-    filled.set(id, Object.keys(fill.after));
+    filled.set(id, keys);
+    for (const field of keys) fields[field] = (fields[field] ?? 0) + 1;
     changes.push({ tab: 'public.events', pk: { id }, owner: id, op: 'update', before: fill.before, after: fill.after });
   }
   if (filled.size) {
     const list = [...filled.keys()].map(id => `'${id}'::uuid`).join(',');
-    const known = new Set(JSON.parse(psql(base, `select coalesce(json_agg(id), '[]') from public.event_facts where event_id in (${list})`)));
+    const known = new Set(JSON.parse(query(base, `select coalesce(json_agg(id), '[]') from public.event_facts where event_id in (${list})`)));
     // Evidence travels with the field it proves.
-    const facts = JSON.parse(psql(work, `select coalesce(json_agg(t), '[]') from public.event_facts t where event_id in (${list}) and status = 'active'`));
-    for (const fact of facts) if (!known.has(fact.id) && (filled.get(fact.event_id).includes(fact.field) || String(fact.field).startsWith('practical.') && filled.get(fact.event_id).includes('practical_details') && (!gate || confirmedDetails(workEvents.get(fact.event_id)?.practical_details, gate[fact.event_id])[String(fact.field).slice(10)]))) changes.push({ tab: 'public.event_facts', pk: { id: fact.id }, owner: fact.event_id, op: 'insert', after: fact });
-    const hasCategories = new Set(JSON.parse(psql(target, `select coalesce(json_agg(distinct event_id), '[]') from public.event_categories where event_id in (${list})`)));
-    const categories = JSON.parse(psql(work, `select coalesce(json_agg(t), '[]') from public.event_categories t where event_id in (${list})`));
+    const facts = JSON.parse(query(work, `select coalesce(json_agg(t), '[]') from public.event_facts t where event_id in (${list}) and status = 'active'`));
+    for (const fact of facts) {
+      const changedFields = filled.get(fact.event_id);
+      const matchesFact = changedFields.includes(fact.field)
+        || (fact.field === 'age_categories' && changedFields.includes('age_confidence'))
+        || (String(fact.field).startsWith('practical.') && changedFields.includes('practical_details') && (!gate || confirmedDetails(workEvents.get(fact.event_id)?.practical_details, gate[fact.event_id])[String(fact.field).slice(10)]));
+      if (!known.has(fact.id) && matchesFact) changes.push({ tab: 'public.event_facts', pk: { id: fact.id }, owner: fact.event_id, op: 'insert', after: fact });
+    }
+    const hasCategories = new Set(JSON.parse(query(target, `select coalesce(json_agg(distinct event_id), '[]') from public.event_categories where event_id in (${list})`)));
+    const categories = JSON.parse(query(work, `select coalesce(json_agg(t), '[]') from public.event_categories t where event_id in (${list})`));
     for (const category of categories) if (filled.get(category.event_id).includes('age_categories') && !hasCategories.has(category.event_id)) changes.push({ tab: 'public.event_categories', pk: { id: category.id }, owner: category.event_id, op: 'insert', after: category });
   }
   // A place is not tied to one race, and nothing about a pin needs a page refreshed at once.
   const placeColumns = 'id,lat,lng,geog is not null as geog,geocode_query,geocode_status';
-  const placesFrom = (database, where) => rows(database, `select ${placeColumns} from public.locations where ${where}`);
+  const placesFrom = (database, where) => readRows(query, database, `select ${placeColumns} from public.locations where ${where}`);
   const workPlaces = placesFrom(work, 'lat is not null'), basePlaces = placesFrom(base, 'lat is null'), targetPlaces = placesFrom(target, 'lat is null');
   let places = 0;
   for (const [id, row] of workPlaces) {
@@ -136,14 +179,23 @@ function fillPlan(directory, { work = 'letsrace', base = 'letsrace_baseline', ta
     places++;
     changes.push({ tab: 'public.locations', pk: { id }, op: 'update', before: fill.before, after: fill.after });
   }
+  const seriesColumns = ['id', 'slug', ...SERIES_FIELDS].join(',');
+  const seriesFrom = database => readRows(query, database, `select ${seriesColumns} from public.series`);
+  const [workSeries, baseSeries, targetSeries] = [seriesFrom(work), seriesFrom(base), seriesFrom(target)];
+  let series = 0;
+  for (const [id, row] of workSeries) {
+    const fill = seriesFills(row, baseSeries.get(id), targetSeries.get(id));
+    if (!fill) continue;
+    if (series >= maxSeries) { waiting++; continue; }
+    series++;
+    changes.push({ tab: 'public.series', pk: { id }, op: 'update', before: fill.before, after: fill.after });
+  }
   const file = join(directory, 'changes.ndjson'), body = changes.map(change => JSON.stringify(change)).join('\n');
   writeFileSync(file, body);
   const sha256 = createHash('sha256').update(body).digest('hex');
   // This module is the review for this kind of change: nothing else can reach the file.
-  const fields = {};
-  for (const field of [...filled.values()].flat()) fields[field] = (fields[field] ?? 0) + 1;
-  writeFileSync(join(directory, 'plan.json'), JSON.stringify({ at: new Date().toISOString(), reviewedAt: new Date().toISOString(), kind: 'fill-empty', rows: changes.length, races, places, waiting, sha256, fields }, null, 2));
-  return { file, sha256, rows: changes.length, races, places, waiting };
+  writeFileSync(join(directory, 'plan.json'), JSON.stringify({ at: new Date().toISOString(), reviewedAt: new Date().toISOString(), kind: 'fill-empty', rows: changes.length, races, seenRaces, places, series, waiting, sha256, fields }, null, 2));
+  return { file, sha256, rows: changes.length, races, seenRaces, places, series, waiting };
 }
 
-module.exports = {betterWebsite, confirmedDetails, valueHash, fillPlan, eventFills, practicalFill, locationFill, EVENT_FIELDS, AGE_FIELDS };
+module.exports = {betterWebsite, confirmedDetails, valueHash, fillPlan, eventFills, practicalFill, locationFill, seriesFills, EVENT_FIELDS, SERIES_FIELDS, AGE_FIELDS };

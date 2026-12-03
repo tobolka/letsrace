@@ -2,17 +2,26 @@ import { expect, it, vi } from "vitest";
 import { enrichPracticalDetails, regulationsMayBeReplaced, saveFoundLinks } from "@/lib/catalog/practical-enrichment";
 import { LlmUnavailable } from "@/lib/llm/anthropic";
 
-const mocks = vi.hoisted(() => ({ from: vi.fn(), rpc: vi.fn(), read: vi.fn(), mark: vi.fn(), checkpoint: vi.fn(), ask: vi.fn(), secondRace: false, website: "https://club.test/" as string | null, regulations: null as string | null, rows: null as Record<string, unknown>[] | null }));
+const mocks = vi.hoisted(() => ({ from: vi.fn(), rpc: vi.fn(), read: vi.fn(), alreadyRead: vi.fn(async () => false), mark: vi.fn(), checkpoint: vi.fn(), ask: vi.fn(), secondRace: false, website: "https://club.test/" as string | null, regulations: null as string | null, rows: null as Record<string, unknown>[] | null, updates: [] as { table: string; payload: Record<string, unknown> }[] }));
 vi.mock("@/lib/supabase/server", () => ({ createServerSupabase: () => ({ from: mocks.from, rpc: mocks.rpc }) }));
 vi.mock("@/lib/supabase/read-all", () => ({ readAllRows: async (query: (from: number, to: number) => { table: string }) => query(0, 999).table === "events" ? (mocks.rows ?? (mocks.secondRace ? ["race", "second"] : ["race"]).map(id => ({ id, name: "Fixture race", start_date: "2027-05-01", public_revision: "revision", practical_details: {}, website_url: mocks.website, regulations_url: mocks.regulations, location: { country_code: "CZ" } }))) : [] }));
 vi.mock("@/lib/catalog/regulation-ages", () => ({ readDocument: mocks.read }));
-vi.mock("@/lib/catalog/facts", () => ({ alreadyRead: async () => false, markRead: mocks.mark }));
+vi.mock("@/lib/catalog/facts", () => ({ alreadyRead: mocks.alreadyRead, markRead: mocks.mark }));
 vi.mock("@/lib/llm/anthropic", async original => ({ ...await original<object>(), askJson: mocks.ask }));
 
 it("saves useful work but leaves a capped document walk retryable rather than stamping it complete", async () => {
   mocks.from.mockImplementation(table => {
-    const query: Record<string, unknown> = { table, single: async () => ({ data: { public_revision: "revision", practical_details: {} }, error: null }), upsert: mocks.checkpoint };
-    for (const name of ["select", "eq", "gte", "lte", "is", "not", "or", "order", "range", "in"]) query[name] = () => query;
+    const query: Record<string, unknown> = {
+      table,
+      single: async () => ({ data: { public_revision: "revision", practical_details: {} }, error: null }),
+      maybeSingle: async () => ({ data: null, error: null }),
+      upsert: mocks.checkpoint,
+      update: (payload: Record<string, unknown>) => { mocks.updates.push({ table, payload }); return query; },
+      insert: async () => ({ error: null }),
+    };
+    for (const name of ["select", "eq", "gte", "lte", "is", "not", "or", "order", "range", "in"]) {
+      query[name] = () => Object.assign(Promise.resolve({ error: null }), query);
+    }
     return query;
   });
   mocks.checkpoint.mockResolvedValue({ error: null });
@@ -272,4 +281,36 @@ it("upgrades generic series rules regulations_url only when core practical detai
   } finally {
     if (previousImpl) mocks.from.mockImplementation(previousImpl);
   }
+});
+
+it("touches last_seen_at when apply is true and read is not partial, on both unchanged short-circuit and saved reads", async () => {
+  mocks.updates = [];
+  mocks.read.mockClear();
+  mocks.mark.mockClear();
+  mocks.read.mockResolvedValue({ text: "Fixture race 1. 5. 2027", html: null });
+
+  // 1. Dry-run (apply omitted) does not touch last_seen_at
+  mocks.alreadyRead.mockResolvedValueOnce(true);
+  await enrichPracticalDetails({ ids: ["race"], structuredOnly: true });
+  expect(mocks.updates).toEqual([]);
+
+  // 2. Unchanged short-circuit with apply: true and !partial touches last_seen_at
+  mocks.alreadyRead.mockResolvedValueOnce(true);
+  const unchanged = await enrichPracticalDetails({ ids: ["race"], structuredOnly: true, apply: true });
+  expect(unchanged.unchanged).toBe(1);
+  expect(mocks.updates).toEqual([{ table: "events", payload: { last_seen_at: expect.any(String) } }]);
+
+  // 3. Full save path with apply: true and !partial touches last_seen_at
+  mocks.updates = [];
+  mocks.alreadyRead.mockResolvedValueOnce(false);
+  const applied = await enrichPracticalDetails({ ids: ["race"], structuredOnly: true, apply: true });
+  expect(applied.read).toBe(1);
+  expect(mocks.updates).toEqual([{ table: "events", payload: { last_seen_at: expect.any(String) } }]);
+
+  // 4. Partial read does NOT touch last_seen_at even when apply: true (both save path and alreadyRead path)
+  mocks.updates = [];
+  mocks.read.mockResolvedValueOnce({ text: "Fixture source text", html: `<h1>Fixture race</h1>${Array.from({ length: 9 }, (_, n) => `<a href="/rules-${n}.pdf">Rules ${n}</a>`).join("")}` });
+  mocks.alreadyRead.mockResolvedValueOnce(true);
+  await enrichPracticalDetails({ ids: ["race"], structuredOnly: true, apply: true });
+  expect(mocks.updates).toEqual([]);
 });

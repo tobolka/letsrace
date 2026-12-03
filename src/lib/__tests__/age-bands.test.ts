@@ -130,4 +130,33 @@ describe("class names read from regulations", () => {
     expect(one("90 km MTB")).toEqual([]);
     expect(one("Early Bird")).toEqual([]);
   });
+
+  it("reads Italian slash ranges and oltre bounds", () => {
+    expect(one("18/29 anni")).toEqual(["junior", "amateur"]);
+    expect(one("GENTLEMAN 1 50/54 anni")).toEqual(["masters"]);
+    expect(one("Super G/A 60/64 anni")).toEqual(["masters"]);
+    expect(one("Super G/B 65 ed oltre")).toEqual(["masters"]);
+    expect(one("Woman A 19/39 anni")).toEqual(["amateur"]);
+    expect(one("40 anni ed oltre")).toEqual(["masters"]);
+    expect(one("75 anni oltre")).toEqual(["masters"]);
+    expect(one("Quota entro il 31/10")).toEqual([]);
+  });
+
+  it("reads Polish age bounds", () => {
+    expect(one("M2 poniżej 30 roku życia")).toEqual(["amateur"]);
+    expect(one("K2 poniżej 35 lat")).toEqual(["amateur"]);
+    expect(one("M7 71 lat i więcej")).toEqual(["masters"]);
+    expect(one("M6 powyżej 59 lat")).toEqual(["masters"]);
+    expect(one("Dzieci poniżej 15 lat")).toEqual(["u7", "u9", "u11", "u13", "u15", "kids", "youth"]);
+  });
+
+  it("reads coded-label plus bare numeric age bands without matching distances or dates", () => {
+    expect(one("M3 30-39")).toEqual(["amateur"]);
+    expect(one("K4 40-49")).toEqual(["masters"]);
+    expect(one("Ž2: 40-59")).toEqual(["masters"]);
+    expect(one("30-39 km")).toEqual([]);
+    expect(one("Einsteiger 30-40 km")).toEqual([]);
+    expect(one("20-30.05.2027")).toEqual([]);
+    expect(one("Start 08:30-09:40")).toEqual([]);
+  });
 });

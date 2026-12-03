@@ -1,14 +1,14 @@
-# Pipeline verze 2: návrh a plán stavby
+# Pipeline verze 2: návrh a stav
 
-> **Hosting moved from Vercel to Cloudflare Workers on 2026-11-20.** Mentions of Vercel, `vercel.json`, Vercel limits or Vercel Cron in this note describe the past. Current setup: [hosting.md](hosting.md).
+> **Hosting moved from Vercel to Cloudflare Workers on 2026-11-20.** Mentions of Vercel, `vercel.json`, Vercel limits or Vercel Cron in historical parts of this note describe the past. Current setup: [hosting.md](hosting.md).
 
-Stav k 11. 11. 2026: návrh, nic z toho neběží. Druhé znění, po připomínkách Codexu z téhož dne; co se jimi změnilo, je na konci. Vychází z měření verze 1 a z odpovědí vlastníka: celý provoz do 10 USD měsíčně, Mac běží přes den i v noci (ale je to notebook), agent může být Claude i Codex, o komerčním využití zatím není rozhodnuto.
+Původní návrh z 11. 11. 2026 (druhé znění po připomínkách Codexu z téhož dne); většina částí už běží v provozu (viz přehled stavu níže). Vychází z měření verze 1 a z požadavků vlastníka: provoz do 10 USD měsíčně, Mac běží přes den i v noci (ale je to notebook), agent běží na Codexu přes `agent-desk.cjs`.
 
 Navazuje na [systém doplňování závodů](race-completion-system.md), [pravidla ročníků](annual-editions.md) a návrh agenta (v části 7 níže). Ty zůstávají v platnosti. Tento dokument mění **jak se práce plánuje, doručuje a hlídá**, ne jak se čtou stránky.
 
 ## Co už je a co ne
 
-Stav k 11. 11. 2026 večer. ✅ je a běží · 🔶 je zčásti · ⬜ není.
+Průběžný stav (aktualizováno k 20. 11. 2026). ✅ je a běží · 🔶 je zčásti · ⬜ není.
 
 | Oblast | Co | Stav | Poznámka |
 | --- | --- | --- | --- |
@@ -222,24 +222,6 @@ Rozšiřuje návrh z 10. 11. (smazaný dokument `race-agent.md`, v historii gitu
 - **Barvy:** zelená, když se pracovníci hlásí a nic splatného nečeká déle, než má; platí i v den, kdy nebylo co dělat. Žlutá, když práce stojí z důvodu mimo nás (rozpočet, pořadatel nevydal, zavřený web). Červená, když se pracovník neozval, nebo přibývá zastavených položek.
 - **Widget na ploše:** stávající aplikace `macos/LetsRaceMonitor` dostane okno bez rámu na úrovni plochy se stejným souhrnem. Staví se stejným `swiftc` jako dnes. Nativní widget přes WidgetKit vyžaduje plný Xcode, který na Macu není.
 
-## Hosting a ceny
-
-| Možnost | Cena měsíčně | CPU | Komerční použití |
-| --- | --- | --- | --- |
-| Vercel Hobby (dnes) | 0 | 4 h, pak se funkce zastaví | ne |
-| Vercel Pro | 20 USD a spotřeba | podle spotřeby | ano |
-| Cloudflare Workers Paid | 5 USD | 30 mil. ms (8,3 h) v ceně, další milion ms 0,02 USD | ano |
-| Cloudflare Workers Free | 0 | 10 ms na požadavek, na stránku závodu nestačí | ano |
-
-**Rozpočet nevychází tak hladce, jak tvrdilo první znění.** Cloudflare 5 USD a API 5 USD je celý strop bez rezervy; už 9,5 hodiny CPU znamená 5,09 USD, tedy 10,09 dohromady, a to bez služeb, které adaptér OpenNext potřebuje pro mezipaměť stránek (R2, KV nebo D1, fronta obnov). Při přesunu na Cloudflare by proto strop API musel klesnout na 4 USD, nebo by přesun musel počkat, až agent z předplatného API prokazatelně odlehčí.
-
-**Doporučení:**
-
-1. **Supabase zůstává na bezplatném tarifu.** Limit je 5 GB necachovaného a zvlášť 5 GB cachovaného přenosu; říjnových 5,77 GB bylo necachovaných a šlo hlavně o čtení webu. Kolik z dnešního přenosu dělají výpisy katalogu pro Mac, není změřeno; odhad je do 1 GB měsíčně.
-2. **Nejdřív změřit, co na Vercelu zbude.** Po přesunu každé úlohy na pozadí zapsat denní CPU a zvlášť podíl veřejných stránek a robotů. Teprve z toho je vidět, jestli přesun hostingu něco řeší.
-3. **Cloudflare až po jednodenní zkoušce.** Neověřené je, jestli Next.js 16.4 poběží přes OpenNext se vším, co web používá, a kolik bude stát mezipaměť. Zkouška musí vrátit naměřené CPU na stránku, počet požadavků a seznam potřebných služeb s cenou.
-4. Přesun databáze na Cloudflare D1 nedoporučuji: PostGIS, přihlašování, pravidla přístupu a 82 migrací by se přepisovaly bez přínosu.
-
 ## Souběh s verzí 1
 
 Dvě úplné pipeline vedle sebe ne: četly by stejné weby dvakrát a platily AI dvakrát. Místo toho jeden úzký průchod celou cestou, nejdřív na uložených vstupech, a teprve podle výsledku další.
@@ -250,67 +232,6 @@ Dvě úplné pipeline vedle sebe ne: četly by stejné weby dvakrát a platily A
 | fronta, pronájmy, historie pokusů, hlášení pracovníků | `local-pull`, `local-sync`, `local-diff`, `local-fills`, dočasná databáze → návrhy a brána | `keep-fresh.sh`, `refresh-data.sh` |
 | ověřování citací, totožnost, ročníky, sloučení s historií | úlohy ve `vercel.json` → cloudový pracovník, po jedné | serverové úlohy `watch`, `explore`, `source-health`, `geocode`, `ai-review` |
 | žádosti o obnovu webu, `event_facts`, `pipeline_candidates` | kontrola každé stránky → kontrola podle druhu změny | |
-
-## Plán stavby
-
-Tři kroky jsou pevné. Co přijde po nich, se rozhodne z naměřeného výsledku třetího.
-
-**Platí pro všechno:**
-
-- Nejdřív přečíst `AGENTS.md` a tento dokument. Neměnit čtečky, pokud to zadání neříká.
-- Každá změna má test. Hotovo je, až projde `npm test` a příkaz uvedený u kroku.
-- Do produkční databáze se zapisuje jen jmenovanou migrací. Migrace jen přidávají.
-- Commity, které nemění web, končí `[no deploy]`. Nepushovat bez pokynu.
-- Po změně kódu pro Mac spustit `node scripts/with-node.cjs scripts/install-local-runner.cjs` a ověřit jeden průchod z cesty s mezerou (`~/Library/Application Support/LetsRace/runtime`).
-- Výsledek zapsat do `reports/pipeline-v2/<krok>/RESULT.md`: co se změřilo před a po.
-
-### Krok A: Pravdivý stav verze 1 (1 až 2 dny)
-
-1. V `scripts/local-cycle.cjs` (`upkeep`, řádky 192 až 203) přestat číst kód 2 jako jediné „odloženo“. Skripty kroků vypíšou řádek `step_outcome` s jedním z: hotovo, částečný výsledek, vypršel čas bez výsledku, chybí schopnost, došel rozpočet, pořadatel nevydal, selhání s kódem důvodu.
-2. Průchod s jakýmkoli selháním kroku se nejmenuje `finished`.
-3. `src/lib/pipeline2/status.ts`: souhrn podle části 9, složený z uložených výsledků. Test nad dnešními `result.json`.
-4. Zapsat skutečný stav čísel, která první znění četlo špatně: které z 16 blokovaných úloh čtení nepatří pozastaveným zdrojům a proč; rozdělení 742 kontrol podle části 5.
-
-Hotovo: `npm run pipeline:status -- --json` nad dnešními daty ukáže `radNet` a `radNetNew` jako selhání s důvodem `robot_check` a `regulations` jako vypršený čas, ne jako odložené.
-
-### Krok B: Odklady ve verzi 1 (1 až 2 dny)
-
-1. `upkeep` ukládá počet selhání a čas dalšího pokusu podle části 1. Počítají se jen skutečná selhání.
-2. Odklad se sdílí podle hostitele (`radNet` a `radNetNew`).
-3. Po pátém selhání týdenní pokus; po úspěchu vynulování. Ruční obnova: `npm run pipeline:status -- --retry=<krok>`.
-4. Test v `scripts/test-local-cycle.cjs`: pět selhání zastaví krok; vypršený rozpočet AI ho nezastaví; úspěch po týdenním pokusu ho vrátí.
-
-Hotovo: za 24 hodin provozu žádný krok nemá víc než 3 selhání (dnes až 31) a souhrn zůstane zelený v den, kdy nebylo nic splatného.
-
-### Krok C: Jeden průchod celou cestou (5 až 8 dní)
-
-Jedno pole od převzetí úlohy po obnovu webu: **odkaz na propozice** (`regulations_url`), protože je hlavním číslem [systému doplňování](race-completion-system.md) a doplňuje se jen do prázdného pole.
-
-1. Mapa zapisujících cest (část 3) jako dokument, bez kódu.
-2. Migrace: tabulka `pipeline_proposals`, druh úlohy `find_documents`, výčet důvodů.
-3. `queue.ts` nad stávajícími funkcemi a čtyři testy souběhu z části 1.
-4. Výdej a čtečka podle části 2 na Macu: `harvest-site-documents.ts` dostane režim jedné položky se zadáním ze souboru a výstupem do souboru, spuštěný s vlastním prostředím.
-5. Brána pro tento jeden druh návrhu a zápis v transakci, která založí úlohu obnovy.
-6. **Stín:** přehrát uložené vstupy posledních dvou týdnů a porovnat s tím, co verze 1 odeslala. Rozdíly přečíst.
-7. **Omezený ostrý rozsah:** závody v Česku a na Slovensku v příštích 90 dnech, verze 1 pro ně tento krok vypne.
-
-Měří se, na ručně ověřeném vzorku 30 závodů a z provozu: správnost přijatých odkazů (závod i ročník), nově doplněné a skutečně vyřešené položky, doba od nálezu po žádost o obnovu a po ověření na webu, a cena za použitelný výsledek. Administrativně uzavřené položky se nepočítají.
-
-Hotovo: tabulka těchto čísel proti verzi 1 na stejném rozsahu.
-
-### Po kroku C: rozhodnutí podle čísel
-
-Kandidáti, v pořadí, jak je dnes odhaduji. Každý má vlastní zadání až po rozhodnutí.
-
-| Další krok | Udělat, když |
-| --- | --- |
-| Další druhy návrhů (praktické údaje, nové závody, změny vyplněných polí) a konec `local-sync` | krok C je aspoň stejně správný jako verze 1 a doručuje rychleji |
-| Přehrání 89 případů ročníků (část 4) | kdykoli; je to čtení, ne stavba |
-| Roztřídění 742 kontrol a kontrola podle druhu změny (část 5) | kdykoli po kroku A |
-| Cloudový pracovník, úlohy po jedné (část 6) | Vercel zůstává nad 4 h, nebo vadí výpadky při zavřeném notebooku |
-| Agent v režimu návrhů, druh po druhu (část 7) | je ověřené přihlášení a limity pro noční běh |
-| Widget (část 9) | souhrn z kroku A je týden pravdivý |
-| Zkouška Cloudflare | po přesunu úloh z Vercelu, pokud CPU veřejných stránek samo přesahuje 4 h |
 
 ## Denní čísla
 

@@ -1,9 +1,12 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const require = createRequire(import.meta.url);
 const { nextRunAt, moreWorkLeft, CARRY_ON_MS, SHORTEST_WAIT_MS, LONGEST_WAIT_MS } = require("../../../scripts/local-schedule.cjs");
-const { organiserDue, targetNeeded, coverageFrom, run, stepError, formatStepError, sanitizeError } = require("../../../scripts/local-cycle.cjs");
+const { organiserDue, targetNeeded, coverageFrom, run, stepError, formatStepError, sanitizeError, appliedEventCounts } = require("../../../scripts/local-cycle.cjs");
 const { parseErrorLine } = require("../../../scripts/local-runner.cjs");
 const { eventFills, locationFill } = require("../../../scripts/local-fills.cjs");
 const now = Date.parse("2026-11-05T12:00:00Z");
@@ -219,5 +222,25 @@ describe("capturing stderr and failure details from local-cycle steps", () => {
     expect(parseErrorLine("=== Stage name (2026-12-01)")).toBeNull();
     expect(parseErrorLine("!!! ")).toBeNull();
     expect(parseErrorLine(`!!! ${"x".repeat(520)}`)).toHaveLength(500);
+  });
+});
+
+describe("counting applied fill updates vs last_seen_at-only touches", () => {
+  it("counts only content-changing races in updatedRaces and keeps last_seen_at-only rows in seenRaces", () => {
+    const dir = mkdtempSync(join(tmpdir(), "local-cycle-journal-"));
+    try {
+      const journal = join(dir, "changes.ndjson.journal");
+      writeFileSync(journal, [
+        JSON.stringify({ tab: "public.events", op: "update", pk: { id: "r1" }, after: { website_url: "https://a.test", last_seen_at: "2027-01-02T00:00:00Z" } }),
+        JSON.stringify({ tab: "public.events", op: "update", pk: { id: "r2" }, after: { last_seen_at: "2027-01-02T00:00:00Z" } }),
+        JSON.stringify({ tab: "public.events", op: "update", pk: { id: "r3" }, after: { last_seen_at: "2027-01-02T00:00:00Z" } }),
+        JSON.stringify({ tab: "public.locations", op: "update", pk: { id: "l1" }, after: { lat: 50 } }),
+      ].join("\n"));
+      expect(appliedEventCounts(journal, 3, 1)).toEqual({ updatedRaces: 1, seenRaces: 2 });
+      expect(appliedEventCounts(join(dir, "missing.journal"), 5, 2)).toEqual({ updatedRaces: 2, seenRaces: 3 });
+      expect(appliedEventCounts(journal, 0, 0)).toEqual({ updatedRaces: 0, seenRaces: 0 });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

@@ -14,7 +14,6 @@ Stav k 20. 11. 2026. Tohle je jediné místo pro rozpracované a zapomenuté úk
 | [annual-editions.md](annual-editions.md) | Pravidla pro nové ročníky |
 | [emails.md](emails.md) | Zapnutí e-mailů (Resend, Supabase Auth) |
 | [product-analytics.md](product-analytics.md) | Umami: události a metriky |
-| [propagace-2026-11/ZPETNE-ODKAZY.md](propagace-2026-11/ZPETNE-ODKAZY.md), [TEXTY.md](propagace-2026-11/TEXTY.md) | Strategie zpětných odkazů (2026/2027) a hotové texty |
 | `quality/`, `fixtures/` | Kontrolní sady a referenční seznam CZ 2027 (používají je skripty) |
 
 ## A. Teď rozpracované (od nejdůležitějšího)
@@ -88,8 +87,8 @@ Důležitost: **Vysoká** = přímo zlepšuje to, co vidí rodiče a jezdci, neb
 | Detail seriálu: kalendář všech kol s přepínačem sezón, srovnání kol v tabulce, pro koho seriál je, jak se hodnotí pořadí, celkové náklady jen z úplných cen, mapa kol, přidat kola do plánu | `race-series-next-content` |
 | Trasa: GPX parser, mapa s profilem převýšení a stažení GPX, typované řádky tratí, programu a poplatků se zdrojem a citací (část praktických údajů už je) | `event-detail-depth` |
 | SEO: stejná fakta v detailu, seznamech, mapě, metadatech i sitemapě; strukturovaný pořadatel a areál v JSON-LD; sezónní stránky „Cyklistické závody Česko 2027“, „MTB“, „Dětské“; kraje až po kontrolovaném přiřazení obcí; stránka trvalé identity závodu; hreflang podle skutečných překladů | `seo-next-steps` |
-| Vložitelný widget „Termíny seriálu“ pro weby pořadatelů a klubů. Stavět jen když o něj bude zájem | `propagace-2026-11/PLAN` |
-| Zmenšit sitemapu jen na přehledy a české závody, pokud počet procházených a indexovaných stránek za 4 až 6 týdnů neroste | `propagace-2026-11/PLAN` |
+| Vložitelný widget „Termíny seriálu“ pro weby pořadatelů a klubů. Stavět jen když o něj bude zájem | smazaný plán propagace |
+| Zmenšit sitemapu jen na přehledy a české závody, pokud počet procházených a indexovaných stránek za 4 až 6 týdnů neroste | smazaný plán propagace |
 
 ### B4. Provoz a bezpečnost
 
