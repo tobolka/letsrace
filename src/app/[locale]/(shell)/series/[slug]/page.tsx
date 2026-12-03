@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
-import { Bike, ChartNoAxesColumnIncreasing, MapPinned, Trophy, UserRound } from "lucide-react";
+import { Bike, ChartNoAxesColumnIncreasing, Trophy, UserRound } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getPublicSeriesRow, getSeriesBySlug } from "@/lib/events";
 import { BadgeCheck } from "lucide-react";
@@ -11,6 +11,7 @@ import { absoluteUrl, brandedTitle, counted, fillCopy, hubCopy, inCountry, local
 import { hubPath, localePath } from "@/lib/localized-paths";
 import { DESCRIPTION_MAX, raceCopy, seasonLabel } from "@/lib/seo-race-copy";
 import { RaceLinkList } from "@/components/seo/race-link-list";
+import { BrowseActions } from "@/components/browse/browse-actions";
 import { BrowseHeader, BrowseIntro } from "@/components/browse/browse-ui";
 import { browseCrumbs, browsePlace } from "@/lib/browse-trail";
 import { countryDisplayName, isListedCountry } from "@/lib/geo/europe";
@@ -19,7 +20,7 @@ import { RaceDetailMap } from "@/components/race/race-detail-map";
 import { todayIso } from "@/lib/date-presets";
 import { Button } from "@/components/ui/button";
 import { RaceLinkRows, type RaceLink } from "@/components/race/race-link-rows";
-import { SiteBanner, SiteIcon } from "@/components/race/site-media";
+import { SiteBanner } from "@/components/race/site-media";
 import { FACT_COPY } from "@/lib/race-fact-copy";
 import { SeriesSkeleton } from "./series-skeleton";
 import { Badge } from "@/components/ui/badge";
@@ -150,25 +151,15 @@ async function Series({ locale, slug }: { locale: Locale; slug: string }) {
         <BrowseIntro
           title={data.series.name}
           description={words.own ?? words.generated}
-          icon={
-            data.series.iconUrl ? (
-              <SiteIcon
-                src={data.series.iconUrl}
-                size={32}
-                className="mt-0.5 size-11 rounded-xl border bg-background p-1.5"
-                imgClassName="size-8 rounded-md"
-              />
-            ) : undefined
-          }
         >
-          <div className="flex flex-wrap gap-2">
-          <Button asChild>
-            <Link href={`/${locale}?series=${data.series.slug}&dateFrom=${todayIso()}&dateTo=`}>
-              <MapPinned data-icon="inline-start" />
-              {t.viewOnMap}
-            </Link>
-          </Button>
-          </div>
+          <BrowseActions
+            locale={locale}
+            mapHref={`/${locale}?series=${data.series.slug}&dateFrom=${todayIso()}&dateTo=`}
+            shareTitle={data.series.name}
+            sharePath={localePath(locale, `series/${data.series.slug}`)}
+            location="series_page"
+            slug={data.series.slug}
+          />
         </BrowseIntro>
         {data.series.organizerVerified ? (
           <p className="mt-3 text-xs text-muted-foreground">

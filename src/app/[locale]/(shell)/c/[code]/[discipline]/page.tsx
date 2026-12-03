@@ -2,7 +2,6 @@ import { paginateRaces, raceListPagePath } from "@/lib/race-list-pagination";
 import { RaceListPagination } from "@/components/seo/race-list-pagination";
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { listHubEvents } from "@/lib/race-hub-data";
 import { countryDisplayName, isListedCountry } from "@/lib/geo/europe";
@@ -17,14 +16,13 @@ import {
   type HubDiscipline,
 } from "@/lib/discipline-hubs";
 import { disciplineLabel } from "@/lib/i18n/taxonomy";
-import { MapPinned } from "lucide-react";
+import { BrowseActions } from "@/components/browse/browse-actions";
 import { BrowseHeader, BrowseIntro } from "@/components/browse/browse-ui";
 import { SeriesGrid } from "@/components/browse/series-grid";
 import { RaceDetailMap } from "@/components/race/race-detail-map";
 import { addDaysIso, fill, raceCopy, seasonLabel } from "@/lib/seo-race-copy";
 import { RaceLinkList } from "@/components/seo/race-link-list";
 import { HubJsonLd } from "@/components/seo/hub-json-ld";
-import { Button } from "@/components/ui/button";
 import { HubSkeleton } from "../hub-skeleton";
 
 /** Paginated variants share one weekly ISR window; rows come from the tagged hub cache. */
@@ -155,12 +153,14 @@ async function DisciplineHub({
       />
       <div className="mx-auto max-w-3xl px-4 pb-12 pt-4 sm:px-6">
         <BrowseIntro title={`${heading} ${seasonLabel()}`} description={fill(rc.hubIntro, { count: events.length })}>
-          <Button asChild>
-            <Link href={mapHref}>
-              <MapPinned data-icon="inline-start" />
-              {t.viewOnMap}
-            </Link>
-          </Button>
+          <BrowseActions
+            locale={locale}
+            mapHref={mapHref}
+            shareTitle={`${heading} ${seasonLabel()}`}
+            sharePath={`/${locale}/${hubPath(locale, code, discipline)}`}
+            location="discipline_hub"
+            slug={`${code.toLowerCase()}-${discipline}`}
+          />
         </BrowseIntro>
 
         {events.length > 0 ? (

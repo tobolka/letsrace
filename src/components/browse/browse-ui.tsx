@@ -20,19 +20,15 @@ import { cn } from "@/lib/utils";
 export type Crumb = { label: string; href?: string };
 
 /** A compact, shared introduction for countries, disciplines and series. */
-export function BrowseIntro({ title, description, icon, children }: {
+export function BrowseIntro({ title, description, children }: {
   title: string;
   description: string;
-  icon?: React.ReactNode;
   children?: React.ReactNode;
 }) {
   return (
     <div className="browse-intro">
       <div className="min-w-0 py-1">
-        <div className="flex items-start gap-3">
-          {icon}
-          <h1 data-page-title className="text-balance text-3xl font-semibold leading-[1.12] tracking-[-0.045em] sm:text-[2.125rem]">{title}</h1>
-        </div>
+        <h1 data-page-title className="text-balance text-3xl font-semibold leading-[1.12] tracking-[-0.045em] sm:text-[2.125rem]">{title}</h1>
         <p className="mt-3 max-w-lg text-pretty text-sm leading-relaxed text-muted-foreground">{description}</p>
         {children ? <div className="mt-5">{children}</div> : null}
       </div>

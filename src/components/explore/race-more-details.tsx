@@ -57,7 +57,7 @@ export function RaceMoreDetails({
   // The framed list, ruled off above and below like every other part of the card.
   const linkSection = allLinks.length ? (
     <CardSection className="py-5">
-      <RaceLinkRows links={allLinks} onLink={onLink} bleed />
+      <RaceLinkRows links={allLinks} onLink={onLink} websiteIconUrl={race.iconUrl} bleed />
     </CardSection>
   ) : null;
 

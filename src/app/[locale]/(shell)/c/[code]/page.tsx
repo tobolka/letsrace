@@ -2,7 +2,6 @@ import { paginateRaces, raceListPagePath } from "@/lib/race-list-pagination";
 import { RaceListPagination } from "@/components/seo/race-list-pagination";
 import type { Metadata } from "next";
 import { cache, Suspense } from "react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { listHubEvents } from "@/lib/race-hub-data";
 import {
@@ -18,9 +17,8 @@ import { RaceLinkList } from "@/components/seo/race-link-list";
 import { listCountryTallies, type HubDiscipline } from "@/lib/discipline-hubs";
 import { disciplineLabel } from "@/lib/i18n/taxonomy";
 import { DISCIPLINE_TREE } from "@/lib/taxonomy";
-import { MapPinned } from "lucide-react";
+import { BrowseActions } from "@/components/browse/browse-actions";
 import { BrowseHeader, BrowseIntro, DisciplineTile, TileGrid } from "@/components/browse/browse-ui";
-import { Button } from "@/components/ui/button";
 import { CollectionGrid } from "@/components/browse/collection-grid";
 import { SeriesGrid } from "@/components/browse/series-grid";
 import { HubSkeleton } from "./hub-skeleton";
@@ -145,12 +143,14 @@ async function CountryHub({
       />
       <div className="mx-auto max-w-3xl px-4 pb-12 pt-4 sm:px-6">
         <BrowseIntro title={`${heading} ${seasonLabel()}`} description={fill(rc.hubIntro, { count: events.length })}>
-          <Button asChild>
-            <Link href={`/${locale}?country=${code}&dateFrom=${today}&dateTo=`}>
-              <MapPinned data-icon="inline-start" />
-              {t.viewOnMap}
-            </Link>
-          </Button>
+          <BrowseActions
+            locale={locale}
+            mapHref={`/${locale}?country=${code}&dateFrom=${today}&dateTo=`}
+            shareTitle={`${heading} ${seasonLabel()}`}
+            sharePath={`/${locale}/${hubPath(locale, code)}`}
+            location="country_hub"
+            slug={code.toLowerCase()}
+          />
         </BrowseIntro>
 
         <CollectionGrid locale={locale} countryCode={code} />
