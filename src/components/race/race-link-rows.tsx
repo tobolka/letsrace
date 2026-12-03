@@ -43,12 +43,15 @@ export function RaceLinkRows({
   links,
   onLink,
   analytics,
+  websiteIconUrl,
   className,
 }: {
   links: RaceLink[];
   onLink?: (kind: string) => void;
   /** For a page that cannot hand down a handler: what to report on a click. */
   analytics?: { raceId?: string; slug: string; seriesSlug?: string; location: string; presentation: string };
+  /** Optional site icon/favicon for the organiser's website row. */
+  websiteIconUrl?: string | null;
   /** Kept so callers need not change: the rows are buttons inside the gutter now. */
   bleed?: boolean;
   className?: string;
@@ -74,7 +77,16 @@ export function RaceLinkRows({
         const inner = (
           <>
             <span className="flex size-4 items-center justify-center text-muted-foreground [&_svg]:size-4" aria-hidden>
-              {LINK_ICONS[link.kind] ?? <Globe />}
+              {link.kind === "website" && websiteIconUrl ? (
+                <SiteIcon
+                  src={websiteIconUrl}
+                  size={16}
+                  imgClassName="size-4 rounded-[3px]"
+                  fallback={LINK_ICONS.website}
+                />
+              ) : (
+                LINK_ICONS[link.kind] ?? <Globe />
+              )}
             </span>
             <span className="min-w-0 truncate">{link.label}</span>
             {link.external ? (

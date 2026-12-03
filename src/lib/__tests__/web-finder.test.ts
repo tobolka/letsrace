@@ -334,8 +334,11 @@ describe("findWebsites", () => {
       hits: [{ url: "https://slow-race.cz/", title: "Slow Race One 2026", description: "" }],
     });
     mocks.fetchBot.mockImplementation(async (_url: string, init?: { signal?: AbortSignal }) => {
+      if (init?.signal?.aborted) {
+        throw new Error("aborted");
+      }
       await new Promise((_resolve, reject) => {
-        init?.signal?.addEventListener("abort", () => reject(new Error("aborted")));
+        init?.signal?.addEventListener("abort", () => reject(new Error("aborted")), { once: true });
       });
       return htmlResponse("https://slow-race.cz/", "");
     });

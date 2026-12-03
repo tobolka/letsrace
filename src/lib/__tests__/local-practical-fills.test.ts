@@ -141,6 +141,7 @@ describe("fillPlan", () => {
         if (sql.includes("public.event_facts") && db === "work") return JSON.stringify([ageFactOld, ageFactNew]);
         if (sql.includes("public.event_categories")) return "[]";
         if (sql.includes("public.locations")) return "[]";
+        if (sql.includes("public.series")) return "[]";
         throw new Error(`Unexpected SQL for ${db}: ${sql}`);
       };
 

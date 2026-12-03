@@ -19,6 +19,7 @@ import { RaceDetailMap } from "@/components/race/race-detail-map";
 import { todayIso } from "@/lib/date-presets";
 import { Button } from "@/components/ui/button";
 import { RaceLinkRows, type RaceLink } from "@/components/race/race-link-rows";
+import { SiteBanner, SiteIcon } from "@/components/race/site-media";
 import { FACT_COPY } from "@/lib/race-fact-copy";
 import { SeriesSkeleton } from "./series-skeleton";
 import { Badge } from "@/components/ui/badge";
@@ -149,6 +150,16 @@ async function Series({ locale, slug }: { locale: Locale; slug: string }) {
         <BrowseIntro
           title={data.series.name}
           description={words.own ?? words.generated}
+          icon={
+            data.series.iconUrl ? (
+              <SiteIcon
+                src={data.series.iconUrl}
+                size={32}
+                className="mt-0.5 size-11 rounded-xl border bg-background p-1.5"
+                imgClassName="size-8 rounded-md"
+              />
+            ) : undefined
+          }
         >
           <div className="flex flex-wrap gap-2">
           <Button asChild>
@@ -169,7 +180,12 @@ async function Series({ locale, slug }: { locale: Locale; slug: string }) {
         ) : null}
         <SeriesFacts series={data.series} season={words.season} locale={locale} />
         {seriesLinks.length ? <h2 className="mt-6 mb-2 text-[13px] font-semibold">{FACT_COPY[locale].links}</h2> : null}
-        <RaceLinkRows links={seriesLinks} analytics={{ slug, seriesSlug: slug, location: "series_page", presentation: "page" }} />
+        <RaceLinkRows
+          links={seriesLinks}
+          websiteIconUrl={data.series.iconUrl}
+          analytics={{ slug, seriesSlug: slug, location: "series_page", presentation: "page" }}
+        />
+        <SiteBanner src={data.series.ogImageUrl} alt={data.series.name} className="mt-6" />
         {words.own ? (
           <p className="mt-6 text-pretty text-muted-foreground">{words.generated}</p>
         ) : null}

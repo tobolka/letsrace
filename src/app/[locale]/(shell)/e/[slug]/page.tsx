@@ -33,6 +33,7 @@ import { countryDisplayName, isListedCountry } from "@/lib/geo/europe";
 import { EventJsonLd } from "@/components/seo/event-json-ld";
 import { PracticalRaceFacts } from "@/components/race/practical-race-facts";
 import { RaceLinkRows, type RaceLink } from "@/components/race/race-link-rows";
+import { SiteBanner, SiteIcon } from "@/components/race/site-media";
 import { FACT_COPY } from "@/lib/race-fact-copy";
 import { buildRaceLinks, raceDestination } from "@/lib/race-links";
 import { RacePageView } from "@/components/analytics/race-page-view";
@@ -252,10 +253,20 @@ async function Race({ locale, event }: { locale: Locale; event: EventListItem })
             className="absolute bottom-1 top-5 -left-3 w-1 rounded-full sm:-left-4"
             style={{ background: disciplineColor(event.disciplines) }}
           />
-          <h1 data-page-title className="text-balance text-3xl font-semibold leading-[1.12] tracking-[-0.045em] sm:text-[2.125rem]">
-            {/* Same casing as the page title: a name the source wrote in capitals is not shouted. */}
-            {unshout(event.name)}
-          </h1>
+          <div className="flex items-start gap-3">
+            {event.iconUrl ? (
+              <SiteIcon
+                src={event.iconUrl}
+                size={28}
+                className="mt-0.5 size-10 rounded-lg border bg-background p-1.5"
+                imgClassName="size-7 rounded-[4px]"
+              />
+            ) : null}
+            <h1 data-page-title className="text-balance text-3xl font-semibold leading-[1.12] tracking-[-0.045em] sm:text-[2.125rem]">
+              {/* Same casing as the page title: a name the source wrote in capitals is not shouted. */}
+              {unshout(event.name)}
+            </h1>
+          </div>
           <p className="mt-2 text-sm leading-relaxed">
             <time className="font-medium tabular-nums" dateTime={event.startDate}>
               {dateLabel}
@@ -367,6 +378,7 @@ async function Race({ locale, event }: { locale: Locale; event: EventListItem })
         {pageLinks.length ? <h2 className="mt-6 mb-2 text-[13px] font-semibold">{FACT_COPY[asLocale(locale)].links}</h2> : null}
         <RaceLinkRows
           links={pageLinks}
+          websiteIconUrl={event.iconUrl}
           analytics={{ raceId: event.id, slug: event.slug, location: "race_page", presentation: "page" }}
         />
         <p className="mt-3 text-xs text-muted-foreground">
@@ -388,6 +400,8 @@ async function Race({ locale, event }: { locale: Locale; event: EventListItem })
             </>
           ) : null}
         </p>
+
+        <SiteBanner src={event.ogImageUrl} alt={unshout(event.name)} className="mt-6" />
 
         <PracticalRaceFacts event={event} locale={locale} />
 

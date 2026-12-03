@@ -20,15 +20,19 @@ import { cn } from "@/lib/utils";
 export type Crumb = { label: string; href?: string };
 
 /** A compact, shared introduction for countries, disciplines and series. */
-export function BrowseIntro({ title, description, children }: {
+export function BrowseIntro({ title, description, icon, children }: {
   title: string;
   description: string;
+  icon?: React.ReactNode;
   children?: React.ReactNode;
 }) {
   return (
     <div className="browse-intro">
       <div className="min-w-0 py-1">
-        <h1 data-page-title className="text-balance text-3xl font-semibold leading-[1.12] tracking-[-0.045em] sm:text-[2.125rem]">{title}</h1>
+        <div className="flex items-start gap-3">
+          {icon}
+          <h1 data-page-title className="text-balance text-3xl font-semibold leading-[1.12] tracking-[-0.045em] sm:text-[2.125rem]">{title}</h1>
+        </div>
         <p className="mt-3 max-w-lg text-pretty text-sm leading-relaxed text-muted-foreground">{description}</p>
         {children ? <div className="mt-5">{children}</div> : null}
       </div>
@@ -143,14 +147,29 @@ export function DisciplineTile({ href, family, name, count }: { href: string; fa
   );
 }
 
-/** A series: its name, how many rounds, when the next one is. */
-export function SeriesCard({ href, name, meta, size = "default" }: {
-  href: string; name: string; meta: string; size?: "default" | "compact";
+/** A series: its icon, name, how many rounds, when the next one is. */
+export function SeriesCard({ href, name, meta, iconUrl, size = "default" }: {
+  href: string; name: string; meta: string; iconUrl?: string | null; size?: "default" | "compact";
 }) {
+  const compact = size === "compact";
   return (
-    <Link href={href} className={cn(TILE, size === "compact" && "gap-2 rounded-lg px-3 py-2")}>
+    <Link href={href} className={cn(TILE, compact && "gap-2.5 rounded-lg px-3 py-2")}>
+      <span
+        aria-hidden
+        className={cn(
+          "flex shrink-0 items-center justify-center rounded-lg bg-muted/70",
+          compact ? "size-8 rounded-md" : "size-10",
+        )}
+      >
+        <SiteIcon
+          src={iconUrl}
+          size={compact ? 20 : 24}
+          imgClassName={compact ? "size-5 rounded-[3px]" : "size-6 rounded-[4px]"}
+          fallback={<Trophy className={cn("text-muted-foreground", compact ? "size-4" : "size-4.5")} aria-hidden />}
+        />
+      </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className={cn("line-clamp-2 font-semibold leading-tight", size === "compact" ? "text-sm" : "text-[15px]")}>{name}</span>
+        <span className={cn("line-clamp-2 font-semibold leading-tight", compact ? "text-sm" : "text-[15px]")}>{name}</span>
         <span className="text-xs text-muted-foreground tabular-nums">{meta}</span>
       </span>
       <ChevronRight className="size-3.5 shrink-0 text-muted-foreground/60 [@media(hover:hover)_and_(pointer:fine)]:group-hover:text-foreground" aria-hidden />
