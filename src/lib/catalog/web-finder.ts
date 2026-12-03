@@ -383,11 +383,15 @@ async function inspectCandidates(
 
   const activeTasks = new Set<Promise<void>>();
   const deadlineTimer = Number.isFinite(deadlineMs)
-    ? setTimeout(() => wake(), Math.max(0, deadlineMs - Date.now()))
+    ? setTimeout(() => {
+        timedOutByDeadline = true;
+        for (const c of controllers) c.abort();
+        wake();
+      }, Math.max(0, deadlineMs - Date.now()))
     : null;
   try {
     while (true) {
-      if (Date.now() >= deadlineMs) {
+      if (timedOutByDeadline || Date.now() >= deadlineMs) {
         timedOutByDeadline = true;
         for (const c of controllers) c.abort();
         break;
