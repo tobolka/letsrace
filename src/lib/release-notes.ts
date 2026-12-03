@@ -19,6 +19,17 @@ export type ReleaseNote = {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    date: "2026-12-03",
+    items: {
+      cs: [
+        "Při sdílení odkazu na závod nebo seriál v chatu a na sociálních sítích se znovu správně zobrazuje náhledový obrázek.",
+      ],
+      en: [
+        "Sharing a link to a race or series in chats and social networks shows its preview image properly again.",
+      ],
+    },
+  },
+  {
     date: "2026-12-02",
     items: {
       cs: [

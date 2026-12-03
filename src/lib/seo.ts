@@ -4,11 +4,12 @@ import { localePath } from "@/lib/localized-paths";
 
 export const OG_IMAGE_SIZE = { width: 1600, height: 840 } as const;
 export const DEFAULT_OG_ALT = `${messages.en.introTitle} · Let's Race`;
-export const DEFAULT_OG_IMAGE_PATH = "/opengraph-image?v=2";
+export const DEFAULT_OG_IMAGE_PATH = "/og/home-en.jpg?v=2";
 
-/** Locale home pages use `generateImageMetadata` with id `default`. */
+/** Static home share card per locale, served directly from `public/og/`. */
 export function localeOgImagePath(locale: string): string {
-  return `/${locale}/opengraph-image/default?v=2`;
+  const resolved = (locales as readonly string[]).includes(locale) ? (locale as Locale) : defaultLocale;
+  return `/og/home-${resolved}.jpg?v=2`;
 }
 
 /**

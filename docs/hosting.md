@@ -76,12 +76,21 @@ logs; check the effect in the database (for example `weather_history_attempts.st
   0.30 USD per million requests and 0.02 USD per million CPU ms. Watch Workers & Pages → `letsrace` → Metrics.
 - Rate limit rule on the zone (Security → Security rules): 100 requests per 10 seconds per IP on
   `letsrace.cz` and `www`, then block for 10 seconds. `stats.` is excluded.
-- Custom rule "Challenge outside Europe and North America (and Mexico)" (set 2026-11-20): Managed Challenge on letsrace.cz and
-  www for every visitor whose continent is neither EU nor NA, plus Mexico (Cloudflare counts it as NA), except verified
-  bots. Scanners from Singapore, Hong Kong, China and Mexico made about half of the Umami visits. Europe and the USA stay
-  open. Both conditions must be joined with "and": "ne EU or ne NA" would challenge everyone.
-- Bot Fight Mode is off on purpose: it cannot be bypassed and would block the Mac's calls to the
-  Worker. `robots.txt` (`src/app/robots.txt/route.ts`) keeps heavy crawlers to useful pages.
+- Custom rule "Block heavy AI and SEO crawlers" (updated 2026-12-03): hard `block` at the edge for
+  heavy AI training and SEO backlink crawlers (`meta-externalagent`, `exasearchbot`, `bytespider`,
+  `gptbot`, `claudebot`, `ccbot`, `amazonbot`, `amzn-searchbot`, `reflectionbot`, `semrushbot`,
+  `ahrefsbot`, `mj12bot`, `dotbot`, `blexbot`, `dataforseobot`, `serankingbacklinksbot`, `petalbot`,
+  `barkrowler`) without touching search engines (`Googlebot`, `Bingbot`, `Applebot`, `SeznamBot`) or
+  social link previews (`facebookexternalhit`).
+- Custom rule "Challenge outside Europe (except verified bots & OG previewers)" (updated 2026-12-03):
+  Managed Challenge on `letsrace.cz` and `www` for every visitor outside Europe (`ip.src.continent ne "EU"`),
+  except verified bots (`cf.client.bot`), known OG/social link previewers (including `opengraph.xyz` IPs),
+  and OG image paths (`/og/`, `/race-card/`, `opengraph-image`). Keeps random non-EU/US datacenter
+  scrapers challenged while letting search engines and social share previews through.
+- Bot Fight Mode and AI Crawl Control `ai_training` block are off on purpose: Bot Fight Mode cannot
+  be bypassed and blocks the Mac's calls and OG previewers; Cloudflare's managed `ai_training: block`
+  rule blocks Googlebot, Bingbot and Applebot because they share dual-purpose crawlers. `robots.txt`
+  (`src/app/robots.txt/route.ts`) keeps heavy crawlers to useful pages.
 
 ## Looking at problems
 

@@ -1,18 +1,15 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { format, parseISO } from "date-fns";
 import { ImageResponse } from "next/og";
 import { getPublicEventBySlug } from "@/lib/events";
 import { dateFnsLocale } from "@/lib/i18n/dates";
 import { defaultLocale, locales, type Locale } from "@/lib/i18n/messages";
+import { WORDMARK_SVG } from "@/lib/og/wordmark-svg";
 import { eventSeoCopy } from "@/lib/seo";
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-const wordmark = `data:image/svg+xml;base64,${readFileSync(
-  join(process.cwd(), "public/brand/lets-race.svg"),
-).toString("base64")}`;
+const wordmark = `data:image/svg+xml;base64,${Buffer.from(WORDMARK_SVG, "utf8").toString("base64")}`;
 
 function resolveLocale(raw?: string): Locale {
   return locales.includes(raw as Locale) ? (raw as Locale) : defaultLocale;
