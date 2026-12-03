@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactElement } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 import { LocateFixed, Minus, Plus, X } from "lucide-react";
 import type { EventListItem } from "@/lib/events";
 import type { MapBounds, BoundsChangeReason, RaceMapProps } from "./types";
@@ -131,7 +131,7 @@ export function LightRaceMap(props: RaceMapProps) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletMap | null>(null);
   const latest = useRef(props);
-  useEffect(() => { latest.current = props; }, [props]);
+  useLayoutEffect(() => { latest.current = props; }, [props]);
   const redraw = useRef<() => void>(() => {});
   const highlight = useRef<() => void>(() => {});
   const radiusLayer = useRef<Circle | null>(null);

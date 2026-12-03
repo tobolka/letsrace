@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { inferParserType } from "nuqs";
 import type { MapBounds } from "@/components/map/types";
 import { foldPlaceQuery } from "@/lib/coverage";
@@ -34,12 +34,14 @@ export type RadiusArea = { lat: number; lng: number; km: number } | null;
 export function useMapFeed({
   initialEvents,
   filters,
+  filtersReady = true,
   radiusArea,
   bounds,
   flyTo,
 }: {
   initialEvents: EventListItem[];
   filters: ExploreFilters;
+  filtersReady?: boolean;
   radiusArea: RadiusArea;
   bounds: MapBounds | null;
   flyTo: (box: MapBounds) => void;
@@ -58,6 +60,14 @@ export function useMapFeed({
   const [fitSeq, setFitSeq] = useState(0);
   const fetchStartedRef = useRef(false);
   const eventsFetchGen = useRef(0);
+  const filtersRef = useRef(filters);
+  const radiusAreaRef = useRef(radiusArea);
+  const boundsRef = useRef(bounds);
+  useLayoutEffect(() => {
+    filtersRef.current = filters;
+    radiusAreaRef.current = radiusArea;
+    boundsRef.current = bounds;
+  });
   const lastAreaRef = useRef<MapBounds | null>(null);
   const getLastArea = useCallback(() => lastAreaRef.current, []);
   const setLastArea = useCallback((box: MapBounds | null) => {
@@ -85,17 +95,18 @@ export function useMapFeed({
     fetchStartedRef.current = true;
     setListLoading(true);
     return (async () => {
-      const qRaw = (overrides.q as string) ?? filters.q;
+      const f = filtersRef.current;
+      const qRaw = (overrides.q as string) ?? f.q;
       const placed = placedRef.current;
       const q =
         placed && foldPlaceQuery(qRaw) === foldPlaceQuery(placed) ? "" : qRaw;
-      const categories = (overrides.categories as string[]) ?? filters.categories;
-      const disciplines = (overrides.disciplines as string[]) ?? filters.disciplines;
-      const levels = (overrides.levels as string[]) ?? filters.levels;
-      const series = (overrides.series as string) ?? filters.series;
-      const country = (overrides.country as string[]) ?? filters.country;
-      const dateFrom = (overrides.dateFrom as string) ?? filters.dateFrom;
-      const dateTo = (overrides.dateTo as string) ?? filters.dateTo;
+      const categories = (overrides.categories as string[]) ?? f.categories;
+      const disciplines = (overrides.disciplines as string[]) ?? f.disciplines;
+      const levels = (overrides.levels as string[]) ?? f.levels;
+      const series = (overrides.series as string) ?? f.series;
+      const country = (overrides.country as string[]) ?? f.country;
+      const dateFrom = (overrides.dateFrom as string) ?? f.dateFrom;
+      const dateTo = (overrides.dateTo as string) ?? f.dateTo;
       const skipBounds =
         overrides.skipBounds === true ||
         (Boolean(series || country.length) && overrides.forceBounds !== true);
@@ -111,8 +122,9 @@ export function useMapFeed({
        * ground; the ring came up empty.
        */
       const explicit = overrides.bounds as typeof bounds | undefined;
-      const near = overrides.clearRadius ? null : radiusArea;
-      const b = near ? boxAround(near, near.km) : skipBounds ? null : (explicit ?? (bounds ? expandViewport(bounds) : null));
+      const near = overrides.clearRadius ? null : radiusAreaRef.current;
+      const currentBounds = boundsRef.current;
+      const b = near ? boxAround(near, near.km) : skipBounds ? null : (explicit ?? (currentBounds ? expandViewport(currentBounds) : null));
       if (b) lastAreaRef.current = b;
       const { shared, params } = buildEventsQuery(
         { q, series, dateFrom, dateTo, categories, disciplines, levels, country },
@@ -141,7 +153,7 @@ export function useMapFeed({
         if (gen !== eventsFetchGen.current) return null;
         setListFailed(false);
         setMatchingIds(new Set(data.map(event => event.id)));
-        const focusSlug = filters.e;
+        const focusSlug = filtersRef.current.e;
         setEvents((prev) => {
           const next = reuseUnchanged(prev, data);
           // A series or country is a find, and a race outside it has no place
@@ -170,6 +182,7 @@ export function useMapFeed({
 
   const lastRadiusQuery = useRef("");
   useEffect(() => {
+    if (!filtersReady) return;
     if (!radiusArea) {
       if (lastRadiusQuery.current) {
         lastRadiusQuery.current = "";
@@ -185,11 +198,11 @@ export function useMapFeed({
     flyTo(area);
     // Radius/center define this query; camera movement does not change it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [radiusArea]);
+  }, [radiusArea, filtersReady]);
 
 
   useEffect(() => {
-    if (listSettled) return;
+    if (listSettled || !filtersReady) return;
     // The map is what asks for the list, so if it never reports bounds — no
     // WebGL, a blocked tile host, a thrown error — nothing would ever be
     // requested and the list would stay empty for good. Ask without bounds
@@ -202,7 +215,7 @@ export function useMapFeed({
     }, 2500);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [listSettled]);
+  }, [listSettled, filtersReady]);
 
 
   return {

@@ -85,6 +85,10 @@ type Props = {
 
 export function ExploreShell({ initialEvents, messages, locale }: Props) {
   const [filters, setFilters] = useQueryStates(exploreSearchParams);
+  const [locateSeq, setLocateSeq] = useState(0);
+  const filtersReady = useExploreFilterPrefs(filters, setFilters, (patch) => {
+    if (patch.sort === "distance") setLocateSeq((n) => n + 1);
+  });
   const camera = useMapCamera();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
@@ -104,12 +108,14 @@ export function ExploreShell({ initialEvents, messages, locale }: Props) {
   const { events, listLoading, listSettled, listFailed, matchingIds, fitSeq, refetch, area, placed } = useMapFeed({
     initialEvents,
     filters,
+    filtersReady,
     radiusArea,
     bounds: camera.bounds,
     flyTo: camera.flyTo,
   });
   const { handleBoundsChange, handleSearchChange, handleSearchSubmit, searchPending, searchError } = useMapViewport({
     filters,
+    filtersReady,
     setFilters,
     radiusArea,
     refetch,
@@ -261,7 +267,6 @@ export function ExploreShell({ initialEvents, messages, locale }: Props) {
     });
   }
 
-  const [locateSeq, setLocateSeq] = useState(0);
   /**
    * Distance is always pressable. It used to be greyed out until a position
    * existed, and the only way to get one was a different button somewhere on
@@ -313,12 +318,6 @@ export function ExploreShell({ initialEvents, messages, locale }: Props) {
     clearCountries,
     setDateRange,
   } = filterActions;
-
-  // Saved filters come back with a refetch for them; nothing here waits on `ready`.
-  useExploreFilterPrefs(filters, setFilters, (patch) => {
-    void refetch(patch);
-    if (patch.sort === "distance") setLocateSeq((n) => n + 1);
-  });
 
   // Desktop: side panels. Mobile: bottom sheet over a usable map.
   const isDesktop = useMediaQuery("(min-width: 768px)");

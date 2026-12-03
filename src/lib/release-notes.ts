@@ -22,10 +22,12 @@ export const RELEASE_NOTES: ReleaseNote[] = [
     date: "2026-12-03",
     items: {
       cs: [
+        "Když se vrátíš na mapu se zapamatovanými filtry, seznam závodů i špendlíky na mapě jim teď hned odpovídají.",
         "Karty seriálů i detailní stránky závodů a seriálů teď zobrazují ikony a titulní obrázky ze stránek pořadatelů, pokud je mají.",
         "Při sdílení odkazu na závod nebo seriál v chatu a na sociálních sítích se znovu správně zobrazuje náhledový obrázek.",
       ],
       en: [
+        "Returning to the map with remembered filters now immediately shows matching races in both the list and the map.",
         "Series cards and race or series pages now show icons and cover images from the organisers' websites when available.",
         "Sharing a link to a race or series in chats and social networks shows its preview image properly again.",
       ],

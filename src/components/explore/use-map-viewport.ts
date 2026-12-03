@@ -22,6 +22,7 @@ type Refetch = (overrides?: Record<string, unknown>) => Promise<EventListItem[] 
  */
 export function useMapViewport({
   filters,
+  filtersReady = true,
   setFilters,
   radiusArea,
   refetch,
@@ -32,6 +33,7 @@ export function useMapViewport({
   flyTo,
 }: {
   filters: ExploreFilters;
+  filtersReady?: boolean;
   setFilters: (patch: Record<string, unknown>) => Promise<unknown>;
   radiusArea: RadiusArea;
   refetch: Refetch;
@@ -44,6 +46,10 @@ export function useMapViewport({
   const [searchPending, setSearchPending] = useState(false);
   const [searchError, setSearchError] = useState(false);
   const initialBoundsFetchDone = useRef(false);
+  const pendingBoundsRef = useRef<MapBounds | null>(null);
+  const filtersReadyRef = useRef(filtersReady);
+  const filtersRef = useRef(filters);
+  const refetchRef = useRef(refetch);
   const destFlyingRef = useRef(false);
   const placeAbortRef = useRef<AbortController | null>(null);
   const searchTimerRef = useRef(0);
@@ -156,6 +162,9 @@ export function useMapViewport({
 
   // The latest filters, for a timer that fires after they have changed.
   useLayoutEffect(() => {
+    filtersReadyRef.current = filtersReady;
+    filtersRef.current = filters;
+    refetchRef.current = refetch;
     searchViewportRef.current = (b) => {
       if (filters.series || filters.country.length) return;
       // A name search is a find, not a filter on the current window: let the map
@@ -171,10 +180,36 @@ export function useMapViewport({
         east: String(query.east),
         north: String(query.north),
       });
-      refetch({ bounds: query, forceBounds: true });
-  
+      void refetchRef.current({ bounds: query, forceBounds: true });
     };
   });
+
+  function runInitialBoundsFetch(b: MapBounds) {
+    initialBoundsFetchDone.current = true;
+    const f = filtersRef.current;
+    if (f.q.trim().length >= 3) {
+      void runSearch(f.q);
+      return;
+    }
+    if (f.series || f.country.length) {
+      area.set(expandViewport(b));
+      void refetchRef.current({ skipBounds: true, fitMap: true });
+    } else {
+      const query = expandViewport(b);
+      area.set(query);
+      void refetchRef.current({ bounds: query, forceBounds: true });
+    }
+  }
+
+  useEffect(() => {
+    if (!filtersReady || radiusArea || initialBoundsFetchDone.current) return;
+    const b = pendingBoundsRef.current;
+    if (!b) return;
+    pendingBoundsRef.current = null;
+    runInitialBoundsFetch(b);
+    // Fires once saved filters have been restored, using the latest refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filtersReady, radiusArea]);
 
   function scheduleSearchViewport(b: MapBounds, immediate = false) {
     window.clearTimeout(areaTimerRef.current);
@@ -202,21 +237,16 @@ export function useMapViewport({
     // list beside it.
     setCameraBounds(camera);
     if (radiusArea) { initialBoundsFetchDone.current = true; return; }
+    // Wait until saved filters have been restored before issuing the first
+    // viewport fetch, otherwise an initial unfiltered request can overwrite
+    // the restored filter's results.
+    if (!filtersReadyRef.current) {
+      pendingBoundsRef.current = b;
+      return;
+    }
     // First camera settle → load races for this viewport (padded query box)
     if (!initialBoundsFetchDone.current) {
-      initialBoundsFetchDone.current = true;
-      if (filters.q.trim().length >= 3) {
-        void runSearch(filters.q);
-        return;
-      }
-      if (filters.series || filters.country.length) {
-        area.set(expandViewport(b));
-        refetch({ skipBounds: true, fitMap: true });
-      } else {
-        const query = expandViewport(b);
-        area.set(query);
-        refetch({ bounds: query, forceBounds: true });
-      }
+      runInitialBoundsFetch(b);
       return;
     }
     if (destFlyingRef.current) {
