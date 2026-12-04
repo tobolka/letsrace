@@ -68,7 +68,7 @@ export function isDisallowedSiteUrl(url: string | null | undefined): boolean {
   return false;
 }
 
-/** Reject generic CMS placeholders, tracking pixels, and social default images. */
+/** Reject generic CMS placeholders, tracking pixels, loopback hosts, and social default images. */
 export function isPlaceholderMediaUrl(url: string): boolean {
   let parsed: URL;
   try {
@@ -80,6 +80,16 @@ export function isPlaceholderMediaUrl(url: string): boolean {
   const pathname = parsed.pathname.toLowerCase();
   const search = parsed.search.toLowerCase();
 
+  if (
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    host === "0.0.0.0" ||
+    host === "::1" ||
+    host === "[::1]" ||
+    /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host)
+  ) {
+    return true;
+  }
   if (host === "gravatar.com" || host.endsWith(".gravatar.com")) return true;
   if (host === "s.w.org" || host.endsWith(".s.w.org")) return true;
   if ((host === "wordpress.com" || host.endsWith(".wordpress.com") || host.endsWith(".wp.com")) && /\/i\/blank/.test(pathname)) {
@@ -104,10 +114,10 @@ export function isPlaceholderMediaUrl(url: string): boolean {
 }
 
 /** Resolve a raw HTML attribute against pageUrl and enforce HTTPS, length, and placeholder rules. */
-function normalizeMediaUrl(raw: string | undefined, pageUrl: string): string | null {
+function normalizeMediaUrl(raw: string | undefined, pageUrl: string, depth = 0): string | null {
   if (typeof raw !== "string") return null;
   const trimmed = raw.trim();
-  if (!trimmed || /\s/.test(trimmed)) return null;
+  if (!trimmed || /[\r\n\t\x00-\x1f]/.test(trimmed)) return null;
   if (/^(?:data|javascript|vbscript|blob|mailto|tel|file):/i.test(trimmed)) return null;
 
   let resolved: URL;
@@ -118,6 +128,13 @@ function normalizeMediaUrl(raw: string | undefined, pageUrl: string): string | n
   }
   if (resolved.protocol !== "https:") return null;
   if (resolved.username || resolved.password) return null;
+
+  if (resolved.pathname === "/_next/image") {
+    if (depth >= 2) return null;
+    const inner = resolved.searchParams.get("url");
+    if (!inner) return null;
+    return normalizeMediaUrl(inner, pageUrl, depth + 1);
+  }
 
   const serialized = resolved.toString();
   if (!serialized || /\s/.test(serialized) || serialized.length > MAX_MEDIA_URL_LENGTH) return null;
@@ -154,10 +171,126 @@ type RankedIconCandidate = {
   order: number;
 };
 
+function rawPathnameOf(url: string): string {
+  try {
+    return new URL(url).pathname;
+  } catch {
+    return "";
+  }
+}
+
+function hasLogoToken(text: string): boolean {
+  return (
+    /(?:^|[\W_])logo(?:[\W_0-9]|$)/i.test(text) ||
+    /(?:^|[\W_])logo(?=[A-Z])/.test(text) ||
+    /[a-z]Logo(?:[\W_0-9A-Z]|$)/.test(text)
+  );
+}
+
 const HERO_NOISE_RE =
   /(?:^|[\W_])(logo|icon|favicon|sponsor|partner|avatar|flag|badge|qr|thumb|thumbnail|widget|social|button|arrow|chevron|close|menu|search|cookie|marker|pin|spinner|loader|map)(?:[\W_]|$)/i;
 const HERO_HINT_RE = /(hero|banner|cover|header|slide|slider|carousel|intro|jumbotron|featured|bg|photo|foto)/i;
-const HERO_PHOTO_EXT_RE = /\.(jpe?g|webp|png)(?:$|[?#])/i;
+const HERO_PHOTO_EXT_RE = /\.(jpe?g|webp|png|avif)(?:$|[?#])/i;
+const TINY_DIMENSION_SUFFIX_RE = /-(\d+)x(\d+)\.[a-z0-9]+$/i;
+const OG_NON_HERO_PATH_RE = /(?:^|[\W_])(logo|favicon|icon|placeholder|default)(?:[\W_]|$)/i;
+const OG_PLACEHOLDER_PATH_RE = /(?:^|[\W_])(placeholder|default)(?:[\W_]|$)/i;
+const SPONSOR_CONTAINER_RE = /(?:^|[\W_])(sponsor|sponsors|partner|partners|advert|banner-ad|partnerships)(?:[\W_]|$)/i;
+const HERO_CONTAINER_RE = /(?:^|[\W_])(hero|slider|carousel|jumbotron|slideshow|gallery)(?:[\W_]|$)/i;
+const BRAND_LOGO_NOISE_RE =
+  /(?:^|[\W_])(sponsor|sponsors|partner|partners|avatar|flag|badge|qr|widget|social|button|arrow|chevron|close|menu|search|cookie|marker|pin|spinner|loader|placeholder|default|cart|basket|user|login|account|lang|language)(?:[\W_]|$)/i;
+
+function hasTinyDimensionSuffix(path: string): boolean {
+  const match = path.match(TINY_DIMENSION_SUFFIX_RE);
+  if (!match) return false;
+  const w = Number.parseInt(match[1]!, 10);
+  const h = Number.parseInt(match[2]!, 10);
+  return w < 360 || h < 160;
+}
+
+function pickBestSrcsetUrl(
+  srcset: string | undefined,
+  pageUrl: string,
+): { url: string; width: number } | null {
+  if (!srcset) return null;
+  const entries = srcset.split(/,\s+|(?<=\d[wx]),/);
+  let best: { url: string; width: number; density: number } | null = null;
+
+  for (const entry of entries) {
+    const trimmed = entry.trim();
+    if (!trimmed) continue;
+    const parts = trimmed.split(/\s+/);
+    const url = normalizeMediaUrl(parts[0], pageUrl);
+    if (!url) continue;
+
+    let width = 0;
+    let density = 1;
+    const desc = parts[1];
+    if (desc) {
+      const wMatch = desc.match(/^(\d+)w$/i);
+      const xMatch = desc.match(/^(\d+(?:\.\d+)?)x$/i);
+      if (wMatch) width = Number.parseInt(wMatch[1]!, 10) || 0;
+      else if (xMatch) density = Number.parseFloat(xMatch[1]!) || 1;
+    }
+
+    if (
+      !best ||
+      (width > 0 && best.width === 0) ||
+      (width > 0 && best.width > 0 && width > best.width) ||
+      (width === 0 && best.width === 0 && density > best.density)
+    ) {
+      best = { url, width, density };
+    }
+  }
+
+  return best ? { url: best.url, width: best.width } : null;
+}
+
+function extractJsonLdLogoUrls(value: unknown, out: string[]): void {
+  if (!value) return;
+  if (Array.isArray(value)) {
+    for (const item of value) extractJsonLdLogoUrls(item, out);
+    return;
+  }
+  if (typeof value !== "object") return;
+  const obj = value as Record<string, unknown>;
+
+  if (Array.isArray(obj["@graph"])) {
+    extractJsonLdLogoUrls(obj["@graph"], out);
+  }
+
+  const rawTypes = Array.isArray(obj["@type"])
+    ? obj["@type"]
+    : typeof obj["@type"] === "string"
+      ? [obj["@type"]]
+      : [];
+  const types = rawTypes.filter((t): t is string => typeof t === "string").map((t) => t.toLowerCase());
+
+  const pushLogoValue = (logo: unknown) => {
+    if (!logo) return;
+    if (Array.isArray(logo)) {
+      for (const item of logo) pushLogoValue(item);
+      return;
+    }
+    if (typeof logo === "string") {
+      out.push(logo);
+    } else if (typeof logo === "object") {
+      const urlVal = (logo as Record<string, unknown>).url;
+      if (typeof urlVal === "string") out.push(urlVal);
+    }
+  };
+
+  if (types.includes("organization") || types.includes("sportsorganization")) {
+    pushLogoValue(obj.logo);
+  }
+  if (types.includes("website") && obj.publisher && typeof obj.publisher === "object") {
+    const pubs = Array.isArray(obj.publisher) ? obj.publisher : [obj.publisher];
+    for (const pub of pubs) {
+      if (pub && typeof pub === "object") {
+        pushLogoValue((pub as Record<string, unknown>).logo);
+      }
+    }
+  }
+}
 
 function extractHeroImageCandidates($: cheerio.CheerioAPI, pageUrl: string): string[] {
   const scored: { url: string; score: number; order: number }[] = [];
@@ -168,22 +301,45 @@ function extractHeroImageCandidates($: cheerio.CheerioAPI, pageUrl: string): str
     if (!url) return;
     const path = pathnameOf(url);
     if (!HERO_PHOTO_EXT_RE.test(path)) return;
-    if (HERO_NOISE_RE.test(path) || HERO_NOISE_RE.test(hintText)) return;
-    if (width > 0 && width < 360) return;
-    if (height > 0 && height < 160) return;
-    if (width > 0 && height > 0 && height > width * 1.1) return;
+    if (hasTinyDimensionSuffix(path)) return;
+
+    let qWidth = 0;
+    let qHeight = 0;
+    try {
+      const parsed = new URL(url);
+      qWidth = Number.parseInt(parsed.searchParams.get("w") ?? parsed.searchParams.get("width") ?? "", 10) || 0;
+      qHeight = Number.parseInt(parsed.searchParams.get("h") ?? parsed.searchParams.get("height") ?? "", 10) || 0;
+    } catch {
+      // keep 0
+    }
+    const effectiveWidth = width || qWidth;
+    const effectiveHeight = height || qHeight;
+
+    const pathForNoiseCheck =
+      qWidth >= 600 && /\/thumb(?:nail)?\//i.test(path)
+        ? path.replace(/\/thumb(?:nail)?\//gi, "/")
+        : path;
+    if (HERO_NOISE_RE.test(pathForNoiseCheck) || HERO_NOISE_RE.test(hintText) || hasLogoToken(rawPathnameOf(url))) return;
+    if (effectiveWidth > 0 && effectiveWidth < 360) return;
+    if (effectiveHeight > 0 && effectiveHeight < 160) return;
+    if (effectiveWidth > 0 && effectiveHeight > 0 && effectiveHeight > effectiveWidth * 1.1) return;
 
     let score = 0;
     if (HERO_HINT_RE.test(hintText) || HERO_HINT_RE.test(path)) score += 3;
-    if (/\.(jpe?g|webp)(?:$|[?#])/i.test(path)) score += 2;
-    if (width >= 600 && height >= 250) score += 2;
+    if (/\.(jpe?g|webp|avif)(?:$|[?#])/i.test(path)) score += 2;
+    if (effectiveWidth >= 600 && effectiveHeight >= 250) score += 2;
     scored.push({ url, score, order: order++ });
   };
 
   $("img").each((_, el) => {
     const $el = $(el);
-    const raw = $el.attr("src") || $el.attr("data-src") || $el.attr("data-lazy-src");
-    const width = Number.parseInt($el.attr("width") ?? "", 10) || 0;
+    const srcsetPick =
+      pickBestSrcsetUrl($el.attr("srcset"), pageUrl) ??
+      pickBestSrcsetUrl($el.attr("data-srcset"), pageUrl);
+    const raw =
+      srcsetPick?.url ??
+      ($el.attr("src") || $el.attr("data-src") || $el.attr("data-lazy-src"));
+    const width = (Number.parseInt($el.attr("width") ?? "", 10) || 0) || (srcsetPick?.width ?? 0);
     const height = Number.parseInt($el.attr("height") ?? "", 10) || 0;
     const parentClass = $el.parent().attr("class") ?? "";
     const hint = [
@@ -208,7 +364,8 @@ function extractHeroImageCandidates($: cheerio.CheerioAPI, pageUrl: string): str
   // Preloaded LCP hero images (<link rel="preload" as="image">)
   $("link[rel='preload'][as='image']").each((_, el) => {
     const $el = $(el);
-    consider($el.attr("href") || $el.attr("imagesrcset")?.split(",")[0]?.trim().split(/\s+/)[0], "hero preload", 0, 0);
+    const srcsetPick = pickBestSrcsetUrl($el.attr("imagesrcset"), pageUrl);
+    consider($el.attr("href") || srcsetPick?.url, "hero preload", srcsetPick?.width ?? 0, 0);
   });
 
   // Lazy data-bg / data-background attributes and <picture><source srcset>
@@ -221,9 +378,9 @@ function extractHeroImageCandidates($: cheerio.CheerioAPI, pageUrl: string): str
 
   $("picture source[srcset]").each((_, el) => {
     const $el = $(el);
-    const first = $el.attr("srcset")?.split(",")[0]?.trim().split(/\s+/)[0];
+    const srcsetPick = pickBestSrcsetUrl($el.attr("srcset"), pageUrl);
     const parentClass = $el.parent().attr("class") ?? "";
-    consider(first, `${parentClass} photo`, 0, 0);
+    consider(srcsetPick?.url, `${parentClass} photo`, srcsetPick?.width ?? 0, 0);
   });
 
   // Embedded <style> blocks (WordPress/Elementor/Divi/Pagespeed hero backgrounds like iprimacup.cz)
@@ -257,19 +414,59 @@ export function extractSiteMediaCandidates(html: string, pageUrl: string): SiteM
 
   const $ = cheerio.load(html);
 
+  const icons: RankedIconCandidate[] = [];
+  let order = 0;
+
   const ogBuckets: [string[], string[], string[], string[]] = [[], [], [], []];
+
   $("meta").each((_, el) => {
     const $el = $(el);
     const prop = ($el.attr("property") ?? "").trim().toLowerCase();
     const name = ($el.attr("name") ?? "").trim().toLowerCase();
     const content = $el.attr("content");
+
+    if (name === "msapplication-tileimage") {
+      const tileUrl = normalizeMediaUrl(content, pageUrl);
+      if (tileUrl) {
+        const size = parseMaxIconSize($el.attr("sizes")) || 144;
+        icons.push({ url: tileUrl, tier: 1, size, precomposedPenalty: 2, order: order++ });
+      }
+      return;
+    }
+
+    let bucketIndex = -1;
+    if (prop === "og:image:secure_url") bucketIndex = 0;
+    else if (prop === "og:image") bucketIndex = 1;
+    else if (name === "twitter:image") bucketIndex = 2;
+    else if (prop === "twitter:image") bucketIndex = 3;
+    if (bucketIndex === -1) return;
+
     const url = normalizeMediaUrl(content, pageUrl);
     if (!url) return;
 
-    if (prop === "og:image:secure_url") ogBuckets[0].push(url);
-    else if (prop === "og:image") ogBuckets[1].push(url);
-    else if (name === "twitter:image") ogBuckets[2].push(url);
-    else if (prop === "twitter:image") ogBuckets[3].push(url);
+    const rawPath = rawPathnameOf(url);
+    const path = rawPath.toLowerCase();
+    const isSvg = path.endsWith(".svg");
+    const isIco = path.endsWith(".ico");
+    const isPlaceholderOrDefault = OG_PLACEHOLDER_PATH_RE.test(path);
+    if (isPlaceholderOrDefault) return;
+
+    const isLogoPath = hasLogoToken(rawPath);
+    if ((isSvg || isLogoPath) && !isIco) {
+      icons.push({
+        url,
+        tier: 4,
+        size: 0,
+        precomposedPenalty: isSvg ? 4 : 5,
+        order: order++,
+      });
+    }
+
+    if (isSvg || isIco) return;
+    if (hasTinyDimensionSuffix(path)) return;
+    if (isLogoPath || OG_NON_HERO_PATH_RE.test(path)) return;
+
+    ogBuckets[bucketIndex]!.push(url);
   });
 
   const seenOg = new Set<string>();
@@ -283,8 +480,6 @@ export function extractSiteMediaCandidates(html: string, pageUrl: string): SiteM
     }
   }
 
-  const icons: RankedIconCandidate[] = [];
-  let order = 0;
   $("link").each((_, el) => {
     const $el = $(el);
     const relTokens = ($el.attr("rel") ?? "")
@@ -304,7 +499,7 @@ export function extractSiteMediaCandidates(html: string, pageUrl: string): SiteM
     const path = pathnameOf(url);
     const size = parseMaxIconSize($el.attr("sizes"));
 
-    let tier = 4;
+    let tier = 6;
     let precomposedPenalty = 0;
     if (isAppleTouch) {
       tier = 1;
@@ -317,10 +512,122 @@ export function extractSiteMediaCandidates(html: string, pageUrl: string): SiteM
       mime === "image/png" ||
       mime === "image/webp"
     ) {
-      tier = 3;
+      tier = size >= 64 ? 3 : 5;
     }
 
     icons.push({ url, tier, size, precomposedPenalty, order: order++ });
+  });
+
+  // JSON-LD Organization / SportsOrganization / WebSite.publisher logo
+  $("script[type='application/ld+json']").each((_, el) => {
+    const rawJson = $(el).text();
+    if (!rawJson || !rawJson.trim()) return;
+    try {
+      const parsed = JSON.parse(rawJson) as unknown;
+      const rawLogos: string[] = [];
+      extractJsonLdLogoUrls(parsed, rawLogos);
+      for (const rawLogo of rawLogos) {
+        const url = normalizeMediaUrl(rawLogo, pageUrl);
+        if (!url) continue;
+        const path = pathnameOf(url);
+        if (path.endsWith(".ico") || OG_PLACEHOLDER_PATH_RE.test(path)) continue;
+        icons.push({
+          url,
+          tier: 4,
+          size: 0,
+          precomposedPenalty: path.endsWith(".svg") ? 0 : 1,
+          order: order++,
+        });
+      }
+    } catch {
+      // Ignore malformed JSON-LD blocks.
+    }
+  });
+
+  // Brand logo <img> / [style*='background-image'] inside <header>, <nav>, or logo containers
+  const inspectBrandLogoElement = (
+    el: ReturnType<cheerio.CheerioAPI>,
+    rawUrl: string | undefined,
+    width: number,
+    height: number,
+    extraText: string,
+  ) => {
+    if (!rawUrl) return;
+    const node = el.get(0);
+    if (!node) return;
+
+    let isInSponsorContainer = false;
+    let isInHeaderOrNav = false;
+    let hasLogoMarker = false;
+    let isInHeroContainer = false;
+
+    const selfIdClass = `${el.attr("id") ?? ""} ${el.attr("class") ?? ""}`.trim();
+    if (SPONSOR_CONTAINER_RE.test(selfIdClass)) isInSponsorContainer = true;
+    if (hasLogoToken(selfIdClass)) hasLogoMarker = true;
+    if (!hasLogoMarker && HERO_CONTAINER_RE.test(selfIdClass)) isInHeroContainer = true;
+
+    el.parents().each((_, parent) => {
+      const $p = $(parent);
+      const tag = (parent as { tagName?: string }).tagName?.toLowerCase() ?? "";
+      if (tag === "header" || tag === "nav") isInHeaderOrNav = true;
+      const pIdClass = `${$p.attr("id") ?? ""} ${$p.attr("class") ?? ""}`.trim();
+      if (SPONSOR_CONTAINER_RE.test(pIdClass)) isInSponsorContainer = true;
+      if (hasLogoToken(pIdClass)) hasLogoMarker = true;
+      if (!hasLogoMarker && HERO_CONTAINER_RE.test(pIdClass)) isInHeroContainer = true;
+    });
+
+    if (isInSponsorContainer || isInHeroContainer) return;
+    if (!hasLogoMarker && !isInHeaderOrNav) return;
+
+    const url = normalizeMediaUrl(rawUrl, pageUrl);
+    if (!url) return;
+    const rawPath = rawPathnameOf(url);
+    const path = rawPath.toLowerCase();
+    if (path.endsWith(".ico")) return;
+    if (BRAND_LOGO_NOISE_RE.test(path) || BRAND_LOGO_NOISE_RE.test(extraText)) return;
+    if ((width > 0 && width < 16) || (height > 0 && height < 16)) return;
+
+    const hasPathLogo = hasLogoToken(rawPath);
+    if (!hasLogoMarker && !hasPathLogo) {
+      if ((width >= 600 && height >= 250) || HERO_HINT_RE.test(extraText) || HERO_HINT_RE.test(path)) {
+        return;
+      }
+    }
+
+    const isSvg = path.endsWith(".svg");
+    const isExplicitLogo = hasLogoMarker || hasPathLogo;
+    const subRank = isExplicitLogo ? (isSvg ? 0 : 1) : isSvg ? 2 : 3;
+
+    icons.push({
+      url,
+      tier: 4,
+      size: 0,
+      precomposedPenalty: subRank,
+      order: order++,
+    });
+  };
+
+  $("img").each((_, el) => {
+    const $el = $(el);
+    const srcsetPick =
+      pickBestSrcsetUrl($el.attr("srcset"), pageUrl) ??
+      pickBestSrcsetUrl($el.attr("data-srcset"), pageUrl);
+    const raw =
+      srcsetPick?.url ??
+      ($el.attr("src") || $el.attr("data-src") || $el.attr("data-lazy-src"));
+    const width = (Number.parseInt($el.attr("width") ?? "", 10) || 0) || (srcsetPick?.width ?? 0);
+    const height = Number.parseInt($el.attr("height") ?? "", 10) || 0;
+    const extraText = [$el.attr("alt") ?? "", $el.attr("title") ?? "", $el.attr("class") ?? "", $el.attr("id") ?? ""].join(" ");
+    inspectBrandLogoElement($el, raw, width, height, extraText);
+  });
+
+  $("[style*='background-image']").each((_, el) => {
+    const $el = $(el);
+    const style = $el.attr("style") ?? "";
+    const extraText = [$el.attr("title") ?? "", $el.attr("class") ?? "", $el.attr("id") ?? ""].join(" ");
+    for (const m of style.matchAll(/background-image\s*:\s*url\(\s*['"]?([^'")]+)['"]?\s*\)/gi)) {
+      inspectBrandLogoElement($el, m[1], 0, 0, extraText);
+    }
   });
 
   icons.sort((a, b) => {
@@ -330,11 +637,8 @@ export function extractSiteMediaCandidates(html: string, pageUrl: string): SiteM
       if (a.precomposedPenalty !== b.precomposedPenalty) return a.precomposedPenalty - b.precomposedPenalty;
       return a.order - b.order;
     }
-    if (a.tier === 3) {
-      const aPreferred = a.size >= 64 ? 1 : 0;
-      const bPreferred = b.size >= 64 ? 1 : 0;
-      if (aPreferred !== bPreferred) return bPreferred - aPreferred;
-      if (a.size !== b.size) return b.size - a.size;
+    if (a.tier === 4) {
+      if (a.precomposedPenalty !== b.precomposedPenalty) return a.precomposedPenalty - b.precomposedPenalty;
       return a.order - b.order;
     }
     if (a.size !== b.size) return b.size - a.size;
@@ -452,9 +756,12 @@ export async function verifyImageUrl(
   }
 }
 
-async function firstVerifiedUrl(candidates: string[]): Promise<string | null> {
+async function firstVerifiedUrl(
+  candidates: string[],
+  opts?: { fetcher?: typeof fetchBot },
+): Promise<string | null> {
   for (const candidate of candidates) {
-    if (await verifyImageUrl(candidate)) return candidate;
+    if (await verifyImageUrl(candidate, opts)) return candidate;
   }
   return null;
 }
@@ -471,13 +778,22 @@ function normalizeSiteKey(rawUrl: string): string | null {
   }
 }
 
-async function fetchPageMedia(
+/**
+ * Fetch a website's HTML and verify the best OG image and icon candidates.
+ * If the page is a non-root subpage and any requested media field is still missing,
+ * fetches the root homepage `/` once to fill only the missing field(s).
+ */
+export async function fetchPageMedia(
   website: string,
   needsOg: boolean,
   needsIcon: boolean,
+  opts?: { fetcher?: typeof fetchBot },
 ): Promise<{ status: "ok"; ogImageUrl: string | null; iconUrl: string | null } | { status: "silent" | "failed" }> {
+  const fetcher = opts?.fetcher ?? fetchBot;
+  const verifyOpts = opts?.fetcher ? { fetcher: opts.fetcher } : undefined;
+
   try {
-    const res = await fetchBot(website, { timeoutMs: PAGE_FETCH_TIMEOUT_MS });
+    const res = await fetcher(website, { timeoutMs: PAGE_FETCH_TIMEOUT_MS });
     if (!res.ok) {
       void res.body?.cancel().catch(() => undefined);
       return { status: "failed" };
@@ -490,15 +806,48 @@ async function fetchPageMedia(
     const finalUrl = res.url || website;
     const { ogImageUrls, iconUrls } = extractSiteMediaCandidates(html, finalUrl);
 
-    const ogImageUrl = needsOg ? await firstVerifiedUrl(ogImageUrls) : null;
+    let ogImageUrl = needsOg ? await firstVerifiedUrl(ogImageUrls, verifyOpts) : null;
+    let iconUrl = needsIcon ? await firstVerifiedUrl(iconUrls, verifyOpts) : null;
 
-    let iconUrl: string | null = null;
-    if (needsIcon) {
-      const fallback = fallbackFaviconUrl(finalUrl);
-      const iconCandidates = fallback && !iconUrls.includes(fallback)
-        ? [...iconUrls, fallback]
-        : iconUrls;
-      iconUrl = await firstVerifiedUrl(iconCandidates);
+    let rootFinalUrl = finalUrl;
+    if ((needsOg && !ogImageUrl) || (needsIcon && !iconUrl)) {
+      let rootUrl: string | null = null;
+      try {
+        const parsedFinal = new URL(finalUrl);
+        if (parsedFinal.pathname !== "/") {
+          rootUrl = new URL("/", parsedFinal).toString();
+        }
+      } catch {
+        rootUrl = null;
+      }
+
+      if (rootUrl) {
+        try {
+          const rootRes = await fetcher(rootUrl, { timeoutMs: PAGE_FETCH_TIMEOUT_MS });
+          if (rootRes.ok && /html/i.test(rootRes.headers.get("content-type") ?? "")) {
+            const rootHtml = await rootRes.text();
+            rootFinalUrl = rootRes.url || rootUrl;
+            const rootCandidates = extractSiteMediaCandidates(rootHtml, rootFinalUrl);
+            if (needsOg && !ogImageUrl) {
+              ogImageUrl = await firstVerifiedUrl(rootCandidates.ogImageUrls, verifyOpts);
+            }
+            if (needsIcon && !iconUrl) {
+              iconUrl = await firstVerifiedUrl(rootCandidates.iconUrls, verifyOpts);
+            }
+          } else {
+            void rootRes.body?.cancel().catch(() => undefined);
+          }
+        } catch {
+          // Keep whatever the initial page already provided.
+        }
+      }
+    }
+
+    if (needsIcon && !iconUrl) {
+      const fallbacks = [fallbackFaviconUrl(finalUrl), fallbackFaviconUrl(rootFinalUrl)].filter(
+        (u): u is string => typeof u === "string" && !iconUrls.includes(u),
+      );
+      iconUrl = await firstVerifiedUrl([...new Set(fallbacks)], verifyOpts);
     }
 
     return { status: "ok", ogImageUrl, iconUrl };
