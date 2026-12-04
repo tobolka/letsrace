@@ -138,6 +138,17 @@ function httpsMediaUrl(value: unknown): string | null {
   }
 }
 
+/**
+ * A race on its series' website often "has" an image that is only the series logo
+ * (same file as the series icon, or an SVG). That is not a photo of the race, so a
+ * real photo from the series takes its place; with no series photo the logo stays.
+ */
+export function raceCoverUrl(own: string | null, seriesPhoto: string | null, seriesIcon: string | null): string | null {
+  if (!own) return seriesPhoto;
+  const ownIsLogo = own === seriesIcon || /\.svg(?:[?#]|$)/i.test(own);
+  return ownIsLogo && seriesPhoto ? seriesPhoto : own;
+}
+
 /** `YYYY-MM-DD`, and a real day — the only date shape this catalogue stores. */
 export function isIsoDay(value: string | null | undefined): value is string {
   if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -920,7 +931,7 @@ function mapEventRow(row: Record<string, unknown>): EventListItem {
     regulationsUrl: outbound.regulationsUrl,
     resultsUrl: outbound.resultsUrl,
     facebookUrl: facebookPageUrl(row.facebook_url) ?? facebookPageUrl(series?.facebook_url),
-    ogImageUrl: httpsMediaUrl(row.og_image_url) ?? seriesOgImageUrl,
+    ogImageUrl: raceCoverUrl(httpsMediaUrl(row.og_image_url), seriesOgImageUrl, seriesIconUrl),
     iconUrl: httpsMediaUrl(row.icon_url) ?? seriesIconUrl,
     registrationClosesAt: (row.registration_closes_at as string | null) ?? null,
     listingUrl: outbound.listingUrl,

@@ -19,6 +19,17 @@ export type ReleaseNote = {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    date: "2026-12-04",
+    items: {
+      cs: [
+        "Závod, který má od pořadatele jen logo seriálu, teď místo něj ukáže titulní fotku seriálu.",
+      ],
+      en: [
+        "A race whose only image is the series logo now shows the series cover photo instead.",
+      ],
+    },
+  },
+  {
     date: "2026-12-03",
     items: {
       cs: [
