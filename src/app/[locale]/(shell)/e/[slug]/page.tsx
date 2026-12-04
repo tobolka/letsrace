@@ -237,7 +237,7 @@ async function Race({ locale, event }: { locale: Locale; event: EventListItem })
         crumbBandClassName="bg-muted/80"
         crumbs={[
           ...browseCrumbs(locale, browsePlace([event])),
-          ...(event.series ? [{ label: event.series.name, href: localePath(locale, `series/${event.series.slug}`) }] : []),
+          ...(event.series ? [{ label: event.series.name, href: localePath(locale, `series/${event.series.slug}`), shrink: true }] : []),
           { label: event.name },
         ]}
         actions={

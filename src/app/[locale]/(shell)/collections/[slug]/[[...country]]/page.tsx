@@ -93,7 +93,7 @@ async function CollectionBody({
   if (countryCode && !countries.includes(countryCode)) countries.push(countryCode);
   const crumbs = [
     { label: rc.browse, href: `/${locale}/${hubPath(locale)}` },
-    ...(countryCode && !collectionFixedCountry(slug) ? [{ label: copy.collections[slug].label, href: `/${locale}/${collectionPath(locale, slug)}` }, { label: countryDisplayName(countryCode, locale) }] : [{ label: copy.collections[slug].label }]),
+    ...(countryCode && !collectionFixedCountry(slug) ? [{ label: copy.collections[slug].label, href: `/${locale}/${collectionPath(locale, slug)}`, shrink: true }, { label: countryDisplayName(countryCode, locale) }] : [{ label: copy.collections[slug].label }]),
   ];
 
   return (

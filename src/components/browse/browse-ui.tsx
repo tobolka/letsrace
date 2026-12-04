@@ -10,13 +10,14 @@ import {
   BreadcrumbItem,
   BreadcrumbLink,
   BreadcrumbList,
+  BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DISCIPLINE_FAMILY_ICONS, familyColor } from "@/lib/map-visuals";
 import { cn } from "@/lib/utils";
 
-export type Crumb = { label: string; href?: string };
+export type Crumb = { label: string; href?: string; shrink?: boolean };
 
 /** A compact, shared introduction for countries, disciplines and series. */
 export function BrowseIntro({ title, description, actions, children }: {
@@ -58,28 +59,37 @@ export function BrowseHeader({
   crumbBandClassName?: string;
   maxWidthClass?: string;
 }) {
-  // Drop trailing non-clickable current-page crumbs; the H1 below already states it.
-  const trail = crumbs.filter((c) => Boolean(c.href));
   return (
     <>
       <BrandBar href={`/${locale}`} sticky>
         <StickyPageTitle hasActions={Boolean(actions)} />
         {actions ? <div className="ml-auto flex shrink-0 items-center gap-1.5">{actions}</div> : null}
       </BrandBar>
-      {trail.length ? (
+      {crumbs.length > 0 ? (
         <div className={crumbBandClassName}>
           <Breadcrumb className={cn("mx-auto w-full px-4 pt-4 sm:px-6", maxWidthClass)}>
-            <BreadcrumbList>
-              {trail.map((c, i) => {
-                const last = i === trail.length - 1;
+            <BreadcrumbList className="flex-nowrap overflow-hidden">
+              {crumbs.map((c, i) => {
+                const last = i === crumbs.length - 1;
+                const shrinkable = last || Boolean(c.shrink);
                 return (
                   <Fragment key={`${c.label}-${i}`}>
-                    <BreadcrumbItem className={cn(last && "min-w-0")}>
-                      <BreadcrumbLink asChild>
-                        <Link href={c.href!} className={cn(last && "truncate")}>{c.label}</Link>
-                      </BreadcrumbLink>
+                    <BreadcrumbItem
+                      className={shrinkable ? "min-w-0" : "min-w-0 shrink-0 max-w-[30vw] sm:max-w-none"}
+                    >
+                      {last || !c.href ? (
+                        <BreadcrumbPage className="truncate" title={c.label}>
+                          {c.label}
+                        </BreadcrumbPage>
+                      ) : (
+                        <BreadcrumbLink asChild>
+                          <Link href={c.href} className="truncate" title={c.label}>
+                            {c.label}
+                          </Link>
+                        </BreadcrumbLink>
+                      )}
                     </BreadcrumbItem>
-                    {last ? null : <BreadcrumbSeparator />}
+                    {last ? null : <BreadcrumbSeparator className="shrink-0" />}
                   </Fragment>
                 );
               })}
