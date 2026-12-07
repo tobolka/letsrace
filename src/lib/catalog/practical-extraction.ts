@@ -329,7 +329,7 @@ export function verifyPracticalExtraction(raw: unknown, context: { name: string;
     } else if (field === "fees") {
       const rows = practicalValueSchemas.fees.parse(value.data).filter(v => {
         const itemDoc = context.documents.find(d => d.url === (v.sourceUrl ?? doc.url)), q = v.sourceQuote ?? fact.quote;
-        return itemDoc && rowDocumentOK(itemDoc) && q.length >= 5 && contains(itemDoc.text, q) && (labelSupported(q, v.label) || labelAbovePrice(itemDoc.text, q, v.label)) && !isPrizeOrTicket(q) && !isAddOn(v.label) && !isNotCycling(v.label) && !(multiSport && !namesCycling(v.label)) && (feeQuoteSupports(q, v.amount, v.currency, v.validUntil) || deadlineElsewhere(q, v.amount, v.currency, v.validUntil) || tableWithoutCurrency(q, fact.quote, itemDoc.text, v.amount, v.currency));
+        return itemDoc && rowDocumentOK(itemDoc) && q.length >= 5 && contains(itemDoc.text, q) && (labelSupported(q, v.label) || labelAbovePrice(itemDoc.text, q, v.label)) && !isPrizeOrTicket(q) && !isAddOn(v.label) && !isNotCycling(v.label) && !(multiSport && !namesCycling(v.label)) && (feeQuoteSupports(q, v.amount, v.currency, v.validUntil) || deadlineElsewhere(q, v.amount, v.currency, v.validUntil) || tableWithoutCurrency(q, fact.quote, itemDoc.text, v.amount, v.currency) || czechDashPrice(q, v.amount, v.currency));
       }).map(v => {
         const q = v.sourceQuote ?? fact.quote, itemDoc = context.documents.find(d => d.url === (v.sourceUrl ?? doc.url));
         const { validUntil, url, ...rest } = v;
@@ -408,6 +408,10 @@ function tableWithoutCurrency(rowQuote: string, factQuote: string, text: string,
   if (!numberIn(rowQuote, amount) || entryPrices(rowQuote).length) return false;
   if (!/\b(?:op[lł]at\w*|wpisow\w*|startow\w*|startovn\w*|startgeld|nenngeld|gebuhr\w*|fee|fees|quota|inscription)\b/i.test(fold(factQuote))) return false;
   return entryPrices(text).some(price => price.currency === currency) || Object.entries(currencyAliases).some(([unit, code]) => code === currency && contains(text, unit));
+}
+/** "STARTOVNÉ: 250,-" is how Czech regulations write crowns. The Slovak "štartovné" is euros and does not match. */
+function czechDashPrice(rowQuote: string, amount: number, currency: string): boolean {
+  return currency === "CZK" && !entryPrices(rowQuote).length && /(?<!\p{L})startovné/iu.test(rowQuote) && new RegExp(`(?<![\\d.,])${amount},[-–]`).test(rowQuote);
 }
 /** The row shows the amount and no date at all: the amount stands, the deadline given for it does not. */
 function deadlineElsewhere(text: string, amount: number, currency: string, until?: string): boolean {

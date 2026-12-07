@@ -7,6 +7,15 @@ import { readAllRows } from "@/lib/supabase/read-all";
 export type HistoryTarget = { lat: number; lng: number; dates: string[] };
 export const weatherCell = (n: number) => Math.round(n * 100);
 
+/**
+ * The nightly pass. A place takes about two seconds, so this window fills
+ * roughly a hundred places a night. The old 45-second default left only about
+ * sixteen seconds of work after the safety reserve: eight places a night, which
+ * meant ~1,400 places would take months and the races far ahead never got a history.
+ */
+export const WEATHER_CRON_BUDGET_MS = 4 * 60_000;
+export const WEATHER_CRON_LIMIT = 150;
+
 export async function readWeatherHistory(lat: number, lng: number, date: string) {
   const db = createServerSupabase() as unknown as SupabaseClient;
   const { data, error } = await db.rpc("weather_history_read", { p_lat: weatherCell(lat), p_lng: weatherCell(lng), p_day: date.slice(5) });
@@ -62,6 +71,7 @@ export async function warmWeatherHistory(today: string, deadline = Date.now() + 
     }) };
   }).filter(target => target.dates.length);
   const result = { locations: targets.length, pendingPeriods: todo.reduce((n, t) => n + t.dates.length, 0), claimed: 0, updated: 0, failed: 0, deferred: 0 };
+  let failuresInARow = 0;
   for (const target of todo) {
     if (Date.now() > deadline - 29_000 || result.claimed >= limit) { result.deferred++; continue; }
     const args = { p_lat: weatherCell(target.lat), p_lng: weatherCell(target.lng) };
@@ -83,8 +93,9 @@ export async function warmWeatherHistory(today: string, deadline = Date.now() + 
     if (saved.data && !problem) { result.updated++; result.pendingPeriods -= Object.keys(summaries!).length; }
     else if (problem?.startsWith("weather_budget_deferred") || problem?.startsWith("weather_deadline_deferred")) result.deferred++;
     else result.failed++;
+    failuresInARow = problem ? failuresInARow + 1 : 0;
     // Stop the batch on provider-wide failure; do not hit another eleven places.
-    if (problem && (/(?:weather_provider|visual_crossing)_http_(429|5\d\d)|weather_(?:budget|deadline)_deferred/.test(problem))) {
+    if (problem && (failuresInARow >= 5 || /(?:weather_provider|visual_crossing)_http_(429|5\d\d)|weather_(?:budget|deadline)_deferred/.test(problem))) {
       result.deferred += todo.length - todo.indexOf(target) - 1;
       break;
     }

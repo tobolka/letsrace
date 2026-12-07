@@ -10,6 +10,11 @@ const { createHash } = require('node:crypto');
 const { mkdirSync, writeFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { psql } = require('./local-sync.cjs');
+// The same check the site uses for media (a builder's or a platform's default image is never filled in).
+const { isGenericMediaUrl } = require('../src/lib/catalog/generic-media.ts');
+const MEDIA_FIELDS = ['og_image_url', 'icon_url'];
+/** A field the copy may fill: empty, and not a generic builder or platform image in the Mac's copy. */
+const fillable = (field, value) => !isEmpty(value) && !(MEDIA_FIELDS.includes(field) && isGenericMediaUrl(value));
 
 // regulations_url is not carried here any more: it goes to the server as a proposal through the gate
 // (scripts/pipeline2-local-regulations.ts), with the words it rests on. LOCAL_FILL_REGULATIONS=1 brings it back.
@@ -72,7 +77,7 @@ function eventFills(work, base, target) {
   const locks = target.locked_fields ?? [];
   const after = {}, before = {};
   for (const field of EVENT_FIELDS) {
-    if (!isEmpty(work[field]) && isEmpty(base[field]) && isEmpty(target[field])) { after[field] = work[field]; before[field] = target[field] ?? null; }
+    if (fillable(field, work[field]) && isEmpty(base[field]) && isEmpty(target[field])) { after[field] = work[field]; before[field] = target[field] ?? null; }
   }
   // The one value that may change: a homepage or a calendar's stand-in gives way to the race's own page.
   if (betterWebsite(work.website_url, base.website_url, target.website_url)) { after.website_url = work.website_url; before.website_url = target.website_url; }
@@ -111,7 +116,7 @@ function seriesFills(work, base, target) {
   if (work.slug !== target.slug) return null;
   const after = {}, before = {};
   for (const field of SERIES_FIELDS) {
-    if (!isEmpty(work[field]) && isEmpty(base[field]) && isEmpty(target[field])) { after[field] = work[field]; before[field] = target[field] ?? null; }
+    if (fillable(field, work[field]) && isEmpty(base[field]) && isEmpty(target[field])) { after[field] = work[field]; before[field] = target[field] ?? null; }
   }
   return Object.keys(after).length ? { after, before } : null;
 }

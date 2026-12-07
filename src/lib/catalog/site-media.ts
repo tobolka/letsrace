@@ -1,7 +1,13 @@
 import * as cheerio from "cheerio";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { createHash } from "node:crypto";
 import { clearProbe, recentlyProbed, recordProbe, type ProbeName } from "@/lib/catalog/probes";
+import {
+  GENERIC_MEDIA_MAX_BYTES,
+  genericMediaSha256Reason,
+  isGenericMediaUrl,
+} from "@/lib/catalog/generic-media";
 import { ACTIVE_EVENT_STATUSES } from "@/lib/event-visibility";
 import { fetchBot } from "@/lib/http/fetch";
 import { facebookPageUrl, hostOf, isAggregatorUrl } from "@/lib/watcher/public-url";
@@ -109,6 +115,9 @@ export function isPlaceholderMediaUrl(url: string): boolean {
   if (/\/(?:pixel|spacer)(?:\/|$)/.test(pathname)) return true;
   if (/\/blank\.gif$/.test(pathname)) return true;
   if (/[?&](?:1x1|pixel|spacer)=/.test(search)) return true;
+
+  // Site-builder defaults and platform images (see generic-media.ts), the same check the pages use.
+  if (isGenericMediaUrl(url)) return true;
 
   return false;
 }
@@ -750,9 +759,36 @@ export async function verifyImageUrl(
       return false;
     }
 
+    // A favicon.ico on a builder subdomain looks like any other URL; only its bytes say it is the
+    // builder's default. Small icons only: no default in the list is bigger than the bound.
+    if (isIco && byteLength !== null && byteLength <= GENERIC_MEDIA_MAX_BYTES) {
+      const sha = await smallFileSha256(finalUrl, fetcher, timeoutMs);
+      if (genericMediaSha256Reason(sha)) return false;
+    }
+
     return true;
   } catch {
     return false;
+  }
+}
+
+/** SHA-256 (hex) of a small file, or null when it cannot be read. Used only to recognise default files. */
+async function smallFileSha256(
+  url: string,
+  fetcher: typeof fetchBot,
+  timeoutMs: number,
+): Promise<string | null> {
+  try {
+    const res = await fetcher(url, { method: "GET", timeoutMs });
+    if (!res.ok) {
+      void res.body?.cancel().catch(() => undefined);
+      return null;
+    }
+    const bytes = Buffer.from(await res.arrayBuffer());
+    if (bytes.length === 0 || bytes.length > GENERIC_MEDIA_MAX_BYTES) return null;
+    return createHash("sha256").update(bytes).digest("hex");
+  } catch {
+    return null;
   }
 }
 

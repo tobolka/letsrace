@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { isDistancePlaceholder, positiveCategoryDistance } from "@/lib/category-distance";
+import { isGenericMediaUrl } from "@/lib/catalog/generic-media";
 import { PUBLIC_CATALOGUE_TAG, PUBLIC_CATALOGUE_VIEWS_TAG, publicEventTag, publicSeriesTag } from "@/lib/catalogue-cache";
 import { refreshPublicCatalogue } from "@/lib/refresh-public-catalogue";
 import { createServerSupabase, hasServiceRole } from "@/lib/supabase/server";
@@ -125,11 +126,15 @@ export type EventFilters = {
 
 const EVENT_LIST_COLUMNS = `id, slug, name, start_date, end_date, disciplines, formats, audience, age_categories, age_confidence, status, visibility, event_type, competition_type, season, website_url, facebook_url, og_image_url, icon_url, registration_url, regulations_url, results_url, registration_closes_at, source_kind, level, class_label, uci_class, created_at, last_seen_at, updated_at`;
 
-/** Only valid https:// URLs without whitespace are accepted as public site media URLs. */
+/**
+ * Only valid https:// URLs without whitespace are accepted as public site media URLs, and never a
+ * hosting or site-builder default image (the same check the collector uses, generic-media.ts).
+ */
 function httpsMediaUrl(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
   if (!/^https:\/\/\S+$/i.test(trimmed)) return null;
+  if (isGenericMediaUrl(trimmed)) return null;
   try {
     const parsed = new URL(trimmed);
     return parsed.protocol === "https:" ? trimmed : null;

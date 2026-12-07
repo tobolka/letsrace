@@ -80,9 +80,11 @@ async function openMeteoHistory(lat: number, lng: number, dates: string[], today
 
 export async function historicalSummaries(lat: number, lng: number, dates: string[], today: string, deadline = Date.now() + 25_000) {
   try { return await openMeteoHistory(lat, lng, dates, today, deadline); }
-  catch {
+  catch (primary) {
     if (Date.now() >= deadline) throw new WeatherDeferred("deadline");
-    return (await import("@/lib/weather-visual-crossing")).visualCrossingHistory(lat, lng, dates, today, deadline);
+    try { return await (await import("@/lib/weather-visual-crossing")).visualCrossingHistory(lat, lng, dates, today, deadline); }
+    // A spent fallback allowance says nothing about the next place: report why the main source failed.
+    catch (fallback) { throw fallback instanceof Error && fallback.message === "weather_budget_deferred:visual-crossing" ? primary : fallback; }
   }
 }
 

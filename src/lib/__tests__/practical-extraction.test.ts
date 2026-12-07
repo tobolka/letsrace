@@ -275,3 +275,9 @@ describe("organiser contact, parking and categories", () => {
     expect(verifyPracticalExtraction({ facts: { fees: fact([{ label: "Elite", amount: 15, currency: "EUR", sourceQuote: "Startgeld Elite 15 Euro" }], "Startgeld Elite 15 Euro") } }, round).details.fees).toBeUndefined();
   });
 });
+
+it("reads the Czech dash price as crowns, but not the Slovak one", () => {
+  const fee = (line: string) => verifyPracticalExtraction({ facts: { fees: fact([{ label: line.split(":")[0]!, amount: 250, currency: "CZK" }], line) } }, { ...context, documents: [{ url, text: `${edition}\n${line}`, links: [] }] }).details.fees;
+  expect(fee("STARTOVNÉ: 250,- (v ceně občerstvení)")?.value[0]!.amount).toBe(250);
+  expect(fee("ŠTARTOVNÉ: 250,- (v cene občerstvenie)")).toBeUndefined();
+});

@@ -1,0 +1,4783 @@
+{
+  "date": "2026-12-06",
+  "dry": false,
+  "count": 597,
+  "hits": [
+    {
+      "table": "events",
+      "id": "0018fd0e-e8cb-4917-9adc-7a3ff900b3fc",
+      "slug": "kryterium-asow-laguna-beskidow-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "01e13589-4054-461e-81f8-f59c953fea7b",
+      "slug": "internazionali-d-italia-dh-rider-cup-sestriere-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "021a4da2-8d21-4699-a46a-1a7b9161c057",
+      "slug": "mtb-marathon-grossengersdorf-2027",
+      "field": "icon_url",
+      "value": "https://bikeboard.at/favicon.ico",
+      "reason": "bikeboard calendar icon (listing pages)"
+    },
+    {
+      "table": "events",
+      "id": "02a7e60b-1fe1-4758-85d5-99e6b4a3670c",
+      "slug": "tour-de-romandie-feminin-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "02a7e60b-1fe1-4758-85d5-99e6b4a3670c",
+      "slug": "tour-de-romandie-feminin-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "02f5f690-ed26-4a6a-a164-5195d6138b40",
+      "slug": "piccola-tre-valli-varesine-women-2027",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "03017e18-ee01-441b-b62e-d659abf1c91d",
+      "slug": "18-grand-prix-mobiliar-gp-rsc-aaretal-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "03017e18-ee01-441b-b62e-d659abf1c91d",
+      "slug": "18-grand-prix-mobiliar-gp-rsc-aaretal-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "0309d0bf-0b72-4eac-b2c4-0674faf0444a",
+      "slug": "iconicup-2027",
+      "field": "icon_url",
+      "value": "https://iscrizioni.winningtime.it/icon.svg?22576ed5f8192276",
+      "reason": "Winningtime sign-up platform icon"
+    },
+    {
+      "table": "events",
+      "id": "031bf57d-fb38-46be-9ca8-d67fd3bffe83",
+      "slug": "mtb-rennen-schupfart-39-raiffeisen-fricktaler-cup-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "031bf57d-fb38-46be-9ca8-d67fd3bffe83",
+      "slug": "mtb-rennen-schupfart-39-raiffeisen-fricktaler-cup-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "031d7b16-15bd-49a6-868e-9c17d035882c",
+      "slug": "vier-lander-meisterschaft-u23-championnat-des-quatre-pays-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "031d7b16-15bd-49a6-868e-9c17d035882c",
+      "slug": "vier-lander-meisterschaft-u23-championnat-des-quatre-pays-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "0363ba56-9bf8-406c-9dec-e4cb467a5056",
+      "slug": "tour-de-suisse-women-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "0363ba56-9bf8-406c-9dec-e4cb467a5056",
+      "slug": "tour-de-suisse-women-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "04a703c1-eb49-439d-8582-8956166d423a",
+      "slug": "granfondo-citta-di-labico-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "04d751de-ee78-49a3-bc57-0ada311bc88a",
+      "slug": "slovak-national-championships-pum-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "05162c0a-23da-4807-917d-df856d501634",
+      "slug": "airolube-icw-noord-wintercompetitie-11-veendam-de-romeijn-2027",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "05162c0a-23da-4807-917d-df856d501634",
+      "slug": "airolube-icw-noord-wintercompetitie-11-veendam-de-romeijn-2027",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "06618e8a-d336-49ed-b6a4-edf30d8faa3b",
+      "slug": "airolube-icw-noord-wintercompetitie-9-noord-sleen-2026",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "06618e8a-d336-49ed-b6a4-edf30d8faa3b",
+      "slug": "airolube-icw-noord-wintercompetitie-9-noord-sleen-2026",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "075c1f84-da52-4fad-85ea-40a9a5e4c108",
+      "slug": "pumptrackrennen-schwanenstadt-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "075c1f84-da52-4fad-85ea-40a9a5e4c108",
+      "slug": "pumptrackrennen-schwanenstadt-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "07f3a644-5713-4353-95ba-aea15f5155e9",
+      "slug": "gow-zwolle-8-2026",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "07f3a644-5713-4353-95ba-aea15f5155e9",
+      "slug": "gow-zwolle-8-2026",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "09523513-4297-4af1-93e5-61be4d6373b0",
+      "slug": "81-gp-industria-del-cuoio-e-delle-pelli-2027",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "09523513-4297-4af1-93e5-61be4d6373b0",
+      "slug": "81-gp-industria-del-cuoio-e-delle-pelli-2027",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "0b0caa25-5106-438a-aff8-312d0d5aec99",
+      "slug": "grand-raid-bcvs-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "0b0caa25-5106-438a-aff8-312d0d5aec99",
+      "slug": "grand-raid-bcvs-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "0b88c8ed-86ed-4971-a45e-f5aa9b0c6711",
+      "slug": "giro-della-romagna-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "0c300289-7719-4f73-a0ab-76452d5a7f07",
+      "slug": "viii-trofeo-xco-terra-delle-gravine-ii-prova-borbonica-cup-2027",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "0cfdd09d-2822-405c-a369-a8662418c8f5",
+      "slug": "ckw-cup-mtb-hergiswil-b-w-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "0cfdd09d-2822-405c-a369-a8662418c8f5",
+      "slug": "ckw-cup-mtb-hergiswil-b-w-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "0f695183-a826-4261-a489-210c83e92678",
+      "slug": "gf-xtech-mtb-citta-di-brescia-2027",
+      "field": "icon_url",
+      "value": "https://iscrizioni.winningtime.it/icon.svg?22576ed5f8192276",
+      "reason": "Winningtime sign-up platform icon"
+    },
+    {
+      "table": "events",
+      "id": "0fe581ed-63d7-4afd-b74d-2e7937dc8bb6",
+      "slug": "bollhoff-drhleny-cup-2027",
+      "field": "icon_url",
+      "value": "https://duyn491kcolsw.cloudfront.net/files/2s/2sd/2sd9d9.ico?ph=b36012d281",
+      "reason": "Webnode default icon (Webnode image CDN)"
+    },
+    {
+      "table": "events",
+      "id": "0fec97d6-673c-431e-a265-e455aa2d738d",
+      "slug": "90-coppa-san-vito-2027",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "0fec97d6-673c-431e-a265-e455aa2d738d",
+      "slug": "90-coppa-san-vito-2027",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "10a1f38b-85d6-49c9-ba04-37a196704c54",
+      "slug": "limburgcross-cup-venlo-herungerberg-10-2026",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "10a1f38b-85d6-49c9-ba04-37a196704c54",
+      "slug": "limburgcross-cup-venlo-herungerberg-10-2026",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "114d3d69-0f94-49cc-b318-d91c50ad7394",
+      "slug": "gp-gippingen-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "114d3d69-0f94-49cc-b318-d91c50ad7394",
+      "slug": "gp-gippingen-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "1370f969-ca92-43c0-b9f9-3d801f8abc04",
+      "slug": "predvanocni-mtb-cyklokros-2026",
+      "field": "icon_url",
+      "value": "https://bmx-litomerice.webnode.cz/favicon16.svg",
+      "reason": "Webnode default icon"
+    },
+    {
+      "table": "events",
+      "id": "1371779a-86d2-4b81-917b-19b5fb047414",
+      "slug": "senators-enduro-cup-round-1-calestano-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "153e903c-c331-490f-925f-3ab2dd5a8d2e",
+      "slug": "29-trofeo-poliform-3-ediz-lurago-per-giovanni-campionato-2026",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "1835423e-bcfb-4d1a-b8c0-fbb341766a99",
+      "slug": "bacialla-bike-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "19140455-0112-477f-affa-7767a197af0d",
+      "slug": "il-magistrale-castle-cross-amerongen-powered-by-prlg-2027",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "19140455-0112-477f-affa-7767a197af0d",
+      "slug": "il-magistrale-castle-cross-amerongen-powered-by-prlg-2027",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "19b01cf0-38fb-4dfc-9880-476cd35afe24",
+      "slug": "gf-le-terre-di-franciacorta-2027",
+      "field": "icon_url",
+      "value": "https://iscrizioni.winningtime.it/icon.svg?22576ed5f8192276",
+      "reason": "Winningtime sign-up platform icon"
+    },
+    {
+      "table": "events",
+      "id": "1a520261-c571-4d40-9eaa-62a5721188a3",
+      "slug": "the-wild-woods-mtb-gf-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "1a60fe19-e7d7-4f20-b241-0c3b46215d51",
+      "slug": "slowup-valais-2027",
+      "field": "icon_url",
+      "value": "https://www.slowup.ch/.resources/slowup-web/webresources/assets/favicon.png",
+      "reason": "SlowUp platform icon"
+    },
+    {
+      "table": "events",
+      "id": "1a7bfc34-02fd-4076-bdc3-0a7bdf8512e8",
+      "slug": "montalbano-gravel-ride-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "1aab6eaa-efbc-4130-b001-828b4e1f2d15",
+      "slug": "la-reine-strictly-female-2027",
+      "field": "icon_url",
+      "value": "https://static.parastorage.com/client/pfavico.ico",
+      "reason": "Wix default favicon"
+    },
+    {
+      "table": "events",
+      "id": "1ac7de94-db32-40a2-89f5-f00c37291694",
+      "slug": "8-wilder-kaiser-mtb-race-2027",
+      "field": "icon_url",
+      "value": "https://static.parastorage.com/client/pfavico.ico",
+      "reason": "Wix default favicon"
+    },
+    {
+      "table": "events",
+      "id": "1c162ab7-6342-4daa-a5d1-707c18c5b046",
+      "slug": "56e-martigny-mauvoisin-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "1c162ab7-6342-4daa-a5d1-707c18c5b046",
+      "slug": "56e-martigny-mauvoisin-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "1c53198e-51e2-4741-9daa-11fcd407a32a",
+      "slug": "bike-park-freestyle-comp-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "1c5b4430-d450-48ff-ac57-d0c052486681",
+      "slug": "tour-de-suisse-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "1c5b4430-d450-48ff-ac57-d0c052486681",
+      "slug": "tour-de-suisse-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "1d3fa23b-72ac-4566-90b1-ca50c1a135a5",
+      "slug": "spdh-5-kolo-donovaly-2027",
+      "field": "icon_url",
+      "value": "https://static.parastorage.com/client/pfavico.ico",
+      "reason": "Wix default favicon"
+    },
+    {
+      "table": "events",
+      "id": "1d718181-4d02-4373-aec7-53ed66dc5693",
+      "slug": "la-vulcanica-ciclostorica-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "1db28d08-8512-466c-a7ee-ceec341ca969",
+      "slug": "calankicross-2027",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "1f9d4a3c-025c-4376-97d5-b43769b05767",
+      "slug": "kryterium-asow-beskid-race-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "1fcca243-cf10-43f6-9773-ea445778e2e6",
+      "slug": "bahnen-tournee-dudenhofen-finale-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "1fe5cd8c-12f6-4a2f-9496-82df9a304640",
+      "slug": "panighina-mtb-race-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "20b5e12d-2ac0-4bfa-abeb-6a1301dce316",
+      "slug": "39-radjugendtour-oststeiermark-2027",
+      "field": "icon_url",
+      "value": "https://bikeboard.at/favicon.ico",
+      "reason": "bikeboard calendar icon (listing pages)"
+    },
+    {
+      "table": "events",
+      "id": "211a0257-58b2-4c90-806a-5d5d62b85f6c",
+      "slug": "12-rocnik-ondavsky-cyklomaraton-2027",
+      "field": "icon_url",
+      "value": "https://racetime.sk/assets/img/stopwatch.png",
+      "reason": "RaceTime platform image"
+    },
+    {
+      "table": "events",
+      "id": "211a0257-58b2-4c90-806a-5d5d62b85f6c",
+      "slug": "12-rocnik-ondavsky-cyklomaraton-2027",
+      "field": "og_image_url",
+      "value": "https://racetime.sk/assets/img/default.jpg",
+      "reason": "RaceTime platform image"
+    },
+    {
+      "table": "events",
+      "id": "2155c062-2609-4e07-844d-0d54798127f7",
+      "slug": "tour-de-romandie-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "2155c062-2609-4e07-844d-0d54798127f7",
+      "slug": "tour-de-romandie-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "21a1b5da-b07e-49a6-a28c-34e8294d8b16",
+      "slug": "roadlbergrace-xcc-xco-velo-crew-popaflo-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "21a1b5da-b07e-49a6-a28c-34e8294d8b16",
+      "slug": "roadlbergrace-xcc-xco-velo-crew-popaflo-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "21a9723f-f4b0-4f56-bd9b-107e1727cb1e",
+      "slug": "xco-race-fusch-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "21a9723f-f4b0-4f56-bd9b-107e1727cb1e",
+      "slug": "xco-race-fusch-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "227fe238-111f-470e-baec-fc237f4378fb",
+      "slug": "51-gran-premio-sportivi-di-poggiana-51-trofeo-bonin-2027",
+      "field": "icon_url",
+      "value": "https://static.parastorage.com/client/pfavico.ico",
+      "reason": "Wix default favicon"
+    },
+    {
+      "table": "events",
+      "id": "22af5914-e95f-4a66-91f2-74de8f10a8b0",
+      "slug": "baby-memorial-trulli-de-paolis-2026",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "246c8d5d-3f84-4da4-ab9f-c437402b1537",
+      "slug": "jeugd-veldrit-hapert-2026",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "246c8d5d-3f84-4da4-ab9f-c437402b1537",
+      "slug": "jeugd-veldrit-hapert-2026",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "256ff191-17d0-4114-99e2-e204cf63d080",
+      "slug": "challenger-giro-del-salento-caroli-hotels-trofeo-gallipoli-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "2651d15d-aaaa-44f9-9cdb-4cb148c97b67",
+      "slug": "sportunion-hinterbruhl-race-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "2651d15d-aaaa-44f9-9cdb-4cb148c97b67",
+      "slug": "sportunion-hinterbruhl-race-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "26598394-848d-4b5f-baae-81210a2d71b1",
+      "slug": "il-ciclocross-a-santa-giusta-2026",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "26e7ecd4-e9e3-4043-88bc-45a517f27bc4",
+      "slug": "slowup-mountain-albula-2027",
+      "field": "icon_url",
+      "value": "https://www.slowup.ch/.resources/slowup-web/webresources/assets/favicon.png",
+      "reason": "SlowUp platform icon"
+    },
+    {
+      "table": "events",
+      "id": "27dc25b0-2ca0-4867-a4e7-9a03b97a679c",
+      "slug": "sunset-bike-la-granfondo-delle-pertiche-2027",
+      "field": "icon_url",
+      "value": "https://iscrizioni.winningtime.it/icon.svg?22576ed5f8192276",
+      "reason": "Winningtime sign-up platform icon"
+    },
+    {
+      "table": "events",
+      "id": "283a6c6d-48aa-4544-9f2c-28b9cb6bffd8",
+      "slug": "72-bergrennen-silenen-amsteg-bristen-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "283a6c6d-48aa-4544-9f2c-28b9cb6bffd8",
+      "slug": "72-bergrennen-silenen-amsteg-bristen-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "284f4c69-c54d-4ef4-ae7a-0190280104de",
+      "slug": "cycling-cup-thaur-tirol-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "284f4c69-c54d-4ef4-ae7a-0190280104de",
+      "slug": "cycling-cup-thaur-tirol-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "287d23f9-48e3-46ee-a167-f4762f1cfe55",
+      "slug": "majstrovstva-slovenska-juniorov-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "288172a9-b3d5-46cd-8294-8e7eee59c273",
+      "slug": "pama-energie-gravel-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "288172a9-b3d5-46cd-8294-8e7eee59c273",
+      "slug": "pama-energie-gravel-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "28bdb34b-a855-4a80-b030-f80ba0379022",
+      "slug": "bmx-bundesliga-bmx-bahn-kolbermoor-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "299fa43b-db6e-477d-a0d5-3d36e666c0d6",
+      "slug": "granfondo-unione-comuni-val-vibrata-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "29f5922b-91fb-4611-aea0-f7120df7a090",
+      "slug": "slowup-solothurn-buechibarg-2027",
+      "field": "icon_url",
+      "value": "https://www.slowup.ch/.resources/slowup-web/webresources/assets/favicon.png",
+      "reason": "SlowUp platform icon"
+    },
+    {
+      "table": "events",
+      "id": "2ae85d2d-3b86-4c63-8af6-0437ffc56273",
+      "slug": "tour-du-jura-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "2ae85d2d-3b86-4c63-8af6-0437ffc56273",
+      "slug": "tour-du-jura-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "2b1305a3-fa4d-4f0c-ac02-22f7d724fb1c",
+      "slug": "6-prova-coppa-piemonte-ciclocross-top-class-2026",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "2b82e5fe-2200-473e-adf7-f30183455615",
+      "slug": "kerstcross-eibergen-2026",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "2b82e5fe-2200-473e-adf7-f30183455615",
+      "slug": "kerstcross-eibergen-2026",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "2ee71e91-8bc1-44f3-aeee-1510e87842d0",
+      "slug": "enduro-circuit-umbria-round-2-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "2f0ed420-28aa-4080-aacf-9e11f7a7b0ed",
+      "slug": "xco-spinaceto-il-ranch-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "300c81dd-20c4-42db-8e04-41cff823bca1",
+      "slug": "dienstag-abendrennen-2027-05-04",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "300c81dd-20c4-42db-8e04-41cff823bca1",
+      "slug": "dienstag-abendrennen-2027-05-04",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "302414d5-20ec-4e17-bbea-55fc83e6c61d",
+      "slug": "limburgcross-cup-nederweert-eind-15-2027",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "302414d5-20ec-4e17-bbea-55fc83e6c61d",
+      "slug": "limburgcross-cup-nederweert-eind-15-2027",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "30494702-b0a3-4ed5-b0c0-87f7ebccda86",
+      "slug": "m-montafon-kids-challenge-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "30494702-b0a3-4ed5-b0c0-87f7ebccda86",
+      "slug": "m-montafon-kids-challenge-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "30d2d3d7-7cdd-40aa-9018-3fbab49ada96",
+      "slug": "giro-handbike-tappa-1-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "30e69435-9ecd-4868-a732-e12862e92161",
+      "slug": "grelly-27-adventure-2027",
+      "field": "icon_url",
+      "value": "https://static.parastorage.com/client/pfavico.ico",
+      "reason": "Wix default favicon"
+    },
+    {
+      "table": "events",
+      "id": "3124f074-593d-4fd7-a4b6-618a231ef334",
+      "slug": "slowup-schaffhausen-hegau-2027",
+      "field": "icon_url",
+      "value": "https://www.slowup.ch/.resources/slowup-web/webresources/assets/favicon.png",
+      "reason": "SlowUp platform icon"
+    },
+    {
+      "table": "events",
+      "id": "32accab5-9f80-4c70-8f85-6c909403b3b2",
+      "slug": "humensky-mtb-maraton-singletracky-hubkova-2027",
+      "field": "icon_url",
+      "value": "https://racetime.sk/assets/img/stopwatch.png",
+      "reason": "RaceTime platform image"
+    },
+    {
+      "table": "events",
+      "id": "32accab5-9f80-4c70-8f85-6c909403b3b2",
+      "slug": "humensky-mtb-maraton-singletracky-hubkova-2027",
+      "field": "og_image_url",
+      "value": "https://racetime.sk/assets/img/default.jpg",
+      "reason": "RaceTime platform image"
+    },
+    {
+      "table": "events",
+      "id": "32db0474-c88f-4726-949c-8d5a189817fc",
+      "slug": "nl-cup-45e-nationale-veldrit-van-amersfoort-2026",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "32db0474-c88f-4726-949c-8d5a189817fc",
+      "slug": "nl-cup-45e-nationale-veldrit-van-amersfoort-2026",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "32efa9fa-5876-4c86-b0c9-1a6b9634db3f",
+      "slug": "run-bike-teamrace-2026",
+      "field": "icon_url",
+      "value": "https://cdn.website-start.de/favicon.ico",
+      "reason": "IONOS / website-start empty placeholder icon"
+    },
+    {
+      "table": "events",
+      "id": "33ebe32f-3d7c-45a5-a736-7070972ca165",
+      "slug": "internationales-meeting-fur-sprint-ausdauer-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "340f2a16-ef5b-4785-8dea-4b6f2e459f1d",
+      "slug": "zuri-sm-2027",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "340f2a16-ef5b-4785-8dea-4b6f2e459f1d",
+      "slug": "zuri-sm-2027",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "341012ee-2e3f-4bce-90c2-b0bb3b4be7f7",
+      "slug": "abbinata-nazionale-6-g-p-fontanabuona-2026",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "350d7a6d-8be1-4f13-a387-523ecb873942",
+      "slug": "nazionale-giovanile-xco-junior-e-master-cortona-2027",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "351a3cdc-3cff-4bc6-9221-475d5527daf7",
+      "slug": "granfondo-da-piazza-a-piazza-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "35a1aaba-ed7f-48fd-b1ac-f8c436191886",
+      "slug": "abbinata-internazionale-verona-mtb-nazionale-junior-e-master-2027",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "35a1aaba-ed7f-48fd-b1ac-f8c436191886",
+      "slug": "abbinata-internazionale-verona-mtb-nazionale-junior-e-master-2027",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "35c0e3d0-75a8-4a42-8b55-5b89686f0e84",
+      "slug": "3-2-1-vabank-nonvabank-2027",
+      "field": "icon_url",
+      "value": "https://duyn491kcolsw.cloudfront.net/files/2s/2sd/2sd9d9.ico?ph=a355b31bc3",
+      "reason": "Webnode default icon (Webnode image CDN)"
+    },
+    {
+      "table": "events",
+      "id": "360bf884-b406-4ddb-ad8c-d28fe5cc65d6",
+      "slug": "schockl-gipfelsturm-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "360bf884-b406-4ddb-ad8c-d28fe5cc65d6",
+      "slug": "schockl-gipfelsturm-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "37c7bf06-4a86-41c7-98e3-992a57e4cab5",
+      "slug": "dienstag-abendrennen-mohlin-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "37c7bf06-4a86-41c7-98e3-992a57e4cab5",
+      "slug": "dienstag-abendrennen-mohlin-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "3b47f597-7f79-4f6a-aab9-2b88115b5034",
+      "slug": "slowup-ticino-2027",
+      "field": "icon_url",
+      "value": "https://www.slowup.ch/.resources/slowup-web/webresources/assets/favicon.png",
+      "reason": "SlowUp platform icon"
+    },
+    {
+      "table": "events",
+      "id": "3b7c149c-0df0-4401-bff4-99cb7e84adb3",
+      "slug": "49-sandrigo-monte-corno-2027",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "3b7c149c-0df0-4401-bff4-99cb7e84adb3",
+      "slug": "49-sandrigo-monte-corno-2027",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "3bf2f9ba-cfda-4037-b461-8ddcb6b6e759",
+      "slug": "auffahrtsrennen-in-diessenhofen-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "3bf2f9ba-cfda-4037-b461-8ddcb6b6e759",
+      "slug": "auffahrtsrennen-in-diessenhofen-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "3d306987-e630-4d5b-a5cf-0f39ecc7accf",
+      "slug": "dek-jicinska50-2027",
+      "field": "icon_url",
+      "value": "https://www.sportchallenge.cz/favicon.png",
+      "reason": "Sportchallenge platform icon and category icons"
+    },
+    {
+      "table": "events",
+      "id": "3d306987-e630-4d5b-a5cf-0f39ecc7accf",
+      "slug": "dek-jicinska50-2027",
+      "field": "og_image_url",
+      "value": "https://www.sportchallenge.cz/img/icons/2b/maraton.svg",
+      "reason": "Sportchallenge platform icon and category icons"
+    },
+    {
+      "table": "events",
+      "id": "3d8b007c-a258-41d5-bb77-e9e75352f001",
+      "slug": "okolo-stejskala-2027",
+      "field": "icon_url",
+      "value": "https://okolo-stejskala.webnode.cz/favicon16.svg",
+      "reason": "Webnode default icon"
+    },
+    {
+      "table": "events",
+      "id": "3d9cee81-6a90-41e5-9671-1b82766a6fe8",
+      "slug": "bike-days-im-schnabelholz-altach-osterreich-2027",
+      "field": "icon_url",
+      "value": "https://bikeboard.at/favicon.ico",
+      "reason": "bikeboard calendar icon (listing pages)"
+    },
+    {
+      "table": "events",
+      "id": "3e6f8bcd-ba3f-43c2-8986-f2937ea7a3c1",
+      "slug": "gravel-la-motha-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "3e85e367-e605-4bc8-9e82-97003183dc1f",
+      "slug": "winter-christmas-tuscany-urban-cup-2026",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "3f11362f-f485-4d93-b3c1-1d217a69218a",
+      "slug": "swiss-national-championships-omnium-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "407f011c-6498-487f-ba8e-f56319271922",
+      "slug": "65-ciclocross-solbiate-6-trofeo-emilio-saporiti-alla-memoria-2026",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "41af1dec-7be3-46e5-b063-763ff462d2bb",
+      "slug": "int-raiffeisen-osterreich-grand-prix-uci-xco-c1-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "41af1dec-7be3-46e5-b063-763ff462d2bb",
+      "slug": "int-raiffeisen-osterreich-grand-prix-uci-xco-c1-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "41d75ea0-1322-48de-aa74-dadb1ed5e07b",
+      "slug": "slovak-national-championships-xce-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "42362438-1bce-4b1d-8339-17602da749b6",
+      "slug": "cycling-cup-thaur-mtb-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "42362438-1bce-4b1d-8339-17602da749b6",
+      "slug": "cycling-cup-thaur-mtb-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "43ecfb1e-8981-4c8a-8697-15663ff2d045",
+      "slug": "minicross-di-santa-lucia-2026",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "445515c2-a82c-4e82-9811-496645f1a06e",
+      "slug": "gara-nazionale-ciclocross-trofeo-cycling-cafe-pratoni-del-2026",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "44e401df-65c4-4098-926d-cbfd1a80c04b",
+      "slug": "swiss-national-championships-omnium-tissot-velodrome-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "464b1b05-a653-473a-9cb8-bab926f1689f",
+      "slug": "11-trofeo-citta-di-belvedere-marittimo-cx-2026",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "471d6620-9b2c-4905-b305-5089881bba1a",
+      "slug": "la-balotta-gravel-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "482715af-1f49-46d9-b286-03a63ae60d26",
+      "slug": "grazer-junior-challenge-stattegg-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "482715af-1f49-46d9-b286-03a63ae60d26",
+      "slug": "grazer-junior-challenge-stattegg-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "49fb46b5-9999-4bb7-9efb-2c21a8777765",
+      "slug": "all-generations-races-4-4uit5-incl-kwali-ts-en-tp-2026",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "49fb46b5-9999-4bb7-9efb-2c21a8777765",
+      "slug": "all-generations-races-4-4uit5-incl-kwali-ts-en-tp-2026",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "4a0e03de-0b45-4c61-bbec-4e00e2c10572",
+      "slug": "jos-van-der-vleuten-cross-2026",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "4a0e03de-0b45-4c61-bbec-4e00e2c10572",
+      "slug": "jos-van-der-vleuten-cross-2026",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "4a9d0eba-f4ac-45b9-83a2-1916b1608197",
+      "slug": "einfach-extrem-essen-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "4abedafa-0dc7-48c3-805c-2312867a99a0",
+      "slug": "sardinia-gravel-race-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "4b0345a8-c7f1-4761-a214-a59ecbec6974",
+      "slug": "mtb-zone-bikepark-petzen-trophy-xcc-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "4b0345a8-c7f1-4761-a214-a59ecbec6974",
+      "slug": "mtb-zone-bikepark-petzen-trophy-xcc-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "4c19f7c8-8dc6-48ce-adb0-51f203a767ac",
+      "slug": "ringringsemmering-road-2027",
+      "field": "icon_url",
+      "value": "https://bikeboard.at/favicon.ico",
+      "reason": "bikeboard calendar icon (listing pages)"
+    },
+    {
+      "table": "events",
+      "id": "4d826fc1-1180-4a8b-8d3b-affa6faae247",
+      "slug": "swiss-national-championships-time-trial-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "4dac1681-d206-4e2b-bbe7-6887b96891de",
+      "slug": "pumpilaum-grazer-youngsters-cup-stattegg-2027",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "4dac1681-d206-4e2b-bbe7-6887b96891de",
+      "slug": "pumpilaum-grazer-youngsters-cup-stattegg-2027",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "4f914e79-02cf-44f5-a477-6a050344ac64",
+      "slug": "kryterium-asow-zaglebie-classic-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "503c09ad-f467-4186-9ac9-8b80d4d4d5b7",
+      "slug": "mtb-marathon-mank-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "503c09ad-f467-4186-9ac9-8b80d4d4d5b7",
+      "slug": "mtb-marathon-mank-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "5131a6c2-9f12-42c3-a2fe-2a9e0b5a35c1",
+      "slug": "9-challenge-nazionale-bresciana-giancarlo-otelli-2027",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "514645c2-9a4e-4a87-80a6-44ba551c9832",
+      "slug": "mtb-silberwald-kidsrace-schwaz-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "514645c2-9a4e-4a87-80a6-44ba551c9832",
+      "slug": "mtb-silberwald-kidsrace-schwaz-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "514fff42-42ea-449e-8101-f72da792f915",
+      "slug": "spdh-3-kolo-kubinska-hola-msr-2027",
+      "field": "icon_url",
+      "value": "https://static.parastorage.com/client/pfavico.ico",
+      "reason": "Wix default favicon"
+    },
+    {
+      "table": "events",
+      "id": "51f804a0-efab-43d2-8fe4-50c3f4c4ff0b",
+      "slug": "uci-para-cycling-road-world-cup-maniago-montereale-italy-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "52bfb39c-c122-435f-8fe8-aa130a189f2d",
+      "slug": "limburgcross-cup-neer-14-2027",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "52bfb39c-c122-435f-8fe8-aa130a189f2d",
+      "slug": "limburgcross-cup-neer-14-2027",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "548f4a6d-27a5-44d8-b3a4-8ee8fd9a19eb",
+      "slug": "tre-giorni-di-brescia-e-bergamo-2027",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "548f4a6d-27a5-44d8-b3a4-8ee8fd9a19eb",
+      "slug": "tre-giorni-di-brescia-e-bergamo-2027",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "54c6ad4d-0c40-4e45-b2b6-0dd7648a765f",
+      "slug": "italian-national-championships-verona-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "54e85948-60bd-47db-b322-31f0dba606c4",
+      "slug": "birenbacher-bergelestour-2027",
+      "field": "icon_url",
+      "value": "https://static.parastorage.com/client/pfavico.ico",
+      "reason": "Wix default favicon"
+    },
+    {
+      "table": "events",
+      "id": "56de0aab-4315-4587-b2b1-40a67b788adf",
+      "slug": "52-trofeo-cartoveneta-apci-7-memorial-alberto-pizzolato-2026",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "57292a15-b054-4d8d-b2df-120e3999a284",
+      "slug": "slovak-national-championships-edr-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "57bbe191-f903-4fe1-83cf-50c344adb318",
+      "slug": "spdh-2-kolo-malino-brdo-2027",
+      "field": "icon_url",
+      "value": "https://static.parastorage.com/client/pfavico.ico",
+      "reason": "Wix default favicon"
+    },
+    {
+      "table": "events",
+      "id": "57f1890a-c791-4a46-976f-fcf50cf566cf",
+      "slug": "gran-fondo-calella-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "589fda17-e114-47b8-bec1-ed3c98f19439",
+      "slug": "nationaal-veldrit-nijverdal-2026",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "589fda17-e114-47b8-bec1-ed3c98f19439",
+      "slug": "nationaal-veldrit-nijverdal-2026",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "58fef698-d8a3-4882-b92c-0ec092ad01e4",
+      "slug": "truffle-bike-tour-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "59ab1629-8ed9-487f-93a9-c59ed9ea447f",
+      "slug": "ckw-cup-mtb-kriens-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "59ab1629-8ed9-487f-93a9-c59ed9ea447f",
+      "slug": "ckw-cup-mtb-kriens-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "5a4648fa-91c0-4888-b513-f3ac7add22d1",
+      "slug": "liberazione-juniores-2027",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "5acb01da-1b9b-4ff2-8f8c-d5cc0e877bc1",
+      "slug": "gara-nazionale-ciclocross-san-vendemiano-tv-2026",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/Css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "5bbb583f-c5c1-449b-bd7c-86871ad1ca63",
+      "slug": "ciclocross-di-santa-lucia-2026",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "5bd6bad2-f2e1-4b51-ab35-b0efbeac2637",
+      "slug": "sp-xco-poracpark-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "5bf7ebf1-4182-4385-a300-8b0421ff01d3",
+      "slug": "7-prova-coppa-piemonte-ciclocross-2027",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "5ddf7a9b-f559-43db-aaff-9458fd354b99",
+      "slug": "life-s-an-omnium-madison-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "5ddf7a9b-f559-43db-aaff-9458fd354b99",
+      "slug": "life-s-an-omnium-madison-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "5e1e35cb-53ed-40af-83e8-0ee80ecca1be",
+      "slug": "bmx-freestyle-european-series-poznan-games-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "5e7f1662-299a-43de-830b-85422a178ff5",
+      "slug": "deutsche-meisterschaft-cyclocross-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "5eca21ad-4450-43b0-b209-414f502176f9",
+      "slug": "mtb-xco-hohenems-schwefel-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "5eca21ad-4450-43b0-b209-414f502176f9",
+      "slug": "mtb-xco-hohenems-schwefel-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "5f363638-be14-4609-96c8-abe947b70f1f",
+      "slug": "30-gran-premio-dell-arno-2027",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "5f608ae4-a15d-4600-8029-4ceca2163a6b",
+      "slug": "podhoriansky-stupak-4-rocnik-2027",
+      "field": "icon_url",
+      "value": "https://racetime.sk/assets/img/stopwatch.png",
+      "reason": "RaceTime platform image"
+    },
+    {
+      "table": "events",
+      "id": "5f608ae4-a15d-4600-8029-4ceca2163a6b",
+      "slug": "podhoriansky-stupak-4-rocnik-2027",
+      "field": "og_image_url",
+      "value": "https://racetime.sk/assets/img/default.jpg",
+      "reason": "RaceTime platform image"
+    },
+    {
+      "table": "events",
+      "id": "6028341d-1f73-4224-812a-35adc1c70179",
+      "slug": "tessuti-sport-bike-race-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "6124bcb1-2be0-4368-8571-5e33776c2eb6",
+      "slug": "la-via-del-sale-mtb-2027",
+      "field": "icon_url",
+      "value": "https://iscrizioni.winningtime.it/icon.svg?22576ed5f8192276",
+      "reason": "Winningtime sign-up platform icon"
+    },
+    {
+      "table": "events",
+      "id": "627394f7-e4a4-412e-9ad0-b4710b729817",
+      "slug": "filipa-podkrkonossky-maraton-2027",
+      "field": "icon_url",
+      "value": "https://www.sportchallenge.cz/favicon.png",
+      "reason": "Sportchallenge platform icon and category icons"
+    },
+    {
+      "table": "events",
+      "id": "627394f7-e4a4-412e-9ad0-b4710b729817",
+      "slug": "filipa-podkrkonossky-maraton-2027",
+      "field": "og_image_url",
+      "value": "https://www.sportchallenge.cz/img/icons/2b/maraton.svg",
+      "reason": "Sportchallenge platform icon and category icons"
+    },
+    {
+      "table": "events",
+      "id": "629631a1-a4ad-40dc-ace2-a68e9653276d",
+      "slug": "gf-del-velodromo-di-torino-2027",
+      "field": "icon_url",
+      "value": "https://iscrizioni.winningtime.it/icon.svg?22576ed5f8192276",
+      "reason": "Winningtime sign-up platform icon"
+    },
+    {
+      "table": "events",
+      "id": "630d07a0-22e2-477b-ab84-2a61657d2d26",
+      "slug": "10th-gp-presov-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "63a54e02-2dce-4cf4-90b9-d960b0efeffb",
+      "slug": "13e-prix-du-sprinter-club-lignon-duo-genevois-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "63a54e02-2dce-4cf4-90b9-d960b0efeffb",
+      "slug": "13e-prix-du-sprinter-club-lignon-duo-genevois-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "65edd894-85f9-4e07-91c5-f4fec00f137d",
+      "slug": "summer-bike-marathon-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "65edd894-85f9-4e07-91c5-f4fec00f137d",
+      "slug": "summer-bike-marathon-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "66b44de7-a8f6-4adf-bcb0-f67e142fbd72",
+      "slug": "everesting-batschuns-furx-zwischenwasser-osterreich-2027",
+      "field": "icon_url",
+      "value": "https://bikeboard.at/favicon.ico",
+      "reason": "bikeboard calendar icon (listing pages)"
+    },
+    {
+      "table": "events",
+      "id": "66cedec4-25e7-4a64-b387-fa0ad88e62b0",
+      "slug": "otztaler-mountainbike-festival-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "66cedec4-25e7-4a64-b387-fa0ad88e62b0",
+      "slug": "otztaler-mountainbike-festival-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "6755d4a2-ae29-493b-9279-5d355087b654",
+      "slug": "23e-jeugdveldrit-van-dordrecht-2026",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "6755d4a2-ae29-493b-9279-5d355087b654",
+      "slug": "23e-jeugdveldrit-van-dordrecht-2026",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "68a6023d-1589-4b20-9098-a711f7fbab75",
+      "slug": "uci-mountain-bike-continental-series-pila-continental-series-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "68c36043-2de5-46e2-b21e-ff611ebfc266",
+      "slug": "100-gatto-gravel-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "69a9a1bc-8729-4d3c-82f3-221d26317931",
+      "slug": "cronoscalata-natalizia-all-antro-del-corchia-2026",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "69c1b90f-03a0-495c-93cf-9bf872c7cce4",
+      "slug": "enduro-dei-forti-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "69dc4081-525e-4e37-921f-662ab3bbd149",
+      "slug": "kosmoraze-city-mtb-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "69dc4081-525e-4e37-921f-662ab3bbd149",
+      "slug": "kosmoraze-city-mtb-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "6aae0c2d-1c54-4cd5-ab6a-f6cec412d1f9",
+      "slug": "slowup-emmental-oberaargau-2027",
+      "field": "icon_url",
+      "value": "https://www.slowup.ch/.resources/slowup-web/webresources/assets/favicon.png",
+      "reason": "SlowUp platform icon"
+    },
+    {
+      "table": "events",
+      "id": "6b077037-5613-4878-b438-03677d907e00",
+      "slug": "jeugdcross-van-oploo-2026",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "6b077037-5613-4878-b438-03677d907e00",
+      "slug": "jeugdcross-van-oploo-2026",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "6bba88a4-efe0-4f70-80ab-01fd96451587",
+      "slug": "toscano-enduro-series-pistoia-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "6bc7ba32-5d79-4811-a77e-91265cbdc3ed",
+      "slug": "gran-premio-del-perdono-2027",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "6bd5c5bb-ee38-4241-ac85-2bce115b9eca",
+      "slug": "56-gran-premio-sportivi-loria-2027",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "6bd5c5bb-ee38-4241-ac85-2bce115b9eca",
+      "slug": "56-gran-premio-sportivi-loria-2027",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "6d233e34-4b06-446b-9f62-a20a82065abe",
+      "slug": "primavera-bike-2027",
+      "field": "icon_url",
+      "value": "https://duyn491kcolsw.cloudfront.net/files/2s/2sd/2sd9d9.ico?ph=bce8e60ffd",
+      "reason": "Webnode default icon (Webnode image CDN)"
+    },
+    {
+      "table": "events",
+      "id": "6d58ae9f-a55e-4e45-bab1-ad9e48c000c5",
+      "slug": "coppa-italia-giovanile-ciclocross-cross-del-sile-2026",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "6d85e128-9e52-4caa-8be7-4b05d25a5ace",
+      "slug": "osterreichische-meisterschaft-und-osterreichische-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "6d85e128-9e52-4caa-8be7-4b05d25a5ace",
+      "slug": "osterreichische-meisterschaft-und-osterreichische-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "6df71a03-6434-4fde-a780-089f8d59217e",
+      "slug": "xco-nerola-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "6e25065f-578f-4a2d-8b7e-108bba2d58f3",
+      "slug": "gravel-tour-hlinsko-2027",
+      "field": "icon_url",
+      "value": "https://duyn491kcolsw.cloudfront.net/files/2s/2sd/2sd9d9.ico?ph=7a2cb55119",
+      "reason": "Webnode default icon (Webnode image CDN)"
+    },
+    {
+      "table": "events",
+      "id": "6ec8db88-6a1f-4393-8bcc-64596f5c62a9",
+      "slug": "bike-the-bugles-xco-race-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "6ec8db88-6a1f-4393-8bcc-64596f5c62a9",
+      "slug": "bike-the-bugles-xco-race-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "6fc430c3-898d-42f0-ab13-b4bdc062ba84",
+      "slug": "enduro-circuit-umbria-round-1-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "70a390f7-34e3-45f8-8c29-ce8d5cd9de9f",
+      "slug": "warsaw-games-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "70c2a746-9bee-4930-a08a-0d0a80451b9c",
+      "slug": "giro-del-nord-ticino-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "70c2a746-9bee-4930-a08a-0d0a80451b9c",
+      "slug": "giro-del-nord-ticino-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "7168eed6-550f-4f65-be73-14f6f3cba953",
+      "slug": "mountainbike-junior-festival-graz-stattegg-uci-c1-uci-junior-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "7168eed6-550f-4f65-be73-14f6f3cba953",
+      "slug": "mountainbike-junior-festival-graz-stattegg-uci-c1-uci-junior-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "7192d8cf-e258-4de1-a10a-fb666d21d28e",
+      "slug": "2-trofeo-citta-di-alcamo-cross-top-class-2026",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "71e3919a-8c2b-4674-882b-a4abb6baf16e",
+      "slug": "giro-di-primavera-trofeo-gino-mazzer-2027",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "729c9511-5680-4b50-86d9-65a7b6f3def8",
+      "slug": "martijn-s-race-en-mtb-cup-2-2027",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "729c9511-5680-4b50-86d9-65a7b6f3def8",
+      "slug": "martijn-s-race-en-mtb-cup-2-2027",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "72ae34b1-0060-44d5-9aee-23be6398a6a9",
+      "slug": "airolube-icw-noord-wintercompetitie-8-norg-2026",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "72ae34b1-0060-44d5-9aee-23be6398a6a9",
+      "slug": "airolube-icw-noord-wintercompetitie-8-norg-2026",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "72e4bee0-6580-4db1-b972-b34ab7c4d9b0",
+      "slug": "lukas-mannsberger-gedenkrennen-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "72e4bee0-6580-4db1-b972-b34ab7c4d9b0",
+      "slug": "lukas-mannsberger-gedenkrennen-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "72e6dfb0-0ebc-42fa-9678-d89bf14bced4",
+      "slug": "1-memorial-paolo-massoli-2026",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "745916b3-0d7e-4814-a604-cca2356506ff",
+      "slug": "2-kinder-mtb-rennen-in-hollenthon-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "745916b3-0d7e-4814-a604-cca2356506ff",
+      "slug": "2-kinder-mtb-rennen-in-hollenthon-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "747ef475-b350-4753-b38e-66c90303e94a",
+      "slug": "ixs-european-downhill-cup-continental-serie-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "747ef475-b350-4753-b38e-66c90303e94a",
+      "slug": "ixs-european-downhill-cup-continental-serie-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "7586c365-e57e-4e93-acac-c22223030935",
+      "slug": "29-trofeo-san-rocco-2027",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "7586c365-e57e-4e93-acac-c22223030935",
+      "slug": "29-trofeo-san-rocco-2027",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "76bd37bc-45bf-4703-b42a-f0020df2cfe0",
+      "slug": "kral-zahoria-mtb-maraton-2027",
+      "field": "icon_url",
+      "value": "https://duyn491kcolsw.cloudfront.net/files/2s/2sd/2sd9d9.ico?ph=cf1d552c45",
+      "reason": "Webnode default icon (Webnode image CDN)"
+    },
+    {
+      "table": "events",
+      "id": "77cd0888-e376-44b3-b479-183a8a98f3f5",
+      "slug": "5e-eindejaarscross-wv-het-stadion-2026",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "77cd0888-e376-44b3-b479-183a8a98f3f5",
+      "slug": "5e-eindejaarscross-wv-het-stadion-2026",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "77ef95dd-2350-49ae-b412-82d6c4fe3e22",
+      "slug": "nk-veldrijden-jeugd-2027",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "77ef95dd-2350-49ae-b412-82d6c4fe3e22",
+      "slug": "nk-veldrijden-jeugd-2027",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "781d760e-cdfa-4cae-a8ca-3b682661e3ef",
+      "slug": "terre-di-pisa-bike-trail-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "79e75fd5-47bc-473f-9ac2-76cf8f30d130",
+      "slug": "gonzaga-gravel-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "79f8ffa4-1956-4264-9e9f-86469eb3f29b",
+      "slug": "radrennen-stafa-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "79f8ffa4-1956-4264-9e9f-86469eb3f29b",
+      "slug": "radrennen-stafa-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "7b0a589c-8bec-4abf-bf7b-c4f757cca3d5",
+      "slug": "25-giro-del-friuli-venezia-giulia-juniores-2027",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "7b4ff860-c22a-4d0d-a94e-44955fd45ad4",
+      "slug": "ma-more-ma-gravel-no-race-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "7c0fef9d-d43b-4561-9df9-36125ac802d2",
+      "slug": "sm-zeitfahren-2027",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "7c0fef9d-d43b-4561-9df9-36125ac802d2",
+      "slug": "sm-zeitfahren-2027",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "7c3b6de2-2fa3-426f-9f0d-5def2dae719d",
+      "slug": "39-trofeo-gd-dorigo-16-m-o-sogno-veneto-5-trofeo-merotto-2027",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "7c8d386d-9b9e-4e35-9078-93de3a5196bb",
+      "slug": "national-road-championships-slovakia-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "7e29e0a8-da33-4ad4-8867-6c5c9715f7f3",
+      "slug": "5-cross-del-sile-2026",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "7e5eba60-4edf-40be-8937-0b530342dda7",
+      "slug": "due-giorni-del-mare-cronometro-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "7ef3f189-5377-4f76-887f-c6df7b53d4d9",
+      "slug": "steirische-schulmeisterschaften-cross-country-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "7ef3f189-5377-4f76-887f-c6df7b53d4d9",
+      "slug": "steirische-schulmeisterschaften-cross-country-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "7f382d4e-65d4-4ed1-b7bf-cd17b9985678",
+      "slug": "40-gp-di-ciclocross-citta-di-vittorio-veneto-2027",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "7f87b2f4-2cd0-4100-9158-db3d846d369d",
+      "slug": "slowup-jura-2027",
+      "field": "icon_url",
+      "value": "https://www.slowup.ch/.resources/slowup-web/webresources/assets/favicon.png",
+      "reason": "SlowUp platform icon"
+    },
+    {
+      "table": "events",
+      "id": "803e0982-5fa1-4b89-976b-fbc6a54d3629",
+      "slug": "the-wild-woods-gravel-race-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "809a8c4a-df80-492d-bdcc-4510e19034af",
+      "slug": "wintercompetitie-oldebroek-5-finale-2027",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "809a8c4a-df80-492d-bdcc-4510e19034af",
+      "slug": "wintercompetitie-oldebroek-5-finale-2027",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "813fe5a3-7342-4f21-8051-5e5a7e216b6a",
+      "slug": "gravel-vibes-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "813fe5a3-7342-4f21-8051-5e5a7e216b6a",
+      "slug": "gravel-vibes-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "8164ed45-9d99-4afd-aa01-f8578cd192e3",
+      "slug": "laigueglia-gravel-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "816cfdda-7227-4c23-8af0-a032dd7a2f29",
+      "slug": "gara-nazionale-ciclocross-seregno-mb-2026",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "82485a31-1482-4632-9538-37761ac41a89",
+      "slug": "dienstag-abendrennen-2027-04-27",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "82485a31-1482-4632-9538-37761ac41a89",
+      "slug": "dienstag-abendrennen-2027-04-27",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "837451b4-8424-4f03-a079-d4a7fb8b478f",
+      "slug": "eisenberger-mtb-marathon-event-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "837451b4-8424-4f03-a079-d4a7fb8b478f",
+      "slug": "eisenberger-mtb-marathon-event-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "853c2cb5-3ec8-42c2-b9be-1acdb8e68581",
+      "slug": "van-der-valk-hotel-emmen-nationale-jeugdveldrit-2027",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "853c2cb5-3ec8-42c2-b9be-1acdb8e68581",
+      "slug": "van-der-valk-hotel-emmen-nationale-jeugdveldrit-2027",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "862dbbc3-84b4-401f-ac19-8a8c886cbbf7",
+      "slug": "trofeo-supino-bike-xc-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "8661a13d-f3aa-4b23-86eb-c3e866435337",
+      "slug": "wintercompetitie-oldebroek-4-2027",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "8661a13d-f3aa-4b23-86eb-c3e866435337",
+      "slug": "wintercompetitie-oldebroek-4-2027",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "8664e78b-28c6-49c4-a37e-c31f10673f35",
+      "slug": "montafon-mountainbke-hillclimb-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "8664e78b-28c6-49c4-a37e-c31f10673f35",
+      "slug": "montafon-mountainbke-hillclimb-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "8666281d-675c-4eb6-bc08-e8a9a41b2f9a",
+      "slug": "bahnen-tournee-oschelbronn-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "8666c559-6fe0-4683-bc88-801eedaa7acb",
+      "slug": "3-jours-de-geneve-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "8666c559-6fe0-4683-bc88-801eedaa7acb",
+      "slug": "3-jours-de-geneve-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "87931718-bd94-435e-bc99-0e6077500032",
+      "slug": "emilia-romagna-bike-trail-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "8828d6e1-fa78-469f-a436-0fd86ecd2ad8",
+      "slug": "schwalben-eliminator-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "8828d6e1-fa78-469f-a436-0fd86ecd2ad8",
+      "slug": "schwalben-eliminator-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "88ecc5a2-83f5-46e7-a89c-5b73b27e4642",
+      "slug": "bike-odyssey-2027",
+      "field": "icon_url",
+      "value": "https://bikeboard.at/favicon.ico",
+      "reason": "bikeboard calendar icon (listing pages)"
+    },
+    {
+      "table": "events",
+      "id": "8926eb69-49c4-47d9-8557-9e8286373774",
+      "slug": "17-rampi-villa-vill-2027",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "89551e65-3015-4af2-b8e1-f19319bef181",
+      "slug": "senators-enduro-cup-round-2-premilcuore-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "89fade38-abad-4263-87e0-5013cb9b0e75",
+      "slug": "ckw-cup-strasse-oberkirch-bergzeitfahren-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "89fade38-abad-4263-87e0-5013cb9b0e75",
+      "slug": "ckw-cup-strasse-oberkirch-bergzeitfahren-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "8a3773ae-4522-43cf-8134-3c36b0cd09e8",
+      "slug": "asc-olympia-nederlands-kampioenschap-derny-masters-man-2027",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "8a3773ae-4522-43cf-8134-3c36b0cd09e8",
+      "slug": "asc-olympia-nederlands-kampioenschap-derny-masters-man-2027",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "8a48c512-909e-48af-aaae-1864d5a951c9",
+      "slug": "1-trofeo-parco-golene-foce-secchia-campionato-provinciale-2026",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "8ae018c8-3c79-4e13-8f20-124a4ef8702e",
+      "slug": "airolube-icw-noord-wintercompetitie-10-de-wilp-klaas-stobbe-2026",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "8ae018c8-3c79-4e13-8f20-124a4ef8702e",
+      "slug": "airolube-icw-noord-wintercompetitie-10-de-wilp-klaas-stobbe-2026",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "8b42dad4-2bd8-47e7-85fc-3f87efe9fe54",
+      "slug": "la-via-del-marmo-2027",
+      "field": "icon_url",
+      "value": "https://iscrizioni.winningtime.it/icon.svg?22576ed5f8192276",
+      "reason": "Winningtime sign-up platform icon"
+    },
+    {
+      "table": "events",
+      "id": "8b9f3cb8-724c-4701-9757-88a7f73e8942",
+      "slug": "ozp-50-podralsko-2027",
+      "field": "icon_url",
+      "value": "https://duyn491kcolsw.cloudfront.net/files/2s/2sd/2sd9d9.ico?ph=ec2364fbf3",
+      "reason": "Webnode default icon (Webnode image CDN)"
+    },
+    {
+      "table": "events",
+      "id": "8bd1ad3b-f0d7-412b-b865-7a6c3f313ed6",
+      "slug": "gow-almelo-avondcross-10-2026",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "8bd1ad3b-f0d7-412b-b865-7a6c3f313ed6",
+      "slug": "gow-almelo-avondcross-10-2026",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "8c8cb575-9b21-4a5e-aa92-66cce402e460",
+      "slug": "gara-nazionale-ciclocross-cx-san-fior-tv-2026",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "8cad4782-683d-495f-8322-3ea60eb13260",
+      "slug": "17-mtb-technikbewerb-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "8cad4782-683d-495f-8322-3ea60eb13260",
+      "slug": "17-mtb-technikbewerb-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "8ce7389c-024e-45e4-becf-fe6673c41dc8",
+      "slug": "gp-groot-wintercompetitie-2027",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "8ce7389c-024e-45e4-becf-fe6673c41dc8",
+      "slug": "gp-groot-wintercompetitie-2027",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "8d0474c7-e294-4a70-ab02-3beb0819a13b",
+      "slug": "abbinata-naz-11-ciclocross-del-brenta-2026",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "8d50462c-dcb6-4fd1-9d1d-9830af711904",
+      "slug": "cicloturistica-tevere-farfa-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "8eb6a758-3620-45b0-bdd1-58077d879863",
+      "slug": "ckw-cup-strasse-nunwil-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "8eb6a758-3620-45b0-bdd1-58077d879863",
+      "slug": "ckw-cup-strasse-nunwil-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "8f3ee3c3-a114-45ca-8766-fe468b68da1d",
+      "slug": "downhillrennen-2027",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "8f3ee3c3-a114-45ca-8766-fe468b68da1d",
+      "slug": "downhillrennen-2027",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "900ca685-4484-48b2-a7f6-25e9aacd4101",
+      "slug": "gravel-podralsko-2027",
+      "field": "icon_url",
+      "value": "https://duyn491kcolsw.cloudfront.net/files/2s/2sd/2sd9d9.ico?ph=ec2364fbf3",
+      "reason": "Webnode default icon (Webnode image CDN)"
+    },
+    {
+      "table": "events",
+      "id": "90214ff8-61c7-40ce-aa0d-af1bcf218133",
+      "slug": "race-around-austria-200-2027",
+      "field": "icon_url",
+      "value": "https://bikeboard.at/favicon.ico",
+      "reason": "bikeboard calendar icon (listing pages)"
+    },
+    {
+      "table": "events",
+      "id": "9156fab7-b844-470e-873e-8e6ea02fa2ec",
+      "slug": "gp-filona-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "9156fab7-b844-470e-873e-8e6ea02fa2ec",
+      "slug": "gp-filona-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "91bc45ef-d760-4099-91d6-103dba8386e2",
+      "slug": "winterbahnmeisterschaft-buttgen-p-b-broich-catering-2026",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "91bc45ef-d760-4099-91d6-103dba8386e2",
+      "slug": "winterbahnmeisterschaft-buttgen-p-b-broich-catering-2026",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "92652554-2435-4303-a4a8-183e28c3b4dd",
+      "slug": "giro-d-abruzzo-juniores-2027",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "92652554-2435-4303-a4a8-183e28c3b4dd",
+      "slug": "giro-d-abruzzo-juniores-2027",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "92871c09-d055-4bba-8f09-90e45b72c1af",
+      "slug": "bienne-crit-2027",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "92871c09-d055-4bba-8f09-90e45b72c1af",
+      "slug": "bienne-crit-2027",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "931169ac-b247-4542-8e78-7ce613782089",
+      "slug": "gravel-del-riso-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "9346c845-98c5-40ad-98f3-5b6d1e67e89d",
+      "slug": "memorial-damiano-bianchi-2027",
+      "field": "icon_url",
+      "value": "https://iscrizioni.winningtime.it/icon.svg?22576ed5f8192276",
+      "reason": "Winningtime sign-up platform icon"
+    },
+    {
+      "table": "events",
+      "id": "936452fe-e277-4675-b595-bf6b9b05b409",
+      "slug": "krkonosska-70-mtb-2027",
+      "field": "icon_url",
+      "value": "https://www.sportchallenge.cz/favicon.png",
+      "reason": "Sportchallenge platform icon and category icons"
+    },
+    {
+      "table": "events",
+      "id": "936452fe-e277-4675-b595-bf6b9b05b409",
+      "slug": "krkonosska-70-mtb-2027",
+      "field": "og_image_url",
+      "value": "https://www.sportchallenge.cz/img/icons/2b/k70.svg",
+      "reason": "Sportchallenge platform icon and category icons"
+    },
+    {
+      "table": "events",
+      "id": "93b5c0d8-48e9-4967-b244-a700a0ed4a7c",
+      "slug": "dienstag-abendrennen-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "93b5c0d8-48e9-4967-b244-a700a0ed4a7c",
+      "slug": "dienstag-abendrennen-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "943ba4f6-22a3-4f72-90a5-3824384b19c4",
+      "slug": "4-cleten-cross-6-campionato-italiano-di-societa-2026",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "95ab27e0-0298-4e94-9452-a87a7cb91ce0",
+      "slug": "national-road-championships-slovakia-mu-wu-irr-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "95d10d99-cde1-4b97-b08d-f4114234be56",
+      "slug": "italian-national-championships-edr-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "98c8e991-4476-4b04-806b-f1fde584d51b",
+      "slug": "trofeo-buffoni-2027",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "98e872e9-443e-4837-ad2e-7c3065266fb2",
+      "slug": "23-memorial-antonio-colo-2027",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "98e872e9-443e-4837-ad2e-7c3065266fb2",
+      "slug": "23-memorial-antonio-colo-2027",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "98f4fbb2-7ed8-4b7c-8126-3bd3daa76390",
+      "slug": "radwandertag-kirchschlag-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "98f4fbb2-7ed8-4b7c-8126-3bd3daa76390",
+      "slug": "radwandertag-kirchschlag-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "9904b9f1-fe8e-4318-9d76-838bd96ebbe7",
+      "slug": "majstrovstva-slovenska-elite-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "99469487-2d69-41c5-8efe-9c69ab4928af",
+      "slug": "radtechnikbewerb-stainz-2027",
+      "field": "icon_url",
+      "value": "https://bikeboard.at/favicon.ico",
+      "reason": "bikeboard calendar icon (listing pages)"
+    },
+    {
+      "table": "events",
+      "id": "9ade4c86-a2aa-4c84-a6fb-e4d9a6649bf5",
+      "slug": "3-cesen-prealpi-mionetto-race-xcp-2027",
+      "field": "icon_url",
+      "value": "https://iscrizioni.winningtime.it/icon.svg?22576ed5f8192276",
+      "reason": "Winningtime sign-up platform icon"
+    },
+    {
+      "table": "events",
+      "id": "9b8a1a55-0257-45b8-81f1-93973732135a",
+      "slug": "ciclocross-dei-pini-5-campionato-italiano-di-societa-2026",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "9ba7f4a5-2c0a-410d-9f12-a60c6e342431",
+      "slug": "martijn-s-race-en-mtb-cup-1-2027",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "9ba7f4a5-2c0a-410d-9f12-a60c6e342431",
+      "slug": "martijn-s-race-en-mtb-cup-1-2027",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "9cd5e2c8-3791-4ac5-9226-ecc94a8d174c",
+      "slug": "eroica-juniores-coppa-andrea-meneghelli-2027",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "9d1ad220-99fb-4603-99e0-8ccb3a337e60",
+      "slug": "ars-natura-mtb-marathon-2027",
+      "field": "icon_url",
+      "value": "https://cdn.website-start.de/favicon.ico",
+      "reason": "IONOS / website-start empty placeholder icon"
+    },
+    {
+      "table": "events",
+      "id": "9d42959e-97c4-42ca-bd52-21467ee20ce9",
+      "slug": "einzelzeitfahren-thun-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "9d42959e-97c4-42ca-bd52-21467ee20ce9",
+      "slug": "einzelzeitfahren-thun-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "9d8fece5-9bee-4b30-8407-4b31ddf89914",
+      "slug": "cross-citta-di-urbania-2026",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "9db3920e-0db5-4d53-a966-507a69d7cff3",
+      "slug": "granfondo-inzani-isomec-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "9e1baa16-6fe3-43a7-9390-2efb9356cf7d",
+      "slug": "ckw-cup-strasse-knutwil-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "9e1baa16-6fe3-43a7-9390-2efb9356cf7d",
+      "slug": "ckw-cup-strasse-knutwil-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "9ee4be4e-c834-4919-8e50-eba4746122e6",
+      "slug": "giro-della-lunigiana-2027",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "9ef1d524-8f24-4141-b2bc-50b8b3419179",
+      "slug": "bike-duo-adventure-alta-umbria-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "9f6de23d-9bbd-4f0c-9d0d-a5b4416a7426",
+      "slug": "grada-bikes-cup-1-2027",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "9f6de23d-9bbd-4f0c-9d0d-a5b4416a7426",
+      "slug": "grada-bikes-cup-1-2027",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "a0b134e0-cc7d-4d79-9dd7-cd467aca6cbb",
+      "slug": "giubiasco-carena-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "a0b134e0-cc7d-4d79-9dd7-cd467aca6cbb",
+      "slug": "giubiasco-carena-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "a26ff0f6-80c2-4e28-afaf-1ba2ecca797c",
+      "slug": "x-enduro-vito-d-asio-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "a39a6dfe-f696-475e-a281-99fd4ff7f79d",
+      "slug": "9-fossi-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "a3b829bc-3540-4dce-b790-53a6e5fd18ed",
+      "slug": "gara-nazionale-giovanile-san-terenziano-2027",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "a4b8fc31-87a5-4afc-bafd-f2c5eaaff4a4",
+      "slug": "scott-junior-trophy-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "a4b8fc31-87a5-4afc-bafd-f2c5eaaff4a4",
+      "slug": "scott-junior-trophy-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "a55ad5c1-de40-4139-83a1-ebb584aa62c7",
+      "slug": "gp-jjpp-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "a55ad5c1-de40-4139-83a1-ebb584aa62c7",
+      "slug": "gp-jjpp-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "a63c4eb3-5e53-4660-aad9-19b2bc086da6",
+      "slug": "29-trofeo-comune-di-vertova-24-mem-pietro-giovanni-merelli-2027",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "a7286a55-dec6-4d62-9d77-81c3e95168e5",
+      "slug": "abbinata-nazionale-junior-e-master-internazionale-albenga-2027",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "a95e0a17-aa44-4e3d-bb99-6b733553c332",
+      "slug": "stragolem-2027",
+      "field": "icon_url",
+      "value": "https://iscrizioni.winningtime.it/icon.svg?22576ed5f8192276",
+      "reason": "Winningtime sign-up platform icon"
+    },
+    {
+      "table": "events",
+      "id": "a9b6c860-cf00-49e8-bf4a-59e9d149806b",
+      "slug": "tr-citta-di-s-vendemiano-gp-industria-commercio-2027",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "aa1f2c36-a249-40d9-a03e-b82ea0391d41",
+      "slug": "ckw-cup-strasse-roggliswil-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "aa1f2c36-a249-40d9-a03e-b82ea0391d41",
+      "slug": "ckw-cup-strasse-roggliswil-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "aaade7d9-9b9c-4bf8-93c1-50671030b7d8",
+      "slug": "cloosterman-veldrit-breda-2026",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "aaade7d9-9b9c-4bf8-93c1-50671030b7d8",
+      "slug": "cloosterman-veldrit-breda-2026",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "aba3fe17-b2fd-4e6c-a161-0c9f4de022ca",
+      "slug": "cergovska-retaz-2027",
+      "field": "icon_url",
+      "value": "https://racetime.sk/assets/img/stopwatch.png",
+      "reason": "RaceTime platform image"
+    },
+    {
+      "table": "events",
+      "id": "abf2af82-0d3f-4e8f-aab5-464d9da92dd0",
+      "slug": "frankfurter-kreisel-2026",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "abf2af82-0d3f-4e8f-aab5-464d9da92dd0",
+      "slug": "frankfurter-kreisel-2026",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "abfe7d2e-c524-475a-a991-e8133ad17326",
+      "slug": "dienstag-abendrennen-2027-04-20",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "abfe7d2e-c524-475a-a991-e8133ad17326",
+      "slug": "dienstag-abendrennen-2027-04-20",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "ac61bb39-320d-47c4-8fd1-a801758b99ee",
+      "slug": "trofeo-triveneto-ciclocross-2027",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "ad9aa861-7e11-425e-9ff5-f28de17b3e96",
+      "slug": "4-landermeisterschaft-u23-strasse-2027",
+      "field": "icon_url",
+      "value": "https://bikeboard.at/favicon.ico",
+      "reason": "bikeboard calendar icon (listing pages)"
+    },
+    {
+      "table": "events",
+      "id": "ae524605-ba66-4713-bbe0-d258ef356a6a",
+      "slug": "rundstrecken-rennen-lupfig-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "ae524605-ba66-4713-bbe0-d258ef356a6a",
+      "slug": "rundstrecken-rennen-lupfig-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "b051428f-eadc-4111-aabf-024b5ad19d45",
+      "slug": "short-track-moncrivello-2026",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "b08bb59c-8a71-4e98-a4fe-960f95c3a0b5",
+      "slug": "radquer-schweizermeisterschaft-dielsdorf-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "b08bb59c-8a71-4e98-a4fe-960f95c3a0b5",
+      "slug": "radquer-schweizermeisterschaft-dielsdorf-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "b0d6e1c9-c2a4-4750-b2b1-8da122739f92",
+      "slug": "granfondo-diano-marina-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "b0e3dd77-106d-48d4-b028-994e9c7ba5ef",
+      "slug": "girosardegnagravel-int-naz-gravel-uci-world-series-gravel-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "b124be39-7e86-4849-8c78-0d5b949fda54",
+      "slug": "campionato-italiano-gravel-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "b1ea6148-57e3-4240-bf32-0bf33ec06ce5",
+      "slug": "cx-legnaro-campionato-regionale-giovanile-2026",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "b2200d71-1ea6-49c6-a843-dc38bdaf3fd5",
+      "slug": "radsportfest-marwil-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "b2200d71-1ea6-49c6-a843-dc38bdaf3fd5",
+      "slug": "radsportfest-marwil-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "b405ac7c-fcfe-4961-80c6-0e3aa11099cd",
+      "slug": "3-trofeo-edil-group-costruzioni-2027",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "b405ac7c-fcfe-4961-80c6-0e3aa11099cd",
+      "slug": "3-trofeo-edil-group-costruzioni-2027",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "b5dcdb3e-a721-4bbf-97f0-9e1a6287b797",
+      "slug": "ciclopacciada-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "b704083a-cec9-4044-9768-a19efef863af",
+      "slug": "bmx-bundesliga-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "b71b1c27-1386-419b-b019-011c3cd7c271",
+      "slug": "18-hugelland-trophy-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "b71b1c27-1386-419b-b019-011c3cd7c271",
+      "slug": "18-hugelland-trophy-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "b71bea40-90a5-4bd6-8400-58616674de55",
+      "slug": "salzkammergut-trophy-bad-goisern-am-hallstattersee-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "b71bea40-90a5-4bd6-8400-58616674de55",
+      "slug": "salzkammergut-trophy-bad-goisern-am-hallstattersee-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "b7745864-da93-4bde-856d-c0afea7c36bc",
+      "slug": "slowup-brugg-regio-2027",
+      "field": "icon_url",
+      "value": "https://www.slowup.ch/.resources/slowup-web/webresources/assets/favicon.png",
+      "reason": "SlowUp platform icon"
+    },
+    {
+      "table": "events",
+      "id": "b7e0c755-f61f-450a-a488-5dc08bb78299",
+      "slug": "72-coppa-montes-gran-premio-della-resistenza-2027",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "ba168f16-1321-4828-a8e7-50e73b695688",
+      "slug": "best-prima-cup-harrachov-jakuszyce-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "ba925449-50fe-4e4b-b300-8f828ef203b6",
+      "slug": "wexl-school-race-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "ba925449-50fe-4e4b-b300-8f828ef203b6",
+      "slug": "wexl-school-race-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "bb145e98-cdc9-4497-9f40-1c813679cb49",
+      "slug": "slovak-national-championships-park-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "bb320733-0448-4811-b5e8-8245ee6d54fb",
+      "slug": "mountainbike-junior-festival-graz-stattegg-teambewerb-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "bb320733-0448-4811-b5e8-8245ee6d54fb",
+      "slug": "mountainbike-junior-festival-graz-stattegg-teambewerb-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "bb3c2fbe-d2e3-4882-9fb2-1f935841b40b",
+      "slug": "girosardegna-2027",
+      "field": "icon_url",
+      "value": "https://bikeboard.at/favicon.ico",
+      "reason": "bikeboard calendar icon (listing pages)"
+    },
+    {
+      "table": "events",
+      "id": "bb590300-3729-4fff-9639-cab35ee890b6",
+      "slug": "la-mini-montegnetta-2026",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "bc8e2ea1-09d7-4441-81ed-3edae56e6000",
+      "slug": "24h-radmarathon-brelinger-berg-2027",
+      "field": "icon_url",
+      "value": "https://cdn.website-start.de/favicon.ico",
+      "reason": "IONOS / website-start empty placeholder icon"
+    },
+    {
+      "table": "events",
+      "id": "bd04c362-4095-4d33-b16c-e0c6691a68e6",
+      "slug": "gran-fondo-lloret-costa-brava-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "bd46e166-004a-429e-8eb3-071aaa25a27a",
+      "slug": "limburgcross-cup-arensgenhout-9-2026",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "bd46e166-004a-429e-8eb3-071aaa25a27a",
+      "slug": "limburgcross-cup-arensgenhout-9-2026",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "bd50cda4-c8f6-4a7e-9f25-2623f1d11d29",
+      "slug": "spdh-4-kolo-kosutka-2-2027",
+      "field": "icon_url",
+      "value": "https://static.parastorage.com/client/pfavico.ico",
+      "reason": "Wix default favicon"
+    },
+    {
+      "table": "events",
+      "id": "bd8ee2de-1e39-496a-a92b-ac6c37d133c4",
+      "slug": "ckw-cup-mtb-grosswangen-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "bd8ee2de-1e39-496a-a92b-ac6c37d133c4",
+      "slug": "ckw-cup-mtb-grosswangen-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "be5b14d0-2560-48eb-bda7-8b407158196c",
+      "slug": "bahnen-tournee-oberhausener-nachtrennen-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "bef3fdc3-d66a-4b48-b0f2-ddda45e36ace",
+      "slug": "ciociaria-in-giro-2027",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "c034d4fb-139c-4001-afa8-752b00696ca5",
+      "slug": "13e-gp-du-vc-lancy-duo-genevois-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "c034d4fb-139c-4001-afa8-752b00696ca5",
+      "slug": "13e-gp-du-vc-lancy-duo-genevois-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "c04bdabc-b457-44e4-b6af-9e51b8460b51",
+      "slug": "red-bull-cerro-abajo-genova-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "c112f7db-680b-4f7e-8e9e-2a4e8f33cb3c",
+      "slug": "34-gegendtaler-mountainbike-rennen-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "c112f7db-680b-4f7e-8e9e-2a4e8f33cb3c",
+      "slug": "34-gegendtaler-mountainbike-rennen-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "c179ce0d-0ebe-4000-9858-9836e5ff8a34",
+      "slug": "auner-austrian-gravity-series-leogang-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "c179ce0d-0ebe-4000-9858-9836e5ff8a34",
+      "slug": "auner-austrian-gravity-series-leogang-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "c2cb70b9-5ec1-44ef-9c01-f9f1a5770d0b",
+      "slug": "maremma-in-gravel-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "c2ed50ec-509c-4099-9a7c-00924788f2c4",
+      "slug": "gravel-del-melograno-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "c4599338-ab01-493e-85ae-4d23d3b1c961",
+      "slug": "3-terre-gravel-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "c68f18f1-5146-4d6c-ba15-756c1e9bf4b7",
+      "slug": "weissensee-downhill-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "c68f18f1-5146-4d6c-ba15-756c1e9bf4b7",
+      "slug": "weissensee-downhill-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "c7241f94-46d5-4e3f-a2d8-77653d16604c",
+      "slug": "spdh-1-kolo-kosutka-1-2027",
+      "field": "icon_url",
+      "value": "https://static.parastorage.com/client/pfavico.ico",
+      "reason": "Wix default favicon"
+    },
+    {
+      "table": "events",
+      "id": "c7fd1b3d-8f11-4f91-bc6c-61d47e733694",
+      "slug": "38-trofeo-autoghinzani-2027",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "c8936c04-3c98-4399-8c8c-f6b10e1cf430",
+      "slug": "tour-du-leman-juniors-hommes-et-femmes-u19-u23-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "c8936c04-3c98-4399-8c8c-f6b10e1cf430",
+      "slug": "tour-du-leman-juniors-hommes-et-femmes-u19-u23-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "c8d2509e-0404-45ee-8304-5d40cd9447ce",
+      "slug": "cyclodome-salzburg-mtb-race-2027",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "c8d2509e-0404-45ee-8304-5d40cd9447ce",
+      "slug": "cyclodome-salzburg-mtb-race-2027",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "cb61f2a4-6ee5-4278-9108-4d2fcd2568d9",
+      "slug": "slovak-national-championships-e-xc-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "cbe45025-4389-4bd2-ab53-f2da5fe551b4",
+      "slug": "nationale-veldrit-gerrit-pluimers-sr-enter-2026",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "cbe45025-4389-4bd2-ab53-f2da5fe551b4",
+      "slug": "nationale-veldrit-gerrit-pluimers-sr-enter-2026",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "ccabde7b-bd80-4bbd-b65d-18536d8200f0",
+      "slug": "nat-pfingstrennen-ehrendingen-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "ccabde7b-bd80-4bbd-b65d-18536d8200f0",
+      "slug": "nat-pfingstrennen-ehrendingen-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "cd1c43ac-781a-4d0c-b887-71418f652ad1",
+      "slug": "winterbahnrennen-frankfurt-oder-2026",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "cd1c43ac-781a-4d0c-b887-71418f652ad1",
+      "slug": "winterbahnrennen-frankfurt-oder-2026",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "cd963b00-178a-4526-aaef-aaaf7bab82f3",
+      "slug": "5-enduro-winter-trophy-2026",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "cdfb59d6-fde9-4950-9316-f92808fb88fa",
+      "slug": "veldrit-woerden-2026",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "cdfb59d6-fde9-4950-9316-f92808fb88fa",
+      "slug": "veldrit-woerden-2026",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "ce2d664f-725f-40f7-805b-2e24bdeda78f",
+      "slug": "vivi-zuricrit-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "ce2d664f-725f-40f7-805b-2e24bdeda78f",
+      "slug": "vivi-zuricrit-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "ce4546c0-8d07-4390-ba0f-e9efa67d95ed",
+      "slug": "bahnen-tournee-silbernen-eulen-von-ludwigshafen-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "cf029977-82af-4d0b-a32a-89c6eb5b29ae",
+      "slug": "tour-de-mur-st-michael-im-lungau-2027",
+      "field": "icon_url",
+      "value": "https://bikeboard.at/favicon.ico",
+      "reason": "bikeboard calendar icon (listing pages)"
+    },
+    {
+      "table": "events",
+      "id": "cf0dce9e-9969-43a3-a6ab-461041d361a1",
+      "slug": "italian-national-championships-dhi-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "cfd4fea2-4ac6-4b4f-b3e3-cd7fbabb9279",
+      "slug": "pump-the-village-st-radegund-2027",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "cfd4fea2-4ac6-4b4f-b3e3-cd7fbabb9279",
+      "slug": "pump-the-village-st-radegund-2027",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "d003eccc-0050-4c2f-90a5-c02e88614091",
+      "slug": "la-prevostura-2027",
+      "field": "icon_url",
+      "value": "https://iscrizioni.winningtime.it/icon.svg?22576ed5f8192276",
+      "reason": "Winningtime sign-up platform icon"
+    },
+    {
+      "table": "events",
+      "id": "d097256f-74ed-4876-ad3d-6b0646d73068",
+      "slug": "radsporttage-dornach-43-schwarzbuebe-rundfahrt-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "d097256f-74ed-4876-ad3d-6b0646d73068",
+      "slug": "radsporttage-dornach-43-schwarzbuebe-rundfahrt-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "d0982144-2903-44ab-8cc1-34a69ae49268",
+      "slug": "ciclocross-del-ponte-internazionale-cx-2026",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "d14c3ad9-f1f9-4ff3-a310-3953da2d86c9",
+      "slug": "abbinata-giov-master-mtb-cabeva-trophy-2027",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "d14c3ad9-f1f9-4ff3-a310-3953da2d86c9",
+      "slug": "abbinata-giov-master-mtb-cabeva-trophy-2027",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "d2fc4829-7e9d-4e71-b0eb-ed0f984504c0",
+      "slug": "raid-evolenard-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "d2fc4829-7e9d-4e71-b0eb-ed0f984504c0",
+      "slug": "raid-evolenard-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "d486db44-de23-4c0b-9a4b-d8c999b10e0c",
+      "slug": "monte-ceti-xco-race-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "d509ca92-051c-4bb2-b50e-cd97dae3b13a",
+      "slug": "mountainbike-junior-festival-graz-stattegg-uci-c3-steiermark-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "d509ca92-051c-4bb2-b50e-cd97dae3b13a",
+      "slug": "mountainbike-junior-festival-graz-stattegg-uci-c3-steiermark-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "d54b9cb5-77f9-46f9-b841-39ad219a21c4",
+      "slug": "gajarsky-kovian-mtb-maraton-2027",
+      "field": "icon_url",
+      "value": "https://duyn491kcolsw.cloudfront.net/files/2s/2sd/2sd9d9.ico?ph=1841560fe2",
+      "reason": "Webnode default icon (Webnode image CDN)"
+    },
+    {
+      "table": "events",
+      "id": "d6923299-f728-4d7e-b460-562262cf9f70",
+      "slug": "80-voglia-di-gravel-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "d74e897c-da28-4d8a-978a-a7156228b4f1",
+      "slug": "7-rocnik-mtb-slovensky-opal-2027",
+      "field": "icon_url",
+      "value": "https://racetime.sk/assets/img/stopwatch.png",
+      "reason": "RaceTime platform image"
+    },
+    {
+      "table": "events",
+      "id": "d74e897c-da28-4d8a-978a-a7156228b4f1",
+      "slug": "7-rocnik-mtb-slovensky-opal-2027",
+      "field": "og_image_url",
+      "value": "https://racetime.sk/assets/img/default.jpg",
+      "reason": "RaceTime platform image"
+    },
+    {
+      "table": "events",
+      "id": "d7a4886e-eae0-44bb-8567-71f2aea6f5a4",
+      "slug": "gow-raalte-11-2027",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "d7a4886e-eae0-44bb-8567-71f2aea6f5a4",
+      "slug": "gow-raalte-11-2027",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "d7b7f7d6-cb81-4a38-b91a-bcb7429f3c15",
+      "slug": "slowup-werdenberg-liechtenstein-2027",
+      "field": "icon_url",
+      "value": "https://www.slowup.ch/.resources/slowup-web/webresources/assets/favicon.png",
+      "reason": "SlowUp platform icon"
+    },
+    {
+      "table": "events",
+      "id": "d9277559-9378-4344-b0c7-973fb29b5314",
+      "slug": "ischgl-ironbike-kids-juniors-trophy-presented-by-volksbank-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "d9277559-9378-4344-b0c7-973fb29b5314",
+      "slug": "ischgl-ironbike-kids-juniors-trophy-presented-by-volksbank-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "dac4bd3a-3b80-42aa-902e-e11f272e1e96",
+      "slug": "everesting-switzerland-tremola-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "dac4bd3a-3b80-42aa-902e-e11f272e1e96",
+      "slug": "everesting-switzerland-tremola-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "daecd61c-9f9c-4b1a-8bb0-5381aabfd51d",
+      "slug": "xiv-trofeo-cave-di-fantiano-xco-2027",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "db8be000-0d2e-4259-9a9a-e71385c88e0a",
+      "slug": "toscano-enduro-series-arezzo-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "dbabfc0d-38d1-41a4-b6bf-cf968883fa03",
+      "slug": "gravel-del-moscato-crescentino-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "dc11be14-a4cd-4204-9ade-a675f23f64ad",
+      "slug": "la-reine-strictly-female-cycling-festival-gstaad-2027",
+      "field": "icon_url",
+      "value": "https://static.parastorage.com/client/pfavico.ico",
+      "reason": "Wix default favicon"
+    },
+    {
+      "table": "events",
+      "id": "dd40b242-6c0b-49d8-aca9-55072bd081e5",
+      "slug": "ckw-cup-mtb-schotz-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "dd40b242-6c0b-49d8-aca9-55072bd081e5",
+      "slug": "ckw-cup-mtb-schotz-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "dd983c72-e0be-408e-8570-f391c8b1fc87",
+      "slug": "limburgcross-cup-finale-kronenberg-17-2027",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "dd983c72-e0be-408e-8570-f391c8b1fc87",
+      "slug": "limburgcross-cup-finale-kronenberg-17-2027",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "df72ac6c-d903-4b0f-b671-602f3966f74a",
+      "slug": "brdsky-meandr-2027",
+      "field": "icon_url",
+      "value": "https://duyn491kcolsw.cloudfront.net/files/2s/2sd/2sd9d9.ico?ph=9638d3660c",
+      "reason": "Webnode default icon (Webnode image CDN)"
+    },
+    {
+      "table": "events",
+      "id": "e02e7d0d-19ff-4f0d-858b-18f81179ae21",
+      "slug": "nocksteintrophy-polzcup-2027",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "e02e7d0d-19ff-4f0d-858b-18f81179ae21",
+      "slug": "nocksteintrophy-polzcup-2027",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "e0302600-a44a-4e07-bd81-721605a8497f",
+      "slug": "slowup-vallee-de-joux-2027",
+      "field": "icon_url",
+      "value": "https://www.slowup.ch/.resources/slowup-web/webresources/assets/favicon.png",
+      "reason": "SlowUp platform icon"
+    },
+    {
+      "table": "events",
+      "id": "e086dee9-b192-452b-b957-e4b71f5bc0d2",
+      "slug": "grada-bikes-cup-2-2027",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "e086dee9-b192-452b-b957-e4b71f5bc0d2",
+      "slug": "grada-bikes-cup-2-2027",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "e09374af-fa59-461f-b6f1-980deb04d7cc",
+      "slug": "gp-slovak-cycling-federation-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "e1f7ba2b-df3d-4fdb-86c2-abe7737059b7",
+      "slug": "jeugdcross-arkel-2026",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "e1f7ba2b-df3d-4fdb-86c2-abe7737059b7",
+      "slug": "jeugdcross-arkel-2026",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "e2bb1a4e-0983-49e2-92b7-f33e68171aa9",
+      "slug": "airolube-icw-noord-wintercompetitie-7-assen-2026",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "e2bb1a4e-0983-49e2-92b7-f33e68171aa9",
+      "slug": "airolube-icw-noord-wintercompetitie-7-assen-2026",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "e4225a17-b5ea-4993-984e-976030c965a7",
+      "slug": "gp-cham-hagendorn-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "e4225a17-b5ea-4993-984e-976030c965a7",
+      "slug": "gp-cham-hagendorn-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "e4cd57aa-04e6-4061-a3a3-4942ca3f76ed",
+      "slug": "la-reine-women-s-gran-fondo-2027",
+      "field": "icon_url",
+      "value": "https://static.parastorage.com/client/pfavico.ico",
+      "reason": "Wix default favicon"
+    },
+    {
+      "table": "events",
+      "id": "e5d3bae7-e97b-4576-ac53-eec3d9863cd0",
+      "slug": "serravalle-bike-days-uci-hc-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "e68cc97e-5f8e-4a9c-bf8b-5c731a8881f7",
+      "slug": "all-generations-races-5-5uit5-incl-kwali-tp-2026",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "e68cc97e-5f8e-4a9c-bf8b-5c731a8881f7",
+      "slug": "all-generations-races-5-5uit5-incl-kwali-tp-2026",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "e83e4f6c-b435-482b-a358-bc723ab5dab6",
+      "slug": "nk-koppelkoers-2026",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "e83e4f6c-b435-482b-a358-bc723ab5dab6",
+      "slug": "nk-koppelkoers-2026",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "e8418859-d19b-4af1-8335-faddc2db1f09",
+      "slug": "la-picena-ciclostorica-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "e894460e-1348-42c6-be29-60c681948889",
+      "slug": "9-rocnik-raslavicky-pedal-2027",
+      "field": "icon_url",
+      "value": "https://racetime.sk/assets/img/stopwatch.png",
+      "reason": "RaceTime platform image"
+    },
+    {
+      "table": "events",
+      "id": "e894460e-1348-42c6-be29-60c681948889",
+      "slug": "9-rocnik-raslavicky-pedal-2027",
+      "field": "og_image_url",
+      "value": "https://racetime.sk/assets/img/default.jpg",
+      "reason": "RaceTime platform image"
+    },
+    {
+      "table": "events",
+      "id": "e93c3021-d26c-4e12-9d73-c7e1ebe4d492",
+      "slug": "4-rocnik-novovesky-pojazd-2027",
+      "field": "icon_url",
+      "value": "https://racetime.sk/assets/img/stopwatch.png",
+      "reason": "RaceTime platform image"
+    },
+    {
+      "table": "events",
+      "id": "e93c3021-d26c-4e12-9d73-c7e1ebe4d492",
+      "slug": "4-rocnik-novovesky-pojazd-2027",
+      "field": "og_image_url",
+      "value": "https://racetime.sk/assets/img/default.jpg",
+      "reason": "RaceTime platform image"
+    },
+    {
+      "table": "events",
+      "id": "e9a1a02d-5bef-4e47-8b3e-2812319eafa8",
+      "slug": "slowup-la-broye-2027",
+      "field": "icon_url",
+      "value": "https://www.slowup.ch/.resources/slowup-web/webresources/assets/favicon.png",
+      "reason": "SlowUp platform icon"
+    },
+    {
+      "table": "events",
+      "id": "e9d92e82-f211-46e8-992b-82f03f0dfa68",
+      "slug": "wyland-bike-race-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "e9d92e82-f211-46e8-992b-82f03f0dfa68",
+      "slug": "wyland-bike-race-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "ea22fb5a-9673-44aa-a216-73cf6b063f34",
+      "slug": "nationale-jeugdveldrit-van-staphorst-2027",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "ea22fb5a-9673-44aa-a216-73cf6b063f34",
+      "slug": "nationale-jeugdveldrit-van-staphorst-2027",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "eb88cd34-212e-413b-a6ab-51874dfa9f51",
+      "slug": "toscano-enduro-series-piombino-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "ec1c3dff-0b5e-4028-93b1-f02831487f1d",
+      "slug": "grunberg-xc-challenge-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "ec1c3dff-0b5e-4028-93b1-f02831487f1d",
+      "slug": "grunberg-xc-challenge-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "ef255afa-d321-4c4e-b886-917303dc656e",
+      "slug": "slowup-hochrhein-2027",
+      "field": "icon_url",
+      "value": "https://www.slowup.ch/.resources/slowup-web/webresources/assets/favicon.png",
+      "reason": "SlowUp platform icon"
+    },
+    {
+      "table": "events",
+      "id": "efb146d7-e6fa-48b8-b52b-d2b874e8961e",
+      "slug": "rundstreckenrennen-kaisten-39-raiffeisen-fricktaler-cup-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "efb146d7-e6fa-48b8-b52b-d2b874e8961e",
+      "slug": "rundstreckenrennen-kaisten-39-raiffeisen-fricktaler-cup-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "efdab46c-f3c4-4f31-9fa2-515e6619f1a0",
+      "slug": "slowup-murtensee-2027",
+      "field": "icon_url",
+      "value": "https://www.slowup.ch/.resources/slowup-web/webresources/assets/favicon.png",
+      "reason": "SlowUp platform icon"
+    },
+    {
+      "table": "events",
+      "id": "f004b2b7-0331-40a1-ae95-10d52e2e3bfe",
+      "slug": "sinalunga-bike-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "f00e099c-7e33-4b99-a813-e412eb38ab34",
+      "slug": "giro-ciclistico-della-citta-metropolitana-di-reggio-calabria-2027",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "f1e4bfe0-06a6-4ffd-85fe-2a77236ef820",
+      "slug": "7-trofeo-emozione-2027",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "f29dab7b-101c-4dae-bc86-94c9a81a3ce1",
+      "slug": "megalopolis-gravel-classic-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "f3d57c60-54ab-4bf5-b0a8-e2f2096eaca7",
+      "slug": "19-rocnik-casovky-do-vrchu-jantex-banske-mlacky-2027",
+      "field": "icon_url",
+      "value": "https://racetime.sk/assets/img/stopwatch.png",
+      "reason": "RaceTime platform image"
+    },
+    {
+      "table": "events",
+      "id": "f3d57c60-54ab-4bf5-b0a8-e2f2096eaca7",
+      "slug": "19-rocnik-casovky-do-vrchu-jantex-banske-mlacky-2027",
+      "field": "og_image_url",
+      "value": "https://racetime.sk/assets/img/default.jpg",
+      "reason": "RaceTime platform image"
+    },
+    {
+      "table": "events",
+      "id": "f4458c47-5323-4ee1-bf41-82dbcd85c458",
+      "slug": "4-jours-de-geneve-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "f4458c47-5323-4ee1-bf41-82dbcd85c458",
+      "slug": "4-jours-de-geneve-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "f4da9062-e3d7-4b76-b061-4376d65cac9e",
+      "slug": "55-trofeo-emilio-paganessi-2027",
+      "field": "icon_url",
+      "value": "https://members.federciclismo.it/css/img/favicon-300x300.png",
+      "reason": "Federation member-page platform icon"
+    },
+    {
+      "table": "events",
+      "id": "f5f4e0c4-8225-42c9-ba0b-c8f6df034f1f",
+      "slug": "gow-aalten-9-2026",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "f5f4e0c4-8225-42c9-ba0b-c8f6df034f1f",
+      "slug": "gow-aalten-9-2026",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "f6146dd5-02b8-4892-9ff6-73ba032e848a",
+      "slug": "okolo-vlasenice-2027",
+      "field": "icon_url",
+      "value": "https://www.sportchallenge.cz/favicon.png",
+      "reason": "Sportchallenge platform icon and category icons"
+    },
+    {
+      "table": "events",
+      "id": "f6146dd5-02b8-4892-9ff6-73ba032e848a",
+      "slug": "okolo-vlasenice-2027",
+      "field": "og_image_url",
+      "value": "https://www.sportchallenge.cz/img/icons/2b/maraton.svg",
+      "reason": "Sportchallenge platform icon and category icons"
+    },
+    {
+      "table": "events",
+      "id": "f67111a4-c537-49af-9b52-db199868ae0f",
+      "slug": "limburgcross-cup-venray-11-2026",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "f67111a4-c537-49af-9b52-db199868ae0f",
+      "slug": "limburgcross-cup-venray-11-2026",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "f706ef09-0eb4-43db-ae4f-2cbe089788a1",
+      "slug": "bergzeitfahren-gansingen-39-raiffeisen-fricktaler-cup-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "f706ef09-0eb4-43db-ae4f-2cbe089788a1",
+      "slug": "bergzeitfahren-gansingen-39-raiffeisen-fricktaler-cup-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "f751c17c-8871-4932-af02-e850fc2a973c",
+      "slug": "04-park-bike-innovation-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "f81b0cb1-dfb3-4a0c-bd90-d2046e5561f3",
+      "slug": "bardolino-bike-2027",
+      "field": "icon_url",
+      "value": "https://www.endu.net/apple-touch-icon.png",
+      "reason": "ENDU platform icon"
+    },
+    {
+      "table": "events",
+      "id": "f9d47b89-7770-4ea2-b6f3-335537d51af1",
+      "slug": "skoda-swiss-bike-cup-uci-junior-series-tamaro-trophy-rivera-2027",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "f9d47b89-7770-4ea2-b6f3-335537d51af1",
+      "slug": "skoda-swiss-bike-cup-uci-junior-series-tamaro-trophy-rivera-2027",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "fae3a147-906b-4930-b4d4-20e9fc9271cf",
+      "slug": "2-granitbiker-nachwuchs-technikbewerb-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "fae3a147-906b-4930-b4d4-20e9fc9271cf",
+      "slug": "2-granitbiker-nachwuchs-technikbewerb-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "fc0a80a3-1b12-4010-9adf-bec1b428e85b",
+      "slug": "mtb-zone-bikepark-petzen-trophy-xco-2027",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "fc0a80a3-1b12-4010-9adf-bec1b428e85b",
+      "slug": "mtb-zone-bikepark-petzen-trophy-xco-2027",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "fc16c8f4-b991-4e5d-834c-2ceac04041c2",
+      "slug": "63-radsporttage-gippingen-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "fc16c8f4-b991-4e5d-834c-2ceac04041c2",
+      "slug": "63-radsporttage-gippingen-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "fc380aab-44e7-4426-8ee1-d42f2bf30d4a",
+      "slug": "toulani-sumavou-toulanicko-2027",
+      "field": "icon_url",
+      "value": "https://duyn491kcolsw.cloudfront.net/files/2s/2sd/2sd9d9.ico?ph=31fa638187",
+      "reason": "Webnode default icon (Webnode image CDN)"
+    },
+    {
+      "table": "events",
+      "id": "fc8fcc3c-d323-4b85-9313-7934553186f3",
+      "slug": "slovak-national-championships-2027",
+      "field": "icon_url",
+      "value": "https://uci-competition.tech.uci.ch/icons/favicon-32x32.png",
+      "reason": "UCI competition platform icon"
+    },
+    {
+      "table": "events",
+      "id": "fd058492-911d-4d49-becd-c07d5c3e8a68",
+      "slug": "45-radklassiker-chur-arosa-schweizermeisterschaft-berg-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "fd058492-911d-4d49-becd-c07d5c3e8a68",
+      "slug": "45-radklassiker-chur-arosa-schweizermeisterschaft-berg-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "fd4bd0c5-7fc0-4e57-b3dc-97c77b1e6415",
+      "slug": "e-bike-wm-fur-jedermann-2027",
+      "field": "icon_url",
+      "value": "https://bikeboard.at/favicon.ico",
+      "reason": "bikeboard calendar icon (listing pages)"
+    },
+    {
+      "table": "events",
+      "id": "fe00d901-9f3e-4ac1-b90b-30a6f62a9fef",
+      "slug": "swiss-national-championships-2027",
+      "field": "icon_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2025/03/cropped-Favicon_48x48px_SRS_ohne_Hintergrund_fett_Zeichenflaeche-1-Kopie-2-180x180.png",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "fe00d901-9f3e-4ac1-b90b-30a6f62a9fef",
+      "slug": "swiss-national-championships-2027",
+      "field": "og_image_url",
+      "value": "https://www.swiss-cycling.ch/app/uploads/2021/05/Swiss_Cycling_Logo_CMYK.jpg",
+      "reason": "Swiss Cycling calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "events",
+      "id": "fee2a155-b189-49f1-84d4-7208b7bda8e1",
+      "slug": "oliebollenrace-alkmaar-2026",
+      "field": "icon_url",
+      "value": "https://radgate.de/apple-touch-icon.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "fee2a155-b189-49f1-84d4-7208b7bda8e1",
+      "slug": "oliebollenrace-alkmaar-2026",
+      "field": "og_image_url",
+      "value": "https://radgate.de/og-default.png",
+      "reason": "RadGate platform icon and share image"
+    },
+    {
+      "table": "events",
+      "id": "ff0b16e4-73ee-42ca-bfc6-b8c6456a7588",
+      "slug": "mtb-maraton-carnohurec-2027",
+      "field": "icon_url",
+      "value": "https://racetime.sk/assets/img/stopwatch.png",
+      "reason": "RaceTime platform image"
+    },
+    {
+      "table": "events",
+      "id": "ff0b16e4-73ee-42ca-bfc6-b8c6456a7588",
+      "slug": "mtb-maraton-carnohurec-2027",
+      "field": "og_image_url",
+      "value": "https://racetime.sk/assets/img/default.jpg",
+      "reason": "RaceTime platform image"
+    },
+    {
+      "table": "series",
+      "id": "150897f7-320d-498f-89eb-b6f1e5e4f167",
+      "slug": "brixia-adventure-mtb",
+      "field": "icon_url",
+      "value": "https://iscrizioni.winningtime.it/icon.svg?22576ed5f8192276",
+      "reason": "Winningtime sign-up platform icon"
+    },
+    {
+      "table": "series",
+      "id": "4fbea0e8-d829-48df-b19e-c4d02d294e1e",
+      "slug": "sportklasse-cup",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "series",
+      "id": "4fbea0e8-d829-48df-b19e-c4d02d294e1e",
+      "slug": "sportklasse-cup",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "series",
+      "id": "55aefcac-cf6d-48be-a824-ad12499c685f",
+      "slug": "austrian-youngsters-cup",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "series",
+      "id": "55aefcac-cf6d-48be-a824-ad12499c685f",
+      "slug": "austrian-youngsters-cup",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "series",
+      "id": "57518b32-a3cf-4a14-b609-f553d719037b",
+      "slug": "cycling-austria-amateur-cup-herren",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "series",
+      "id": "57518b32-a3cf-4a14-b609-f553d719037b",
+      "slug": "cycling-austria-amateur-cup-herren",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "series",
+      "id": "6384ff0b-ca5c-4a16-8384-6e416f730f64",
+      "slug": "road-cycling-league-austria",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "series",
+      "id": "6384ff0b-ca5c-4a16-8384-6e416f730f64",
+      "slug": "road-cycling-league-austria",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "series",
+      "id": "698c3691-98ff-4d76-bcc9-e1689f1631b9",
+      "slug": "vkct",
+      "field": "icon_url",
+      "value": "https://duyn491kcolsw.cloudfront.net/files/2s/2sd/2sd9d9.ico?ph=70b075cda4",
+      "reason": "Webnode default icon (Webnode image CDN)"
+    },
+    {
+      "table": "series",
+      "id": "8d53b484-509b-4cb3-8c92-b62faf763503",
+      "slug": "mountainbike-liga",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "series",
+      "id": "8d53b484-509b-4cb3-8c92-b62faf763503",
+      "slug": "mountainbike-liga",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "series",
+      "id": "8eefb867-a9d0-4ea8-b895-e01e3fecf216",
+      "slug": "podkrkonossky-maraton",
+      "field": "icon_url",
+      "value": "https://www.sportchallenge.cz/favicon.png",
+      "reason": "Sportchallenge platform icon and category icons"
+    },
+    {
+      "table": "series",
+      "id": "8eefb867-a9d0-4ea8-b895-e01e3fecf216",
+      "slug": "podkrkonossky-maraton",
+      "field": "og_image_url",
+      "value": "https://www.sportchallenge.cz/img/icons/2b/maraton.svg",
+      "reason": "Sportchallenge platform icon and category icons"
+    },
+    {
+      "table": "series",
+      "id": "b52ee187-887a-4927-9690-f69e5a52d1bb",
+      "slug": "cycling-austria-member-card-cup",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "series",
+      "id": "b52ee187-887a-4927-9690-f69e5a52d1bb",
+      "slug": "cycling-austria-member-card-cup",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "series",
+      "id": "b7e0c431-8b30-40b6-bd9e-3751df47e7c0",
+      "slug": "gran-piemonte-mtb-series",
+      "field": "icon_url",
+      "value": "https://iscrizioni.winningtime.it/icon.svg?22576ed5f8192276",
+      "reason": "Winningtime sign-up platform icon"
+    },
+    {
+      "table": "series",
+      "id": "bff3c0ab-787a-40cd-864e-1e77c081b4a7",
+      "slug": "kuklik-xco",
+      "field": "icon_url",
+      "value": "https://duyn491kcolsw.cloudfront.net/files/2s/2sd/2sd9d9.ico?ph=7f5e0732a5",
+      "reason": "Webnode default icon (Webnode image CDN)"
+    },
+    {
+      "table": "series",
+      "id": "d83696b0-d7e1-4fe5-b346-dcc5251744a1",
+      "slug": "cycling-austria-cyclocross-cup",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "series",
+      "id": "d83696b0-d7e1-4fe5-b346-dcc5251744a1",
+      "slug": "cycling-austria-cyclocross-cup",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "series",
+      "id": "d97c13cc-59fc-4b10-9231-23eaa6f5f124",
+      "slug": "arbo-asko-austrian-junior-series",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "series",
+      "id": "d97c13cc-59fc-4b10-9231-23eaa6f5f124",
+      "slug": "arbo-asko-austrian-junior-series",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "series",
+      "id": "e25c1801-3e20-4785-bd54-b1f2bed872d7",
+      "slug": "gravel-bohemia-cup",
+      "field": "icon_url",
+      "value": "https://duyn491kcolsw.cloudfront.net/files/2s/2sd/2sd9d9.ico?ph=7a2cb55119",
+      "reason": "Webnode default icon (Webnode image CDN)"
+    },
+    {
+      "table": "series",
+      "id": "eec53622-07cb-4715-89d2-9a2dd44cdae8",
+      "slug": "nizina-cup",
+      "field": "icon_url",
+      "value": "https://duyn491kcolsw.cloudfront.net/files/2s/2sd/2sd9d9.ico?ph=8d2899aff8",
+      "reason": "Webnode default icon (Webnode image CDN)"
+    },
+    {
+      "table": "series",
+      "id": "fd289fa6-4b63-4953-aa5c-3d9aab8a7bd0",
+      "slug": "cycling-austria-pumptrack-league",
+      "field": "icon_url",
+      "value": "https://cyclingaustria.at/images/Design/apple-touch-icon.png",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    },
+    {
+      "table": "series",
+      "id": "fd289fa6-4b63-4953-aa5c-3d9aab8a7bd0",
+      "slug": "cycling-austria-pumptrack-league",
+      "field": "og_image_url",
+      "value": "https://cyclingaustria.at/images/Design/socialmedia-preview-cyclingaustria.jpg",
+      "reason": "Cycling Austria calendar brand (one listing page for every race)"
+    }
+  ]
+}

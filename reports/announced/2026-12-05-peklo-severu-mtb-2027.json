@@ -1,0 +1,26 @@
+{
+  "source": "https://www.facebook.com/PekloSeveru",
+  "facebook": "https://www.facebook.com/PekloSeveru",
+  "website": "https://www.pekloseveru.cz/",
+  "series": "peklo-severu",
+  "races": [
+    { "start": "2027-04-10", "name": "Peklo Severu — ELNIKA XC Hrádek",
+      "quote": "10. 4. – ELNIKA XC Hrádek | Varnsdorf",
+      "update": "peklo-severu-elnika-xc-hradek-2027", "disciplines": ["xco"] },
+    { "start": "2027-04-17", "name": "Peklo Severu — XC Cihelna",
+      "quote": "17. 4. – XC Cihelna | Hrádek nad Nisou",
+      "update": "peklo-severu-xc-cihelna-2027", "disciplines": ["xco"] },
+    { "start": "2027-05-01", "name": "Peklo Severu — 33. Sebnitzer MTB-Cup",
+      "quote": "1. 5. – 33. Sebnitz MTB-Cup – maraton | Sebnitz",
+      "update": "peklo-severu-32-sebnitzer-mtb-cup-2027", "disciplines": ["xcm"] },
+    { "start": "2027-06-19", "name": "Peklo Severu — Fofr Cup – maraton",
+      "quote": "19. 6. – Fofr Cup – maraton | Prysk",
+      "update": "peklo-severu-fofr-cup-maraton-2027", "disciplines": ["xcm"] },
+    { "start": "2027-09-11", "name": "Peklo Severu — ELEVEN XC Ruprechtice",
+      "quote": "11. 9. – ELEVEN XC Ruprechtice | Liberec",
+      "update": "peklo-severu-eleven-xc-ruprechtice-2027", "disciplines": ["xco"] },
+    { "start": "2027-09-18", "name": "Peklo Severu — O pohár starosty – XCO",
+      "quote": "18. 9. – O pohár starosty – cross country | Česká Kamenice",
+      "update": "peklo-severu-o-pohar-starosty-xco-2027", "disciplines": ["xco"] }
+  ]
+}

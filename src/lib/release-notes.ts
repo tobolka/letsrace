@@ -19,6 +19,19 @@ export type ReleaseNote = {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    date: "2026-12-07",
+    items: {
+      cs: [
+        "Stránky závodů a seriálů už místo vlastního loga neukazují logo webového hostingu ani registrační platformy; když závod žádné vlastní logo nemá, nezobrazí se žádné.",
+        "Obvyklé počasí z minulých let se u závodů, které jsou teprve daleko před námi, objevuje mnohem dřív.",
+      ],
+      en: [
+        "Race and series pages no longer show a website builder's or a sign-up platform's logo in place of the race's own; if a race has no logo of its own, none is shown.",
+        "The usual weather from past years now appears much sooner for races that are still far ahead.",
+      ],
+    },
+  },
+  {
     date: "2026-12-04",
     items: {
       cs: [

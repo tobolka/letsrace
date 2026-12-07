@@ -77,17 +77,25 @@ logs; check the effect in the database (for example `weather_history_attempts.st
   0.30 USD per million requests and 0.02 USD per million CPU ms. Watch Workers & Pages → `letsrace` → Metrics.
 - Rate limit rule on the zone (Security → Security rules): 100 requests per 10 seconds per IP on
   `letsrace.cz` and `www`, then block for 10 seconds. `stats.` is excluded.
-- Custom rule "Block heavy AI and SEO crawlers" (updated 2026-12-03): hard `block` at the edge for
-  heavy AI training and SEO backlink crawlers (`meta-externalagent`, `exasearchbot`, `bytespider`,
-  `gptbot`, `claudebot`, `ccbot`, `amazonbot`, `amzn-searchbot`, `reflectionbot`, `semrushbot`,
-  `ahrefsbot`, `mj12bot`, `dotbot`, `blexbot`, `dataforseobot`, `serankingbacklinksbot`, `petalbot`,
-  `barkrowler`) without touching search engines (`Googlebot`, `Bingbot`, `Applebot`, `SeznamBot`) or
-  social link previews (`facebookexternalhit`).
+- Custom rule "Block heavy AI and SEO crawlers" (updated 2026-12-07): hard `block` at the edge on
+  `letsrace.cz`, `www.letsrace.cz` and `stats.letsrace.cz` for heavy AI training, web-indexing and
+  SEO backlink crawlers (`meta-webindexer`, `meta-externalagent`, `exasearchbot`, `epochal-search`,
+  `bytespider`, `gptbot`, `claudebot`, `ccbot`, `amazonbot`, `amzn-searchbot`, `reflectionbot`,
+  `semrushbot`, `ahrefsbot`, `mj12bot`, `dotbot`, `blexbot`, `dataforseobot`,
+  `serankingbacklinksbot`, `petalbot`, `barkrowler`) without touching search engines (`Googlebot`,
+  `Bingbot`, `Applebot`, `SeznamBot`), `OAI-SearchBot`, or social link previews
+  (`facebookexternalhit`).
 - Custom rule "Challenge outside Europe (except verified bots & OG previewers)" (updated 2026-12-03):
   Managed Challenge on `letsrace.cz` and `www` for every visitor outside Europe (`ip.src.continent ne "EU"`),
   except verified bots (`cf.client.bot`), known OG/social link previewers (including `opengraph.xyz` IPs),
   and OG image paths (`/og/`, `/race-card/`, `opengraph-image`). Keeps random non-EU/US datacenter
   scrapers challenged while letting search engines and social share previews through.
+- Custom rule "Challenge EU cloud/datacenter scrapers (except verified bots & OG previewers)"
+  (added 2026-12-07): Managed Challenge on `letsrace.cz` and `www` for EU requests coming from
+  major cloud/hosting/VPN ASNs (AWS, Google Cloud `AS396982` — never Googlebot's `AS15169`,
+  DigitalOcean, Hetzner, OVH, Linode, Vultr, Oracle Cloud, Alibaba, Tencent, Contabo, M247),
+  excluding verified bots (`cf.client.bot`), `/api/cron/`, `/api/ops/`, and OG previewers/paths.
+  Stops headless EU cloud scrapers without blocking real riders or search engines.
 - Bot Fight Mode and AI Crawl Control `ai_training` block are off on purpose: Bot Fight Mode cannot
   be bypassed and blocks the Mac's calls and OG previewers; Cloudflare's managed `ai_training: block`
   rule blocks Googlebot, Bingbot and Applebot because they share dual-purpose crawlers. `robots.txt`
