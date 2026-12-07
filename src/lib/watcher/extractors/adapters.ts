@@ -1,3 +1,4 @@
+import { readSkMp } from "@/lib/watcher/extractors/sk-mp";
 import { parsePpkBike } from "@/lib/watcher/extractors/ppkbike";
 import { parseRaceTime } from "@/lib/watcher/extractors/racetime";
 import { isNakoleUrl, parseNakole } from "@/lib/watcher/extractors/nakole";
@@ -243,6 +244,7 @@ export async function extractWithAdapter(
 ): Promise<AdapterResult | null> {
   // Even an empty/rejected page is authoritative: generic/AI extraction must
   // never reintroduce a ride, exhibition or a related event from this site.
+  if (host === "sk-mp.cz") return readSkMp(url, html);
   if (isNakoleUrl(url)) return { events: await parseNakole(url, html), strategy: "adapter:nakole" };
   if (isRadmarathonHost(host)) return { events: parseRadmarathon(url, html), strategy: "adapter:radmarathon" };
   if (isStopnitoHost(host)) return { events: parseStopnito(url, html), strategy: "adapter:stopnito" };
