@@ -104,22 +104,151 @@ const runFile = (database, file) => database === SERVER
   ? execFileSync(`${BIN}/psql`, ['-qAt', '-v', 'ON_ERROR_STOP=1', '-f', file], { encoding: 'utf8', maxBuffer: 2 ** 31 - 1, env: serverEnvironment() })
   : execFileSync(`${BIN}/psql`, ['-h', '127.0.0.1', '-p', '54329', '-U', 'postgres', '-d', database, '-qAt', '-v', 'ON_ERROR_STOP=1', '-f', file], { encoding: 'utf8', maxBuffer: 2 ** 31 - 1, env: ENV });
 
-function plan(outDirectory, work = 'letsrace', base = 'letsrace_baseline', { onlyFactsOfNewRaces = false } = {}) {
+/**
+ * Build a map from local series UUID -> existing target series UUID whenever a
+ * local series insert carries a slug that already exists on target under another ID.
+ */
+function findSeriesSlugCollisions(localRows, targetRows) {
+  const targetBySlug = new Map();
+  for (const row of targetRows) {
+    if (typeof row?.slug === 'string' && row.slug && typeof row?.id === 'string' && row.id) {
+      targetBySlug.set(row.slug, row.id);
+    }
+  }
+  const remap = new Map();
+  const targetIds = new Set();
+  for (const row of localRows) {
+    if (typeof row?.slug !== 'string' || !row.slug || typeof row?.id !== 'string' || !row.id) continue;
+    const targetId = targetBySlug.get(row.slug);
+    if (targetId && targetId !== row.id) {
+      remap.set(row.id, targetId);
+      targetIds.add(targetId);
+    }
+  }
+  return { remap, targetIds };
+}
+
+function remapSeriesField(obj, remap) {
+  if (!obj || typeof obj.series_id !== 'string') return obj;
+  const next = remap.get(obj.series_id);
+  return next ? { ...obj, series_id: next } : obj;
+}
+
+function remapAfterRows(table, after, key, remap) {
+  if (!remap.size) return after;
+  if (table === 'event_series') {
+    const remapped = {};
+    for (const row of Object.values(after)) {
+      const nextRow = remapSeriesField(row, remap);
+      const nextKey = key.map(column => String(nextRow[column])).join('\x1f');
+      if (!(nextKey in remapped) || (nextRow.is_primary && !remapped[nextKey].is_primary)) {
+        remapped[nextKey] = nextRow;
+      }
+    }
+    return remapped;
+  }
+  if (table === 'event_facts') {
+    const remapped = {};
+    for (const [rowId, row] of Object.entries(after)) {
+      remapped[rowId] = row?.field === 'series_id' && typeof row.value === 'string' && remap.has(row.value)
+        ? { ...row, value: remap.get(row.value) }
+        : row;
+    }
+    return remapped;
+  }
+  const remapped = {};
+  for (const [rowId, row] of Object.entries(after)) {
+    remapped[rowId] = remapSeriesField(row, remap);
+  }
+  return remapped;
+}
+
+/**
+ * Drop planned public.series inserts whose slug already exists in target under a different
+ * UUID (plus any matching target series delete), and remap series_id references across all
+ * dependent changes (events, event_series, event_facts, or any table with series_id).
+ */
+function resolveSeriesSlugCollisions(changes, targetSeries) {
+  const localSeriesInserts = changes
+    .filter(change => change.tab === 'public.series' && change.op === 'insert')
+    .map(change => ({ id: change.pk?.id ?? change.after?.id, slug: change.after?.slug }));
+  const { remap, targetIds } = findSeriesSlugCollisions(localSeriesInserts, targetSeries);
+  if (!remap.size) return { changes, remappedSeries: remap, droppedSeriesInserts: 0 };
+
+  let droppedSeriesInserts = 0;
+  const resolved = [];
+  const seenEventSeriesInserts = new Map();
+  for (const change of changes) {
+    if (change.tab === 'public.series') {
+      const id = change.pk?.id ?? (change.op === 'delete' ? change.before?.id : change.after?.id);
+      if (change.op === 'insert' && id && remap.has(id)) { droppedSeriesInserts++; continue; }
+      if (change.op === 'delete' && id && targetIds.has(id)) continue;
+      resolved.push(change);
+      continue;
+    }
+    const pk = remapSeriesField(change.pk, remap);
+    let after = remapSeriesField(change.after, remap);
+    let before = remapSeriesField(change.before, remap);
+    if (change.tab === 'public.event_facts') {
+      if (after?.field === 'series_id' && typeof after.value === 'string' && remap.has(after.value)) {
+        after = { ...after, value: remap.get(after.value) };
+      }
+      if (before?.field === 'series_id' && typeof before.value === 'string' && remap.has(before.value)) {
+        before = { ...before, value: remap.get(before.value) };
+      }
+    }
+    if (change.op === 'update' && after && before && 'series_id' in after && 'series_id' in before && after.series_id === before.series_id) {
+      const nextAfter = { ...after };
+      const nextBefore = { ...before };
+      delete nextAfter.series_id;
+      delete nextBefore.series_id;
+      if (!Object.keys(nextAfter).length) continue;
+      after = nextAfter;
+      before = nextBefore;
+    }
+    const nextChange = pk !== change.pk || after !== change.after || before !== change.before
+      ? { ...change, pk, ...(after !== undefined ? { after } : {}), ...(before !== undefined ? { before } : {}) }
+      : change;
+    if (nextChange.tab === 'public.event_series' && nextChange.op === 'insert' && pk?.event_id && pk?.series_id) {
+      const esKey = `${pk.event_id}\x1f${pk.series_id}`;
+      const existingIndex = seenEventSeriesInserts.get(esKey);
+      if (existingIndex !== undefined) {
+        if (nextChange.after?.is_primary && !resolved[existingIndex].after?.is_primary) {
+          resolved[existingIndex] = nextChange;
+        }
+        continue;
+      }
+      seenEventSeriesInserts.set(esKey, resolved.length);
+    }
+    resolved.push(nextChange);
+  }
+  return { changes: resolved, remappedSeries: remap, droppedSeriesInserts };
+}
+
+function plan(outDirectory, work = 'letsrace', base = 'letsrace_baseline', { onlyFactsOfNewRaces = false, query = psql } = {}) {
   mkdirSync(outDirectory, { recursive: true });
   const changes = [], summary = {};
+  let seriesIdRemap = new Map(), collidingTargetSeriesIds = new Set();
   for (const table of TABLES) {
     const name = `public.${table}`;
     // A target copied without its evidence table: only new races' evidence can be planned.
     const newRaces = table === 'event_facts' && onlyFactsOfNewRaces ? changes.filter(c => c.tab === 'public.events' && c.op === 'insert').map(c => `'${c.pk.id}'::uuid`) : null;
     if (newRaces && !newRaces.length) continue;
-    const { key, generated } = JSON.parse(psql(work, `select json_build_object(
+    const { key, generated } = JSON.parse(query(work, `select json_build_object(
       'key', (select json_agg(a.attname order by k.ord) from pg_index i cross join lateral unnest(i.indkey) with ordinality k(attnum, ord)
         join pg_attribute a on a.attrelid = i.indrelid and a.attnum = k.attnum where i.indrelid = '${name}'::regclass and i.indisprimary),
       'generated', coalesce((select json_agg(attname) from pg_attribute where attrelid = '${name}'::regclass and attgenerated <> ''), '[]'))`));
     const skip = new Set([...DERIVED, ...generated]);
     const id = key.map(column => `t."${column}"::text`).join(` || chr(31) || `);
-    const read = database => JSON.parse(psql(database, `select coalesce(json_object_agg(${id}, to_jsonb(t)), '{}') from ${name} t${newRaces ? ` where t.event_id in (${newRaces.join(',')})` : ''}`));
-    const before = read(base), after = read(work);
+    const read = database => JSON.parse(query(database, `select coalesce(json_object_agg(${id}, to_jsonb(t)), '{}') from ${name} t${newRaces ? ` where t.event_id in (${newRaces.join(',')})` : ''}`));
+    const before = read(base);
+    let after = read(work);
+    if (table === 'series') {
+      const localInserts = Object.entries(after).filter(([rowId]) => !(rowId in before)).map(([, row]) => row);
+      ({ remap: seriesIdRemap, targetIds: collidingTargetSeriesIds } = findSeriesSlugCollisions(localInserts, Object.values(before)));
+    } else if (seriesIdRemap.size) {
+      after = remapAfterRows(table, after, key, seriesIdRemap);
+    }
     const count = { insert: 0, update: 0, delete: 0, columns: {} };
     const pkOf = row => Object.fromEntries(key.map(column => [column, row[column]]));
     // Which race a row belongs to, kept even when its link did not change.
@@ -127,14 +256,20 @@ function plan(outDirectory, work = 'letsrace', base = 'letsrace_baseline', { onl
     const trimmed = row => Object.fromEntries(Object.entries(row).filter(([column]) => !generated.includes(column)));
     for (const [rowId, row] of Object.entries(after)) {
       const old = before[rowId];
-      if (!old) { changes.push({ tab: name, pk: pkOf(row), owner: ownerOf(row), op: 'insert', after: trimmed(row) }); count.insert++; continue; }
+      if (!old) {
+        if (table === 'series' && seriesIdRemap.has(row.id)) continue;
+        changes.push({ tab: name, pk: pkOf(row), owner: ownerOf(row), op: 'insert', after: trimmed(row) }); count.insert++; continue;
+      }
       const changed = Object.keys(row).filter(column => !skip.has(column) && JSON.stringify(row[column]) !== JSON.stringify(old[column]));
       if (!changed.length) continue;
       changes.push({ tab: name, pk: pkOf(row), owner: ownerOf(row), op: 'update', before: Object.fromEntries(changed.map(c => [c, old[c]])), after: Object.fromEntries(changed.map(c => [c, row[c]])) });
       count.update++;
       for (const column of changed) count.columns[column] = (count.columns[column] ?? 0) + 1;
     }
-    for (const [rowId, row] of Object.entries(before)) if (!(rowId in after)) { changes.push({ tab: name, pk: pkOf(row), owner: ownerOf(row), op: 'delete', before: trimmed(row) }); count.delete++; }
+    for (const [rowId, row] of Object.entries(before)) if (!(rowId in after)) {
+      if (table === 'series' && collidingTargetSeriesIds.has(row.id)) continue;
+      changes.push({ tab: name, pk: pkOf(row), owner: ownerOf(row), op: 'delete', before: trimmed(row) }); count.delete++;
+    }
     if (count.insert || count.update || count.delete) summary[table] = count;
   }
   const { send, held } = separateForReview(changes);
@@ -149,6 +284,67 @@ function plan(outDirectory, work = 'letsrace', base = 'letsrace_baseline', { onl
 
 const CSV = `with (format csv, delimiter E'\\x02', quote E'\\x01')`;
 const quote = path => `'${path.replaceAll("'", "''")}'`;
+
+/**
+ * Group changes into transaction batches while keeping every race package intact and
+ * keeping any newly inserted parent row (locations, series, watched_urls) in the same
+ * batch as every race that references it. Otherwise a parent applied in batch 1 would be
+ * rolled back in --dry-run (or isolated) before batch 2's race inserts ran.
+ */
+function buildBatches(lines, batchSize) {
+  const parsed = lines.map(line => JSON.parse(line));
+  const newParents = new Map();
+  for (const change of parsed) {
+    if (change.op !== 'insert') continue;
+    if (change.tab === 'public.locations' || change.tab === 'public.series' || change.tab === 'public.watched_urls') {
+      newParents.set(`${change.tab}:${change.pk?.id}`, `${change.tab}:${JSON.stringify(change.pk)}`);
+    }
+  }
+  const parentOf = new Map();
+  const findGroup = key => {
+    while (parentOf.has(key) && parentOf.get(key) !== key) {
+      const next = parentOf.get(key);
+      if (parentOf.has(next)) parentOf.set(key, parentOf.get(next));
+      key = next;
+    }
+    return key;
+  };
+  const unionGroups = (a, b) => {
+    const ra = findGroup(a), rb = findGroup(b);
+    if (ra !== rb) parentOf.set(rb, ra);
+  };
+  const raceKeyOf = change => change.owner ?? (change.tab === 'public.events' ? change.pk?.id : change.after?.event_id ?? change.before?.event_id) ?? `${change.tab}:${JSON.stringify(change.pk)}`;
+  for (const change of parsed) {
+    if (change.op !== 'insert' && change.op !== 'update') continue;
+    const raceKey = raceKeyOf(change);
+    if (change.tab === 'public.events') {
+      const placeKey = newParents.get(`public.locations:${change.after?.location_id}`);
+      if (placeKey) unionGroups(placeKey, raceKey);
+      const seriesKey = newParents.get(`public.series:${change.after?.series_id}`);
+      if (seriesKey) unionGroups(seriesKey, raceKey);
+    } else if (change.tab === 'public.event_series') {
+      const seriesKey = newParents.get(`public.series:${change.after?.series_id ?? change.pk?.series_id}`);
+      if (seriesKey) unionGroups(seriesKey, raceKey);
+    } else if (change.tab === 'public.event_sources') {
+      const sourceKey = newParents.get(`public.watched_urls:${change.after?.watched_url_id}`);
+      if (sourceKey) unionGroups(sourceKey, raceKey);
+    }
+  }
+  const groups = new Map();
+  for (const [index, line] of lines.entries()) {
+    const change = parsed[index];
+    const rawKey = (change.op === 'insert' && newParents.get(`${change.tab}:${change.pk?.id}`)) || raceKeyOf(change);
+    const key = findGroup(rawKey);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(line);
+  }
+  const batches = [[]];
+  for (const rows of groups.values()) {
+    if (batches.at(-1).length && batches.at(-1).length + rows.length > batchSize) batches.push([]);
+    batches.at(-1).push(...rows);
+  }
+  return batches;
+}
 
 function apply({ file, target, dryRun = false, batch = 500, exact = false, journalOut, planSha, crashAfterBatch }) {
   if (target !== SERVER && (!/^letsrace_[a-z0-9_]+$/.test(target ?? '') || target === 'letsrace_baseline')) throw Error('The target must be a named local test database');
@@ -166,32 +362,7 @@ function apply({ file, target, dryRun = false, batch = 500, exact = false, journ
     // A child held back by a later batch gets another round; a real problem stays reported.
     for (let round = 0; round < 3 && remaining.length; round++) {
       const held = [];
-      // A race and its rows stay in one batch, so a package cannot be split across transactions.
-      const groups = new Map();
-      // A new place travels with the first new race that stands on it: in another batch it would
-      // be committed, or in a rehearsal rolled back, apart from the race that needs it.
-      // Every race on that place travels in the same batch too.
-      const newPlaces = new Set(), placeOwner = new Map(), raceGroup = new Map();
-      const parsed = remaining.map(line => JSON.parse(line));
-      for (const change of parsed) if (change.tab === 'public.locations' && change.op === 'insert') newPlaces.add(change.pk?.id);
-      for (const change of parsed) {
-        const place = change.after?.location_id, race = change.owner ?? `${change.tab}:${JSON.stringify(change.pk)}`;
-        if (change.tab !== 'public.events' || change.op !== 'insert' || !newPlaces.has(place)) continue;
-        if (!placeOwner.has(place)) placeOwner.set(place, race);
-        raceGroup.set(race, placeOwner.get(place));
-      }
-      for (const [index, line] of remaining.entries()) {
-        const change = parsed[index];
-        const key = change.tab === 'public.locations' && change.op === 'insert' && placeOwner.get(change.pk?.id)
-          || (change.owner && raceGroup.get(change.owner)) || change.owner || `${change.tab}:${JSON.stringify(change.pk)}`;
-        if (!groups.has(key)) groups.set(key, []);
-        groups.get(key).push(line);
-      }
-      const batches = [[]];
-      for (const rows of groups.values()) {
-        if (batches.at(-1).length && batches.at(-1).length + rows.length > batch) batches.push([]);
-        batches.at(-1).push(...rows);
-      }
+      const batches = buildBatches(remaining, batch);
       for (const part of batches) {
         if (!part.length) continue;
         batchNumber++;
@@ -288,4 +459,4 @@ function assertReviewed(file) {
   return sha;
 }
 
-module.exports = { plan, apply, assertReviewed, journalFromTarget, separateForReview, provenChange, proofFor, TABLES, psql };
+module.exports = { plan, apply, buildBatches, assertReviewed, journalFromTarget, separateForReview, provenChange, proofFor, resolveSeriesSlugCollisions, findSeriesSlugCollisions, TABLES, psql };

@@ -25,30 +25,36 @@ it('keeps reviewed facts resolved across changed document decorations, but reope
 });
 it('does not requeue an explicitly reviewed unchanged assertion and preserves changed assertions', async () => {
  const upsert = vi.fn().mockResolvedValue({ error: null });
- const not = vi.fn().mockResolvedValue({ data: [{ payload: event }], error: null });
- const chain: Record<string, unknown> = { upsert, not };
- for (const method of ['select','eq','in']) chain[method] = () => chain;
+ const inFn = vi.fn().mockResolvedValue({ data: [{ payload: event, status: 'published', decision: { reviewedAt: '2026-11-01T00:00:00.000Z' } }], error: null });
+ const chain: Record<string, unknown> = { upsert, in: inFn };
+ for (const method of ['select','eq']) chain[method] = () => chain;
  const db = { from: () => chain } as unknown as Parameters<typeof saveCandidate>[0];
  await saveCandidate(db, { ...event, confidence: 0.3 }, { sourceUrl: event.sourceUrl, documentHash: 'changed-html', reason: 'scan' });
  expect(upsert).not.toHaveBeenCalled();
- expect(not).toHaveBeenCalledWith('decision->>reviewedAt', 'is', null);
  await saveCandidate(db, { ...event, startDate: '2027-08-29' }, { sourceUrl: event.sourceUrl, documentHash: 'changed-date', reason: 'scan' });
  expect(upsert).toHaveBeenCalledOnce();
 });
-it('reports an unchanged assertion that a reviewer rejected as settled', async () => {
+it('reports an unchanged assertion that a reviewer rejected as settled and dedups waiting rows even without reviewedAt', async () => {
  const upsert = vi.fn().mockResolvedValue({ error: null });
- const not = vi.fn().mockResolvedValue({ data: [{ payload: event, status: 'rejected' }], error: null });
- const chain: Record<string, unknown> = { upsert, not };
- for (const method of ['select','eq','in']) chain[method] = () => chain;
+ const inFn = vi.fn().mockResolvedValue({ data: [{ payload: event, status: 'rejected', decision: { reviewedAt: '2026-11-01T00:00:00.000Z' } }], error: null });
+ const chain: Record<string, unknown> = { upsert, in: inFn };
+ for (const method of ['select','eq']) chain[method] = () => chain;
  const db = { from: () => chain } as unknown as Parameters<typeof saveCandidate>[0];
  expect((await saveCandidate(db, event, { sourceUrl: event.sourceUrl, documentHash: 'same', reason: 'scan' })).rejected).toBe(true);
- not.mockResolvedValue({ data: [{ payload: event, status: 'waiting' }], error: null });
+ inFn.mockResolvedValue({ data: [{ payload: event, status: 'waiting', decision: { reviewedAt: '2026-11-02T00:00:00.000Z' } }], error: null });
  expect((await saveCandidate(db, event, { sourceUrl: event.sourceUrl, documentHash: 'same', reason: 'scan' })).rejected).toBe(false);
+ expect(upsert).not.toHaveBeenCalled();
+ inFn.mockResolvedValue({ data: [{ payload: event, status: 'waiting', decision: { previousPublication: { action: 'publish' } } }], error: null });
+ expect((await saveCandidate(db, { ...event, confidence: 0.4 }, { sourceUrl: event.sourceUrl, documentHash: 'changed-html-2', reason: 'scan' })).rejected).toBe(false);
+ expect(upsert).not.toHaveBeenCalled();
+ inFn.mockResolvedValue({ data: [{ payload: event, status: 'published', decision: null }], error: null });
+ await saveCandidate(db, event, { sourceUrl: event.sourceUrl, documentHash: 'unreviewed-published', reason: 'scan' });
+ expect(upsert).toHaveBeenCalledOnce();
 });
 it('does not discard evidence when the review lookup fails', async () => {
  const upsert = vi.fn();
- const chain: Record<string, unknown> = { upsert, not: () => ({ data: null, error: { message: 'database unavailable' } }) };
- for (const method of ['select','eq','in']) chain[method] = () => chain;
+ const chain: Record<string, unknown> = { upsert, in: () => ({ data: null, error: { message: 'database unavailable' } }) };
+ for (const method of ['select','eq']) chain[method] = () => chain;
  const db = { from: () => chain } as unknown as Parameters<typeof saveCandidate>[0];
  await expect(saveCandidate(db, event, { sourceUrl: event.sourceUrl, documentHash: 'new', reason: 'scan' })).rejects.toThrow('Reading candidate decision');
  expect(upsert).not.toHaveBeenCalled();

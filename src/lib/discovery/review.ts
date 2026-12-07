@@ -30,16 +30,28 @@ export function candidateAssertion(event: ParsedEvent, opts: { sourceUrl: string
     reason: opts.reason };
 }
 
+function hasReviewedAt(decision: Json | null | undefined): boolean {
+  return Boolean(
+    decision &&
+      typeof decision === "object" &&
+      !Array.isArray(decision) &&
+      typeof decision.reviewedAt === "string" &&
+      decision.reviewedAt.trim(),
+  );
+}
+
 export async function saveCandidate(db: SupabaseClient<Database>, event: ParsedEvent, opts: Parameters<typeof candidateAssertion>[1]) {
   const row = candidateAssertion(event, opts);
   // A fresh document hash is not a fresh factual assertion. Keep explicit
-  // reviews in force across changed navigation, counters and HTML decoration.
+  // reviews and waiting rows in force across changed navigation, counters and HTML decoration.
   const { data: reviewed, error: reviewError } = await db.from("pipeline_candidates")
-    .select("payload,status").eq("candidate_key", row.candidate_key)
-    .in("status", ["published", "rejected", "waiting"])
-    .not("decision->>reviewedAt", "is", null);
+    .select("payload,status,decision").eq("candidate_key", row.candidate_key)
+    .in("status", ["published", "rejected", "waiting"]);
   if (reviewError) throw new Error(`Reading candidate decision: ${reviewError.message}`);
-  const decided = reviewed?.filter(previous => sameCandidateFacts(previous.payload, row.payload)) ?? [];
+  const decided = reviewed?.filter(previous =>
+    (previous.status === "waiting" || hasReviewedAt(previous.decision)) &&
+    sameCandidateFacts(previous.payload, row.payload),
+  ) ?? [];
   // `rejected` means a reviewer already ruled this very assertion out (usually a
   // duplicate of a race we hold), so the write that raised it is settled.
   if (decided.length) return { ...row, rejected: decided.some(previous => previous.status === "rejected") };

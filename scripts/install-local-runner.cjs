@@ -27,7 +27,7 @@ async function main(){
   if(i===99)throw Error('Previous collector is still stopping; retry update in a moment');
   await new Promise(r=>setTimeout(r,100));
  }
- for(const dir of ['src','scripts','docs','public']){
+ for(const dir of ['src','scripts','docs','public','supabase/migrations']){
   fs.mkdirSync(path.join(runtime,dir),{recursive:true});run('/usr/bin/rsync',['-a',`${path.join(source,dir)}/`,`${path.join(runtime,dir)}/`]);
  }
  for(const file of ['package.json','package-lock.json','tsconfig.json','.env.local'])fs.copyFileSync(path.join(source,file),path.join(runtime,file));

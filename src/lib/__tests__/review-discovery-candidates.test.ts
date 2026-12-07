@@ -101,6 +101,7 @@ describe("settleCandidatePublishError", () => {
       publish_error: "identity_review_required: multiple matching races; source row deferred",
       decision: {
         previousPublication: decision,
+        reviewedAt: now,
         followUp: { version: 1, attempts: 0, failures: 0, needsReview: true, nextCheckAt: now, documents: [] },
       },
       updated_at: now,

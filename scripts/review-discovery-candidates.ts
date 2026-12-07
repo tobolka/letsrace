@@ -68,6 +68,7 @@ export function buildReviewRequiredUpdate(decision: ReviewDecision, error: unkno
     publish_error: message,
     decision: {
       previousPublication: decision,
+      reviewedAt: now,
       followUp: { version: 1, attempts: 0, failures: 0, needsReview: true, nextCheckAt: now, documents: [] },
     } as unknown as Json,
     updated_at: now,

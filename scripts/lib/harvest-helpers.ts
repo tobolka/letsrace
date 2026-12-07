@@ -167,6 +167,7 @@ export async function publishAndEnrich(
   const { ingestReviewedCandidate } = await import("../../src/lib/watcher/run");
   const { catalogueWindow } = await import("../../src/lib/catalog/overview-quality");
   const { savePracticalDetails } = await import("../../src/lib/catalog/practical-enrichment");
+  const { settleCandidatePublishError } = await import("../review-discovery-candidates");
   const db = createServerSupabase();
 
   try {
@@ -183,7 +184,7 @@ export async function publishAndEnrich(
       .select("*")
       .eq("candidate_key", saved.candidate_key)
       .eq("evidence_hash", saved.evidence_hash)
-      .single();
+      .maybeSingle();
     if (cErr || !candidate) return { published: false, eventId: null, error: cErr?.message ?? "candidate missing" };
 
     const review = {
@@ -207,7 +208,18 @@ export async function publishAndEnrich(
     const receipt = claim as { status?: string; token?: string } | null;
     if (!receipt?.token || receipt.status !== "publishing") return { published: false, eventId: null, error: "not claimed" };
 
-    await ingestReviewedCandidate(candidate, review, { id: candidate.id, evidenceHash: candidate.evidence_hash, token: receipt.token });
+    try {
+      await ingestReviewedCandidate(candidate, review, { id: candidate.id, evidenceHash: candidate.evidence_hash, token: receipt.token });
+    } catch (publishErr) {
+      const settled = await settleCandidatePublishError({
+        db,
+        row: { id: candidate.id, evidence_hash: candidate.evidence_hash },
+        decision: review,
+        token: receipt.token,
+        error: publishErr,
+      });
+      return { published: false, eventId: null, error: settled.error.slice(0, 180) };
+    }
 
     // Look up the created event to attach practical_details immediately.
     const { data: created } = await db

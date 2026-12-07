@@ -1666,7 +1666,7 @@ async function upsertParsedEvent(
   // how a Czech downhill round ended up pinned in Thuringia. Do this before the
   // classifier runs, so the country also disambiguates SP / národný vs světový.
   const { countryCodeFromName } = await import("@/lib/geo/europe");
-  const titleCountry = countryCodeFromName(ev.placeText) ?? countryFromVenue(ev.placeText) ?? countryCodeFromName(ev.name);
+  const titleCountry = countryCodeFromName(ev.placeText) ?? countryFromVenue(ev.placeText, ev.countryHint) ?? countryCodeFromName(ev.name);
   if (titleCountry && titleCountry !== ev.countryHint) {
     ev = { ...ev, countryHint: titleCountry };
   }

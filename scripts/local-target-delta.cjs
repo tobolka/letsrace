@@ -6,6 +6,7 @@ const os = require('node:os');
 const {execFileSync} = require('node:child_process');
 const {randomUUID, createHash} = require('node:crypto');
 const {TARGET, checkTables, serverEnvironment} = require('./local-pull.cjs');
+const {SIBLING_DATABASES, syncLocalCluster} = require('./local-schema-sync.cjs');
 const bin = process.env.LOCAL_PG_BIN || '/opt/homebrew/opt/postgresql@17/bin';
 const quote = name => '"' + name.replaceAll('"', '""') + '"';
 const digest = value => createHash('sha256').update(value).digest('hex');
@@ -42,7 +43,35 @@ function readCache(cacheFile, tables) {
   return cache;
 }
 
-function syncTarget(source, destination, cacheFile, tables = TARGET) {
+function intersectColumns(sourceColumns, targetColumns) {
+  const targetSet = new Set(targetColumns);
+  const columns = [];
+  const indices = [];
+  const missing = [];
+  for (let i = 0; i < sourceColumns.length; i++) {
+    const column = sourceColumns[i];
+    if (targetSet.has(column)) {
+      columns.push(column);
+      indices.push(i);
+    } else {
+      missing.push(column);
+    }
+  }
+  return {columns, indices, missing};
+}
+
+function syncTarget(source, destination, cacheFile, tables = TARGET, options = {}) {
+  const runPsql = options.runPsql || psql;
+  const warn = options.warn || console.warn;
+  const shouldSyncSchema = options.syncSchema ?? !options.runPsql;
+  if (shouldSyncSchema) {
+    syncLocalCluster(destination, {
+      siblingDatabases: options.siblingDatabases ?? SIBLING_DATABASES,
+      migrationsDir: options.migrationsDir,
+      execPsql: runPsql,
+      warn,
+    });
+  }
   const cache = readCache(cacheFile, tables);
   const sql = ['begin isolation level repeatable read read only;', "set local time zone 'UTC';", "set local datestyle='ISO, YMD';"];
   for (const table of tables) {
@@ -67,7 +96,7 @@ function syncTarget(source, destination, cacheFile, tables = TARGET) {
       \\gexec`);
   }
   sql.push('commit;');
-  const response = psql(source, sql.join('\n'));
+  const response = runPsql(source, sql.join('\n'));
   let received = 0, removed = 0;
   for (const line of response.trimEnd().split('\n')) {
     const [kind, table, key, payload] = JSON.parse(line);
@@ -80,15 +109,44 @@ function syncTarget(source, destination, cacheFile, tables = TARGET) {
       cache[table].rows[key] = payload; received++;
     }
   }
+  const tableLiterals = tables.map(t => "'" + t.replaceAll("'", "''") + "'").join(',');
+  const targetColSql =
+    "select json_build_array(c.relname, coalesce((select json_agg(a.attname order by a.attnum) " +
+    "from pg_attribute a where a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped and a.attgenerated = ''), '[]'::json)) " +
+    "from pg_class c join pg_namespace n on n.oid = c.relnamespace " +
+    "where n.nspname = 'public' and c.relname in (" + tableLiterals + ");";
+  const targetColumnsByTable = new Map();
+  const targetColResponse = runPsql(destination, targetColSql).trimEnd();
+  if (targetColResponse) {
+    for (const line of targetColResponse.split('\n')) {
+      const [table, cols] = JSON.parse(line);
+      targetColumnsByTable.set(table, cols);
+    }
+  }
   const copy = ['begin;', 'set local session_replication_role=replica;', "set local time zone 'UTC';", "set local datestyle='ISO, YMD';"];
   for (const table of tables) {
     const {columns, rows} = cache[table];
-    copy.push('copy public.'+quote(table)+' ('+columns.map(quote).join(',')+') from stdin;');
-    for (const payload of Object.values(rows)) copy.push(JSON.parse(payload).map(escape).join('\t'));
+    if (!targetColumnsByTable.has(table)) {
+      throw Error(`Target table public.${table} does not exist locally`);
+    }
+    const {columns: copyColumns, indices, missing} = intersectColumns(columns, targetColumnsByTable.get(table));
+    if (missing.length) {
+      warn(`[local-target-delta] Skipping ${missing.length} column(s) missing in local public.${table}: ${missing.join(', ')}`);
+    }
+    if (!copyColumns.length) {
+      throw Error(`No overlapping columns between production and local public.${table}`);
+    }
+    copy.push('copy public.'+quote(table)+' ('+copyColumns.map(quote).join(',')+') from stdin;');
+    const fullRow = indices.length === columns.length;
+    for (const payload of Object.values(rows)) {
+      const values = JSON.parse(payload);
+      const projected = fullRow ? values : indices.map(i => values[i]);
+      copy.push(projected.map(escape).join('\t'));
+    }
     copy.push('\\.');
   }
   copy.push('commit;');
-  psql(destination, copy.join('\n')+'\n');
+  runPsql(destination, copy.join('\n')+'\n');
   fs.mkdirSync(path.dirname(cacheFile), {recursive:true, mode:0o700});
   const tmp = cacheFile+'.'+randomUUID();
   try {
@@ -108,4 +166,4 @@ if (require.main === module) {
   const destination = {...process.env, PGHOST:'127.0.0.1', PGPORT:'54329', PGUSER:'postgres', PGDATABASE:name};
   console.log(JSON.stringify(syncTarget(source,destination,path.join(directory,'target-rows-v1.json'))));
 }
-module.exports = {syncTarget, digest, escape, readCache};
+module.exports = {syncTarget, digest, escape, readCache, intersectColumns};

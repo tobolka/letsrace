@@ -86,6 +86,10 @@ restore_copy() {
   prepare_database
   psql_local -d "$DATABASE" -v ON_ERROR_STOP=0 -f "$copy/schema.sql" > "$copy/restore.log" 2>&1 || true
   "$PG_BIN/pg_restore" -h 127.0.0.1 -p "$PORT" -U postgres -d "$DATABASE" --data-only --disable-triggers --no-owner "$copy/catalogue-baseline.dump" > "$copy/data-restore.log" 2>&1 || { echo "Data restore failed; see $copy/data-restore.log" >&2; exit 1; }
+  local sync_script="$(cd "$(dirname "$0")" && pwd)/local-schema-sync.cjs"
+  if command -v node >/dev/null 2>&1 && [ -f "$sync_script" ]; then
+    LOCAL_PG_PORT="$PORT" node "$sync_script" "$DATABASE" >/dev/null
+  fi
   psql_local -d "$DATABASE" -c "analyze"
   # The interface holds connections open, and a template needs none.
   pkill -f "postgrest .*local-api/postgrest.conf" 2>/dev/null || true

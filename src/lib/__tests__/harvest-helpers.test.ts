@@ -2,11 +2,17 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { ParsedEvent } from "@/lib/domain";
 import type { CatalogueRow } from "../../../scripts/lib/harvest-helpers";
 
 const state = vi.hoisted(() => ({
   readAllRows: vi.fn(),
   createServerSupabase: vi.fn(() => ({ from: vi.fn() })),
+  saveCandidate: vi.fn(),
+  validateReviewSource: vi.fn(),
+  ingestReviewedCandidate: vi.fn(),
+  settleCandidatePublishError: vi.fn(),
+  savePracticalDetails: vi.fn(),
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
@@ -15,8 +21,23 @@ vi.mock("@/lib/supabase/server", () => ({
 vi.mock("@/lib/supabase/read-all", () => ({
   readAllRows: state.readAllRows,
 }));
+vi.mock("@/lib/discovery/review", () => ({
+  saveCandidate: state.saveCandidate,
+}));
+vi.mock("@/lib/discovery/review-source", () => ({
+  validateReviewSource: state.validateReviewSource,
+}));
+vi.mock("@/lib/watcher/run", () => ({
+  ingestReviewedCandidate: state.ingestReviewedCandidate,
+}));
+vi.mock("@/lib/catalog/practical-enrichment", () => ({
+  savePracticalDetails: state.savePracticalDetails,
+}));
+vi.mock("../../../scripts/review-discovery-candidates", () => ({
+  settleCandidatePublishError: state.settleCandidatePublishError,
+}));
 
-import { loadCatalogue } from "../../../scripts/lib/harvest-helpers";
+import { loadCatalogue, publishAndEnrich } from "../../../scripts/lib/harvest-helpers";
 
 const sampleRow = (id: string, start_date = "2027-06-01"): CatalogueRow => ({
   id,
@@ -42,7 +63,12 @@ function makeCacheDir() {
 
 beforeEach(() => {
   state.readAllRows.mockReset();
-  state.createServerSupabase.mockClear();
+  state.createServerSupabase.mockReset().mockReturnValue({ from: vi.fn() });
+  state.saveCandidate.mockReset();
+  state.validateReviewSource.mockReset();
+  state.ingestReviewedCandidate.mockReset();
+  state.settleCandidatePublishError.mockReset();
+  state.savePracticalDetails.mockReset();
 });
 
 afterEach(() => {
@@ -93,4 +119,92 @@ it("falls back cleanly to Supabase if the cache file is corrupt or has a mismatc
   state.readAllRows.mockResolvedValueOnce([sampleRow("right")]);
   expect(await loadCatalogue("2027-01-01", { cacheDir, now: t0 + 1000 })).toEqual([sampleRow("right")]);
   expect(state.readAllRows).toHaveBeenCalledTimes(2);
+});
+
+const sampleEvent: ParsedEvent = {
+  externalId: "radgate:buggiano",
+  name: "Trofeo Città di Buggiano",
+  startDate: "2027-05-15",
+  placeText: "51011 BUGGIANO (PT)",
+  countryHint: "IT",
+  discipline: ["road"],
+  sourceUrl: "https://radgate.de/ausschreibung/buggiano",
+  confidence: 0.85,
+  evidence: {
+    quote: "Trofeo Città di Buggiano",
+    sourceUrl: "https://radgate.de/ausschreibung/buggiano",
+    method: "radgate_ausschreibung",
+    version: "radgate-v1",
+  },
+};
+
+function setupClaimedDb() {
+  const candidate = {
+    id: "cand-1",
+    candidate_key: "key-1",
+    evidence_hash: "hash-1",
+    updated_at: "2026-12-07T00:00:00Z",
+    status: "pending",
+    source_url: sampleEvent.sourceUrl,
+  };
+  const maybeSingle = vi.fn().mockResolvedValue({ data: candidate, error: null });
+  const eq2 = vi.fn(() => ({ maybeSingle }));
+  const eq1 = vi.fn(() => ({ eq: eq2 }));
+  const select = vi.fn(() => ({ eq: eq1 }));
+  const from = vi.fn((table: string) => {
+    expect(table).toBe("pipeline_candidates");
+    return { select };
+  });
+  const rpc = vi.fn().mockResolvedValue({ data: { status: "publishing", token: "tok-1" }, error: null });
+  const db = { from, rpc };
+  state.createServerSupabase.mockReturnValue(db);
+  state.saveCandidate.mockResolvedValue({ candidate_key: "key-1", evidence_hash: "hash-1", rejected: false });
+  state.validateReviewSource.mockResolvedValue(undefined);
+  return { db, candidate };
+}
+
+it("settles permanent publish failures out of publishing instead of leaving an orphaned claim", async () => {
+  const { db } = setupClaimedDb();
+  const publishErr = new Error("Candidate publication plan differs from reviewed assertion");
+  state.ingestReviewedCandidate.mockRejectedValueOnce(publishErr);
+  state.settleCandidatePublishError.mockResolvedValueOnce({
+    id: "cand-1",
+    status: "review_required",
+    error: publishErr.message,
+  });
+
+  const res = await publishAndEnrich(
+    sampleEvent,
+    { sourceUrl: sampleEvent.sourceUrl, documentHash: "doc", textHash: "txt", reason: "radgate", country: "IT" },
+    {},
+    "official",
+  );
+
+  expect(res).toEqual({ published: false, eventId: null, error: publishErr.message });
+  expect(state.settleCandidatePublishError).toHaveBeenCalledWith({
+    db,
+    row: { id: "cand-1", evidence_hash: "hash-1" },
+    decision: expect.objectContaining({ id: "cand-1", evidenceHash: "hash-1", action: "publish" }),
+    token: "tok-1",
+    error: publishErr,
+  });
+});
+
+it("calls settleCandidatePublishError for transient ingest errors too", async () => {
+  const { db } = setupClaimedDb();
+  const transient = new Error("Source unavailable: cand-1 (HTTP 503)");
+  state.ingestReviewedCandidate.mockRejectedValueOnce(transient);
+  state.settleCandidatePublishError.mockRejectedValueOnce(transient);
+
+  const res = await publishAndEnrich(
+    sampleEvent,
+    { sourceUrl: sampleEvent.sourceUrl, documentHash: "doc", textHash: "txt", reason: "radgate", country: "IT" },
+    {},
+    "official",
+  );
+
+  expect(res).toEqual({ published: false, eventId: null, error: transient.message });
+  expect(state.settleCandidatePublishError).toHaveBeenCalledWith(
+    expect.objectContaining({ db, token: "tok-1", error: transient }),
+  );
 });

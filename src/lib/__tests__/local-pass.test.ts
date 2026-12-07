@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -480,4 +480,238 @@ it("treats a later day of a multi-day race as that race, and nothing else", () =
   expect(isDayOfStoredRace("2026-07-16", "2026-07-17", "2026-07-19")).toBe(false);
   expect(isDayOfStoredRace("2026-07-17", "2026-07-17", "2026-07-17")).toBe(false);
   expect(isDayOfStoredRace("2026-07-18", "2026-07-17", null)).toBe(false);
+});
+
+describe("series slug collision resolution", () => {
+  it("drops colliding local series inserts and remaps dependent events and event_series to the target series ID", async () => {
+    const { partitionReviewedChanges, resolveSeriesSlugCollisions } = await import("../../../scripts/local-review-new");
+    const localSeriesId = "11111111-1111-1111-1111-111111111111";
+    const targetSeriesId = "22222222-2222-2222-2222-222222222222";
+    const otherSeriesId = "33333333-3333-3333-3333-333333333333";
+    const eventId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+    const secondaryEventId = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
+
+    const changes = [
+      { tab: "public.series", op: "insert", pk: { id: localSeriesId }, after: { id: localSeriesId, slug: "x2o-trofee", name: "X2O Trofee" } },
+      { tab: "public.series", op: "delete", pk: { id: targetSeriesId }, before: { id: targetSeriesId, slug: "x2o-trofee", name: "X2O Trofee" } },
+      { tab: "public.events", op: "insert", pk: { id: eventId }, owner: eventId, after: { id: eventId, name: "LOENHOUT", series_id: localSeriesId, location_id: null } },
+      { tab: "public.event_series", op: "insert", pk: { event_id: eventId, series_id: localSeriesId }, owner: eventId, after: { event_id: eventId, series_id: localSeriesId, is_primary: true } },
+      { tab: "public.events", op: "insert", pk: { id: secondaryEventId }, owner: secondaryEventId, after: { id: secondaryEventId, name: "Other CX", series_id: otherSeriesId, location_id: null } },
+      { tab: "public.event_series", op: "insert", pk: { event_id: secondaryEventId, series_id: localSeriesId }, owner: secondaryEventId, after: { event_id: secondaryEventId, series_id: localSeriesId, is_primary: false } },
+    ];
+    const targetSeries = [{ id: targetSeriesId, slug: "x2o-trofee" }];
+
+    const resolved = resolveSeriesSlugCollisions(changes, targetSeries);
+    expect(resolved.droppedSeriesInserts).toBe(1);
+    expect(resolved.remappedSeries.get(localSeriesId)).toBe(targetSeriesId);
+    expect(resolved.changes.some(c => c.tab === "public.series")).toBe(false);
+    expect(resolved.changes.find(c => c.tab === "public.events" && c.pk.id === eventId)?.after?.series_id).toBe(targetSeriesId);
+    expect(resolved.changes.find(c => c.tab === "public.event_series" && c.owner === secondaryEventId)).toMatchObject({
+      pk: { event_id: secondaryEventId, series_id: targetSeriesId },
+      after: { event_id: secondaryEventId, series_id: targetSeriesId, is_primary: false },
+    });
+
+    const { send, held } = partitionReviewedChanges({
+      changes,
+      targetSeries,
+      onlyNew: true,
+      readyIds: new Set([eventId, secondaryEventId]),
+      readyPlaces: new Set(),
+      reasons: new Map(),
+      droppedIds: new Set(),
+    });
+    expect(held).toEqual([]);
+    expect(send.some(c => c.tab === "public.series")).toBe(false);
+    expect(send.find(c => c.tab === "public.events" && c.pk.id === eventId)?.after?.series_id).toBe(targetSeriesId);
+    // Primary event_series row is still recognized as trigger-created after remapping and omitted under --only-new-races.
+    expect(send.some(c => c.tab === "public.event_series" && c.owner === eventId)).toBe(false);
+    // Secondary event_series row keeps its remapped targetSeriesId.
+    expect(send.find(c => c.tab === "public.event_series" && c.owner === secondaryEventId)?.pk.series_id).toBe(targetSeriesId);
+  });
+
+  it("keeps a genuinely new series insert and its referencing events unchanged", async () => {
+    const { partitionReviewedChanges } = await import("../../../scripts/local-review-new");
+    const newSeriesId = "44444444-4444-4444-4444-444444444444";
+    const existingTargetSeriesId = "22222222-2222-2222-2222-222222222222";
+    const eventId = "cccccccc-cccc-cccc-cccc-cccccccccccc";
+
+    const changes = [
+      { tab: "public.series", op: "insert", pk: { id: newSeriesId }, after: { id: newSeriesId, slug: "brand-new-cup", name: "Brand New Cup" } },
+      { tab: "public.events", op: "insert", pk: { id: eventId }, owner: eventId, after: { id: eventId, name: "New Cup Round 1", series_id: newSeriesId, location_id: null } },
+      { tab: "public.event_series", op: "insert", pk: { event_id: eventId, series_id: newSeriesId }, owner: eventId, after: { event_id: eventId, series_id: newSeriesId, is_primary: true } },
+    ];
+
+    const { send, droppedSeriesInserts, remappedSeries } = partitionReviewedChanges({
+      changes,
+      targetSeries: [{ id: existingTargetSeriesId, slug: "x2o-trofee" }],
+      onlyNew: true,
+      readyIds: new Set([eventId]),
+      readyPlaces: new Set(),
+      reasons: new Map(),
+      droppedIds: new Set(),
+    });
+    expect(droppedSeriesInserts).toBe(0);
+    expect(remappedSeries.size).toBe(0);
+    expect(send.find(c => c.tab === "public.series")?.pk.id).toBe(newSeriesId);
+    expect(send.find(c => c.tab === "public.events")?.after?.series_id).toBe(newSeriesId);
+  });
+
+  it("remaps colliding series during local-sync plan() while preserving genuinely new series", () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { plan } = require("../../../scripts/local-sync.cjs");
+    const localCollidingSeriesId = "11111111-1111-1111-1111-111111111111";
+    const targetCollidingSeriesId = "22222222-2222-2222-2222-222222222222";
+    const genuinelyNewSeriesId = "44444444-4444-4444-4444-444444444444";
+    const newCollidingEventId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+    const existingEventId = "dddddddd-dddd-dddd-dddd-dddddddddddd";
+    const newBrandEventId = "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee";
+
+    const schemaByTable: Record<string, { key: string[]; generated: string[] }> = {
+      "public.locations": { key: ["id"], generated: [] },
+      "public.series": { key: ["id"], generated: [] },
+      "public.events": { key: ["id"], generated: [] },
+      "public.event_sources": { key: ["id"], generated: [] },
+      "public.event_series": { key: ["event_id", "series_id"], generated: [] },
+      "public.event_categories": { key: ["id"], generated: [] },
+      "public.event_facts": { key: ["id"], generated: [] },
+    };
+    const dbRows: Record<string, Record<string, Record<string, unknown>>> = {
+      base: {
+        "public.locations": {},
+        "public.series": {
+          [targetCollidingSeriesId]: { id: targetCollidingSeriesId, slug: "x2o-trofee", name: "X2O Trofee" },
+        },
+        "public.events": {
+          [existingEventId]: { id: existingEventId, name: "Existing Round", series_id: targetCollidingSeriesId },
+        },
+        "public.event_sources": {},
+        "public.event_series": {
+          [`${existingEventId}\x1f${targetCollidingSeriesId}`]: { event_id: existingEventId, series_id: targetCollidingSeriesId, is_primary: true },
+        },
+        "public.event_categories": {},
+        "public.event_facts": {},
+      },
+      work: {
+        "public.locations": {},
+        "public.series": {
+          [localCollidingSeriesId]: { id: localCollidingSeriesId, slug: "x2o-trofee", name: "X2O Trofee" },
+          [genuinelyNewSeriesId]: { id: genuinelyNewSeriesId, slug: "brand-new-cup", name: "Brand New Cup" },
+        },
+        "public.events": {
+          [existingEventId]: { id: existingEventId, name: "Existing Round", series_id: localCollidingSeriesId },
+          [newCollidingEventId]: { id: newCollidingEventId, name: "LOENHOUT", series_id: localCollidingSeriesId },
+          [newBrandEventId]: { id: newBrandEventId, name: "New Cup Round 1", series_id: genuinelyNewSeriesId },
+        },
+        "public.event_sources": {},
+        "public.event_series": {
+          [`${existingEventId}\x1f${localCollidingSeriesId}`]: { event_id: existingEventId, series_id: localCollidingSeriesId, is_primary: true },
+          [`${newCollidingEventId}\x1f${localCollidingSeriesId}`]: { event_id: newCollidingEventId, series_id: localCollidingSeriesId, is_primary: true },
+          [`${newBrandEventId}\x1f${genuinelyNewSeriesId}`]: { event_id: newBrandEventId, series_id: genuinelyNewSeriesId, is_primary: true },
+        },
+        "public.event_categories": {},
+        "public.event_facts": {},
+      },
+    };
+
+    const query = (db: string, sql: string) => {
+      const schemaMatch = /from pg_index[\s\S]*'([^']+)'::regclass/.exec(sql);
+      if (schemaMatch) return JSON.stringify(schemaByTable[schemaMatch[1]]);
+      const tableMatch = /from (public\.[a-z_]+) t/.exec(sql);
+      if (tableMatch) return JSON.stringify(dbRows[db][tableMatch[1]]);
+      throw new Error(`Unexpected SQL: ${sql}`);
+    };
+
+    const outDir = join(directory, "plan-out");
+    const planned = plan(outDir, "work", "base", { query });
+    const rows = readFileSync(planned.file, "utf8").split("\n").filter(Boolean).map(line => JSON.parse(line));
+
+    // Colliding series insert & target series delete are both omitted; genuinely new series is kept.
+    expect(rows.filter(r => r.tab === "public.series")).toEqual([
+      { tab: "public.series", pk: { id: genuinelyNewSeriesId }, op: "insert", after: { id: genuinelyNewSeriesId, slug: "brand-new-cup", name: "Brand New Cup" } },
+    ]);
+    // LOENHOUT is remapped to targetCollidingSeriesId; Brand New Cup round keeps genuinelyNewSeriesId.
+    expect(rows.find(r => r.tab === "public.events" && r.pk.id === newCollidingEventId)?.after?.series_id).toBe(targetCollidingSeriesId);
+    expect(rows.find(r => r.tab === "public.events" && r.pk.id === newBrandEventId)?.after?.series_id).toBe(genuinelyNewSeriesId);
+    // Existing round already linked to targetCollidingSeriesId produces no spurious event or event_series diff.
+    expect(rows.some(r => r.owner === existingEventId)).toBe(false);
+    // event_series for LOENHOUT is remapped to targetCollidingSeriesId.
+    expect(rows.find(r => r.tab === "public.event_series" && r.owner === newCollidingEventId)).toMatchObject({
+      op: "insert",
+      pk: { event_id: newCollidingEventId, series_id: targetCollidingSeriesId },
+      after: { event_id: newCollidingEventId, series_id: targetCollidingSeriesId, is_primary: true },
+    });
+  });
+
+  it("keeps carried watched_urls and new series in the same transaction batch as their referencing race", () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { buildBatches } = require("../../../scripts/local-sync.cjs");
+    const watchedId = "faca1589-6e36-45d2-947f-4cf576284710";
+    const seriesId = "55555555-5555-5555-5555-555555555555";
+    const eroicaLoc = "0eee8bbe-4022-478f-b298-777bc61710b6";
+    const eroicaId = "9433a52b-da55-42c9-918a-5df720a22889";
+    const lines: string[] = [
+      JSON.stringify({ tab: "public.watched_urls", op: "insert", pk: { id: watchedId }, after: { id: watchedId, url: "https://eroica.cc/en/eroica-germania" } }),
+      JSON.stringify({ tab: "public.series", op: "insert", pk: { id: seriesId }, after: { id: seriesId, slug: "eroica-series" } }),
+    ];
+    for (let i = 0; i < 80; i++) {
+      const ev = `00000000-0000-0000-0000-${String(i).padStart(12, "0")}`;
+      const loc = `00000000-0000-0000-0001-${String(i).padStart(12, "0")}`;
+      lines.push(JSON.stringify({ tab: "public.locations", op: "insert", pk: { id: loc }, after: { id: loc } }));
+      lines.push(JSON.stringify({ tab: "public.events", op: "insert", pk: { id: ev }, owner: ev, after: { id: ev, location_id: loc } }));
+      lines.push(JSON.stringify({ tab: "public.event_sources", op: "insert", pk: { id: `src-${i}` }, owner: ev, after: { id: `src-${i}`, event_id: ev, watched_url_id: "existing-target-source" } }));
+    }
+    lines.push(JSON.stringify({ tab: "public.locations", op: "insert", pk: { id: eroicaLoc }, after: { id: eroicaLoc } }));
+    lines.push(JSON.stringify({ tab: "public.events", op: "insert", pk: { id: eroicaId }, owner: eroicaId, after: { id: eroicaId, location_id: eroicaLoc, series_id: seriesId } }));
+    lines.push(JSON.stringify({ tab: "public.event_sources", op: "insert", pk: { id: "72551036-e460-4d0d-8191-b123a87510cf" }, owner: eroicaId, after: { id: "72551036-e460-4d0d-8191-b123a87510cf", event_id: eroicaId, watched_url_id: watchedId } }));
+    lines.push(JSON.stringify({ tab: "public.event_facts", op: "insert", pk: { id: "fact-1" }, owner: eroicaId, after: { id: "fact-1", event_id: eroicaId } }));
+
+    const batches = buildBatches(lines, 200);
+    expect(batches.length).toBeGreaterThan(1);
+    const eroicaBatch = batches.find((b: string[]) => b.some(l => l.includes(eroicaId)));
+    expect(eroicaBatch).toBeDefined();
+    expect(eroicaBatch!.some((l: string) => l.includes(watchedId) && l.includes("public.watched_urls"))).toBe(true);
+    expect(eroicaBatch!.some((l: string) => l.includes(seriesId) && l.includes("public.series"))).toBe(true);
+    expect(eroicaBatch!.some((l: string) => l.includes(eroicaLoc) && l.includes("public.locations"))).toBe(true);
+    expect(eroicaBatch!.some((l: string) => l.includes("fact-1"))).toBe(true);
+  });
+
+  it("remaps watched_urls colliding by URL and holds events whose watched_url_id is missing from target and carried inserts", async () => {
+    const { createSourcePathResolver, resolveAndValidateEventSources } = await import("../../../scripts/local-review-new");
+    const targetActiveId = "aaaaaaaa-0000-0000-0000-000000000001";
+    const localCollidingId = "bbbbbbbb-0000-0000-0000-000000000001";
+    const carriableId = "cccccccc-0000-0000-0000-000000000001";
+    const orphanWatchedId = "dddddddd-0000-0000-0000-000000000001";
+
+    const onTarget = new Map([
+      [targetActiveId, { id: targetActiveId, url: "https://calendar.test/list", kind: "calendar", status: "active", added_by: "admin", notes: null }],
+    ]);
+    const hereAll = new Map([
+      [localCollidingId, { id: localCollidingId, url: "https://calendar.test/list", kind: "calendar", status: "active", added_by: "calendar", notes: null }],
+      [carriableId, { id: carriableId, url: "https://eroica.cc/en/eroica-germania", kind: "race", status: "paused", added_by: "pipeline_review", notes: "Evidence" }],
+      [orphanWatchedId, { id: orphanWatchedId, url: "https://unknown-local.test/", kind: "calendar", status: "active", added_by: "calendar", notes: null }],
+    ]);
+    const sourcePath = createSourcePathResolver(onTarget, hereAll);
+
+    const out = resolveAndValidateEventSources({
+      send: [
+        { tab: "public.events", op: "insert", pk: { id: "ev-remap" }, owner: "ev-remap", after: { id: "ev-remap" } },
+        { tab: "public.event_sources", op: "insert", pk: { id: "es-remap" }, owner: "ev-remap", after: { id: "es-remap", event_id: "ev-remap", watched_url_id: localCollidingId } },
+        { tab: "public.events", op: "insert", pk: { id: "ev-carry" }, owner: "ev-carry", after: { id: "ev-carry" } },
+        { tab: "public.event_sources", op: "insert", pk: { id: "es-carry" }, owner: "ev-carry", after: { id: "es-carry", event_id: "ev-carry", watched_url_id: carriableId } },
+        { tab: "public.events", op: "insert", pk: { id: "ev-orphan" }, owner: "ev-orphan", after: { id: "ev-orphan" } },
+        { tab: "public.event_sources", op: "insert", pk: { id: "es-orphan" }, owner: "ev-orphan", after: { id: "es-orphan", event_id: "ev-orphan", watched_url_id: orphanWatchedId } },
+      ],
+      held: [],
+      onTarget,
+      sourcePath,
+    });
+
+    // Carried watched_url is prepended, colliding watched_url_id is remapped to targetActiveId, orphan event is held.
+    expect(out.sources).toHaveLength(1);
+    expect(out.sources[0].pk.id).toBe(carriableId);
+    expect(out.send.find(c => c.pk.id === "es-remap")?.after?.watched_url_id).toBe(targetActiveId);
+    expect(out.send.find(c => c.pk.id === "es-carry")?.after?.watched_url_id).toBe(carriableId);
+    expect(out.send.some(c => c.owner === "ev-orphan")).toBe(false);
+    expect(out.held.filter(c => c.owner === "ev-orphan").map(c => c.heldBecause)).toEqual([["source_not_in_target_catalogue"], ["source_not_in_target_catalogue"]]);
+  });
 });
