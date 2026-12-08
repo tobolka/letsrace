@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Calendar, Code2, KeyRound, Mail, Terminal } from "lucide-react";
+import { ApiReference } from "@/components/docs/api-reference";
 import { BrowseHeader, BrowseIntro } from "@/components/browse/browse-ui";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -228,6 +229,8 @@ export default async function LocalizedApiDocsPage({ params }: Props) {
   const { locale: raw } = await params;
   if (!locales.includes(raw as Locale)) notFound();
   const locale = raw as Locale;
+  if (locale === "en") return <ApiReference />;
+
   const copy = COPY[locale];
   const base = agentSiteUrl();
   const isCs = locale === "cs" || locale === "sk";
@@ -276,7 +279,10 @@ curl -H "Authorization: Bearer YOUR_API_KEY" \\
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">{copy.endpointsTitle}</CardTitle>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <CardTitle className="text-base">{copy.endpointsTitle}</CardTitle>
+              <Link href="/en/docs/api" hrefLang="en" className="text-sm font-medium underline underline-offset-4">API reference (English)</Link>
+            </div>
             <CardDescription>
               {copy.baseUrlLabel}:{" "}
               <a
