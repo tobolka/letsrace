@@ -1,4 +1,5 @@
 import { isAggregatorUrl, isCalendarPage, isDumpListingUrl } from "@/lib/watcher/public-url";
+import { isRegistrationPlatformUrl } from "@/lib/watcher/registration-url";
 import { namesAnotherEdition, pageIsAbout, searchableName } from "@/lib/catalog/web-finder";
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
@@ -169,9 +170,16 @@ export function awaitingInstructions(race: RaceToComplete, now = Date.now()): bo
 
 const HOMEPAGE = /^https?:\/\/[^/]+\/?$/i;
 
-/** What a found page may replace: nothing, a homepage, or a calendar's stand-in. */
+/** What a found page may replace: nothing, a homepage, or a calendar/dump/entry-platform stand-in. */
 export function websiteMayBeReplaced(stored: string | null | undefined): boolean {
-  return !stored || HOMEPAGE.test(stored) || isCalendarPage(stored) || isAggregatorUrl(stored);
+  return (
+    !stored ||
+    HOMEPAGE.test(stored) ||
+    isCalendarPage(stored) ||
+    isAggregatorUrl(stored) ||
+    isDumpListingUrl(stored) ||
+    isRegistrationPlatformUrl(stored)
+  );
 }
 
 /** Searches cost money per query, so the Mac keeps count across runs. Limits are per day and per month. */

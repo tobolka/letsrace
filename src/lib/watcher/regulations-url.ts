@@ -13,7 +13,7 @@ const SKIP =
   /facebook|instagram|youtube|youtu\.be|vysledk|výsled|fotogal|galerie|prihlask|prihlas|registrac|anmeld|zapisy|entrywall|eztiming|datasport|raceresult|startovk|gdpr|privacy|cookie|osobn[ií]ch.{0,24}[uú]daj|ochrane-osobnich|prohlaseni-o-ochrane|obchodn[ií].{0,12}podm/i;
 
 const AGGREGATOR_HOST =
-  /(?:^|\.)(sumator\.cz|hynekmusil\.cz|eventivsport\.com|mtbs\.cz|velokal\.de|radsport-events\.de)$/i;
+  /(?:^|\.)(sumator\.cz|hynekmusil\.cz|eventivsport\.com|mtbs\.cz|velokal\.de|radsport-events\.de|radmarathon\.at)$/i;
 
 /** Known wrong / leaked regulations pages that got attached across unrelated races. */
 const REGULATIONS_BLOCKLIST =

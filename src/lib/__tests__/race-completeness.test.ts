@@ -100,7 +100,13 @@ describe("the link a found page may replace", () => {
     expect(websiteMayBeReplaced(null)).toBe(true);
     expect(websiteMayBeReplaced("http://www.tbcserie.cz/")).toBe(true);
     expect(websiteMayBeReplaced("https://kalendar.winspace.cz/kalendar/x")).toBe(true);
+    expect(websiteMayBeReplaced("https://www.radmarathon.at/termine/detail_event.php?rmlang=de&id=1022")).toBe(true);
+    expect(websiteMayBeReplaced("https://uci-competition.tech.uci.ch/competitions/4fa9f103-5886-47e0-9ccd-a43ecebb4f5e")).toBe(true);
+    expect(websiteMayBeReplaced("https://www.swiss-cycling.ch/de/kalender/rennen/")).toBe(true);
+    expect(websiteMayBeReplaced("https://my.raceresult.com/386744/")).toBe(true);
+    expect(websiteMayBeReplaced("https://www.endu.net/en/events/example-race")).toBe(true);
     expect(websiteMayBeReplaced("https://spsvd.cz/hurecky-krpal/")).toBe(false);
+    expect(websiteMayBeReplaced("https://spiralmtb.eu/en/race")).toBe(false);
   });
   it("on the server likewise, unless someone changed it since the copy", () => {
     expect(betterWebsite("https://a.cz/zavod", "https://a.cz/", "https://a.cz/")).toBe(true);

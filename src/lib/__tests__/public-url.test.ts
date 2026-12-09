@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { resolveEventOutboundUrls } from "@/lib/watcher/public-url";
+import {
+  isAggregatorUrl,
+  isCalendarPage,
+  publicRaceUrl,
+  resolveEventOutboundUrls,
+} from "@/lib/watcher/public-url";
 
 describe("organiser site over a calendar page", () => {
   it("keeps the organiser's site when a calendar is read again", async () => {
@@ -89,5 +94,20 @@ describe("a race with no organiser page", () => {
   it("links a stored calendar page when it is the only address", () => {
     const out = resolveEventOutboundUrls({ websiteUrl: "https://rideandrest.net/manifestazione/some-race-2026/" });
     expect(out.listingUrl).toBe("https://rideandrest.net/manifestazione/some-race-2026/");
+  });
+});
+
+describe("aggregator and dump hosts", () => {
+  it("treats radmarathon.at event pages as aggregator calendar pages, never official websites", () => {
+    const url = "https://www.radmarathon.at/termine/detail_event.php?rmlang=de&id=1022";
+    expect(publicRaceUrl(url)).toBeNull();
+    expect(isAggregatorUrl(url)).toBe(true);
+    expect(isCalendarPage(url)).toBe(true);
+  });
+
+  it("treats uci-competition.tech.uci.ch as a dump listing, never an official website", () => {
+    expect(
+      publicRaceUrl("https://uci-competition.tech.uci.ch/competitions/4fa9f103-5886-47e0-9ccd-a43ecebb4f5e"),
+    ).toBeNull();
   });
 });

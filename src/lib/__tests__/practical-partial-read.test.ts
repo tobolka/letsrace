@@ -314,3 +314,80 @@ it("touches last_seen_at when apply is true and read is not partial, on both unc
   await enrichPracticalDetails({ ids: ["race"], structuredOnly: true, apply: true });
   expect(mocks.updates).toEqual([]);
 });
+
+it("promotes a newly extracted organizer website from a calendar page without stamping silent on catalog_probes", async () => {
+  mocks.updates = [];
+  mocks.read.mockClear();
+  mocks.mark.mockClear();
+  mocks.checkpoint.mockClear();
+  mocks.ask.mockClear();
+  mocks.rows = [{
+    id: "race-org",
+    name: "Spiral MTB Race",
+    start_date: "2027-05-01",
+    public_revision: "revision",
+    practical_details: {},
+    website_url: "https://kalendar.winspace.cz/kalendar/spiral",
+    regulations_url: null,
+    registration_url: null,
+    location: { country_code: "CZ", municipality: "Brno" },
+  }];
+  mocks.read.mockResolvedValue({
+    text: "Spiral MTB Race Brno 1. 5. 2027\nStart 10:00, Elite 12:30\nAusrichter: Spiral MTB https://club-portal.eu/events/spiral?utm_source=kalendar",
+    html: `<h1>Spiral MTB Race</h1><p>1. 5. 2027 Brno</p><p>Start 10:00, Elite 12:30</p><p>Ausrichter: Spiral MTB <a href="https://club-portal.eu/events/spiral?utm_source=kalendar">club-portal.eu</a></p>`,
+  });
+  mocks.ask.mockResolvedValue({
+    json: {
+      facts: [{
+        field: "organizer",
+        value_json: JSON.stringify({ name: "Spiral MTB", url: "https://club-portal.eu/events/spiral?utm_source=kalendar" }),
+        source_url: "https://kalendar.winspace.cz/kalendar/spiral",
+        quote_lines: { first: 1, last: 4 },
+        identity_lines: { first: 1, last: 2 },
+        edition_lines: { first: 1, last: 2 },
+        status: "year_neutral",
+      }],
+    },
+    usage: { tokensIn: 10, tokensOut: 10, costUsd: 0.001 },
+  });
+  try {
+    const audit = vi.fn();
+    const result = await enrichPracticalDetails({ ids: ["race-org"], max: 1, apply: true, audit });
+    expect(audit).toHaveBeenCalledWith(expect.objectContaining({ checked: expect.objectContaining({ rejected: [], details: expect.objectContaining({ organizer: expect.anything() }) }) }));
+    expect(result).toMatchObject({ read: 1, linksSaved: 1, failed: 0 });
+    expect(mocks.updates).toContainEqual({ table: "events", payload: { website_url: "https://club-portal.eu/events/spiral" } });
+    expect(mocks.checkpoint).not.toHaveBeenCalled();
+  } finally {
+    mocks.rows = null;
+    mocks.read.mockReset();
+    mocks.ask.mockReset();
+  }
+});
+
+it("does not overwrite a non-replaceable website_url or duplicate the same website_url in saveFoundLinks", async () => {
+  const updates: Record<string, unknown>[] = [];
+  const previousImpl = mocks.from.getMockImplementation();
+  mocks.from.mockImplementation(() => {
+    const query: Record<string, unknown> = {
+      maybeSingle: async () => ({ data: { locked_fields: [] }, error: null }),
+      update: (payload: Record<string, unknown>) => { updates.push(payload); return query; },
+      insert: async () => ({ error: null }),
+      select: () => query,
+      eq: () => Object.assign(Promise.resolve({ error: null }), query),
+    };
+    return query;
+  });
+  try {
+    expect(await saveFoundLinks(
+      { id: "r1", website_url: "https://spiralmtb.eu/" },
+      { website: "https://spiralmtb.eu/" },
+    )).toBe(0);
+    expect(await saveFoundLinks(
+      { id: "r2", website_url: "https://spsvd.cz/hurecky-krpal/" },
+      { website: "https://spiralmtb.eu/en" },
+    )).toBe(0);
+    expect(updates).toEqual([]);
+  } finally {
+    if (previousImpl) mocks.from.mockImplementation(previousImpl);
+  }
+});

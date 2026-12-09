@@ -1,5 +1,10 @@
-import { describe, expect, it } from "vitest";
-import { parseRadmarathon } from "@/lib/watcher/extractors/radmarathon";
+import { describe, expect, it, vi } from "vitest";
+import {
+  enrichRadmarathonFromDetailPages,
+  parseRadmarathon,
+  parseRadmarathonDetail,
+} from "@/lib/watcher/extractors/radmarathon";
+import type { ParsedEvent } from "@/lib/domain";
 
 describe("radmarathon.at extractor", () => {
   it("parses Central European cycling races and skips triathlons and non-European countries", () => {
@@ -27,5 +32,127 @@ describe("radmarathon.at extractor", () => {
       countryHint: "AT",
       discipline: ["cx"],
     });
+  });
+});
+
+describe("parseRadmarathonDetail", () => {
+  it("extracts the official homepage from the real detail table markup", () => {
+    const html = `<table>
+      <tr>
+        <td class="label">E-Mail</td>
+        <td class="content"><a href="mailto:organisation@spiralmtb.eu" title="Email an organisation@spiralmtb.eu">organisation@spiralmtb.eu</a></td>
+      </tr>
+      <tr>
+        <td class="label">Homepage</td>
+        <td class="content"><a href="https://spiralmtb.eu/en" title="Link zu spiralmtb.eu/en (Neues Browserfenster)" target="_blank" class="longword">spiralmtb.eu/en</a></td>
+      </tr>
+    </table>`;
+
+    expect(parseRadmarathonDetail(html)).toEqual({
+      websiteUrl: "https://spiralmtb.eu/en",
+    });
+  });
+
+  it("ignores radmarathon.at self-links, facebook.com, mailto, and javascript links", () => {
+    const html = `<table>
+      <tr><td class="label">Website</td><td class="content"><a href="mailto:info@example.com">mail</a></td></tr>
+      <tr><td class="label">Web</td><td class="content"><a href="javascript:void(0)">js</a></td></tr>
+      <tr><td class="label">Homepage</td><td class="content"><a href="https://www.radmarathon.at/termine/detail_event.php?id=1022">self</a></td></tr>
+      <tr><td class="label">Website</td><td class="content"><a href="https://www.facebook.com/spiralmtb">fb</a></td></tr>
+    </table>`;
+
+    expect(parseRadmarathonDetail(html)).toEqual({});
+  });
+
+  it("strips utm_*, fbclid, and gclid tracking parameters", () => {
+    const html = `<table>
+      <tr>
+        <td class="label">Homepage</td>
+        <td class="content"><a href="https://spiralmtb.eu/en?utm_source=radmarathon&utm_medium=calendar&fbclid=abc&gclid=xyz&lang=en">spiralmtb</a></td>
+      </tr>
+    </table>`;
+
+    expect(parseRadmarathonDetail(html)).toEqual({
+      websiteUrl: "https://spiralmtb.eu/en?lang=en",
+    });
+    expect(
+      parseRadmarathonDetail(
+        `<table><tr><td class="label">Homepage</td><td class="content"><a href="https://spiralmtb.eu/?utm_source=radmarathon">site</a></td></tr></table>`,
+      ),
+    ).toEqual({
+      websiteUrl: "https://spiralmtb.eu/",
+    });
+  });
+});
+
+describe("enrichRadmarathonFromDetailPages", () => {
+  const baseEvent = (over: Partial<ParsedEvent>): ParsedEvent => ({
+    externalId: "radmarathon-1022-2099-06-15",
+    name: "Spiral MTB",
+    startDate: "2099-06-15",
+    placeText: "Leogang",
+    countryHint: "AT",
+    discipline: ["xcm"],
+    audience: "mixed",
+    sourceUrl: "https://www.radmarathon.at/termine/detail_event.php?rmlang=de&id=1022",
+    confidence: 0.85,
+    ...over,
+  });
+
+  it("sets websiteUrl on upcoming events while keeping sourceUrl on detail_event.php", async () => {
+    const events = [
+      baseEvent({
+        externalId: "radmarathon-past-2020-01-01",
+        startDate: "2020-01-01",
+        sourceUrl: "https://www.radmarathon.at/termine/detail_event.php?rmlang=de&id=1",
+      }),
+      baseEvent({
+        externalId: "radmarathon-1022-2099-06-15",
+        startDate: "2099-06-15",
+        sourceUrl: "https://www.radmarathon.at/termine/detail_event.php?rmlang=de&id=1022",
+      }),
+      baseEvent({
+        externalId: "radmarathon-1023-2099-07-01",
+        startDate: "2099-07-01",
+        sourceUrl: "https://www.radmarathon.at/termine/detail_event.php?rmlang=de&id=1023",
+      }),
+      baseEvent({
+        externalId: "radmarathon-1024-2099-08-01",
+        startDate: "2099-08-01",
+        sourceUrl: "https://www.radmarathon.at/termine/detail_event.php?rmlang=de&id=1024",
+      }),
+    ];
+
+    const fetchHtml = vi.fn(async (url: string) => {
+      if (url.includes("id=1022")) {
+        return `<table><tr><td class="label">Homepage</td><td class="content"><a href="https://spiralmtb.eu/en">spiralmtb.eu/en</a></td></tr></table>`;
+      }
+      if (url.includes("id=1023")) {
+        throw new Error("network timeout");
+      }
+      return null;
+    });
+
+    const enriched = await enrichRadmarathonFromDetailPages(events, fetchHtml, {
+      max: 2,
+      concurrency: 2,
+    });
+
+    // Past event and events beyond max=2 are not fetched.
+    expect(fetchHtml).toHaveBeenCalledTimes(2);
+    expect(fetchHtml).toHaveBeenCalledWith(
+      "https://www.radmarathon.at/termine/detail_event.php?rmlang=de&id=1022",
+    );
+    expect(fetchHtml).toHaveBeenCalledWith(
+      "https://www.radmarathon.at/termine/detail_event.php?rmlang=de&id=1023",
+    );
+
+    expect(enriched[0]!.websiteUrl).toBeUndefined();
+    expect(enriched[1]!.websiteUrl).toBe("https://spiralmtb.eu/en");
+    expect(enriched[1]!.sourceUrl).toBe(
+      "https://www.radmarathon.at/termine/detail_event.php?rmlang=de&id=1022",
+    );
+    expect(enriched[2]!.websiteUrl).toBeUndefined();
+    expect(enriched[3]!.websiteUrl).toBeUndefined();
   });
 });

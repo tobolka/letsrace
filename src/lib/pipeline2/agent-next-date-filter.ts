@@ -70,6 +70,7 @@ const AGGREGATOR_HOSTS = new Set([
   "maraton.cz",
   "radsport-events.de",
   "cyclingaustria.at",
+  "radmarathon.at",
   "czechcyclingfederation.com",
   "portal.czechcyclingfederation.com",
   "rad-net.de",

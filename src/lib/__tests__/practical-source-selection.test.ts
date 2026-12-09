@@ -1,5 +1,67 @@
 import { expect, it } from "vitest";
-import { practicalSeedUrls, practicalChildLinks } from "@/lib/catalog/practical-enrichment";
+import { organizerWebsiteCandidate, practicalSeedUrls, practicalChildLinks } from "@/lib/catalog/practical-enrichment";
+
+const organizerDetails = (url?: string) => ({
+  organizer: {
+    value: { name: "Spiral MTB", ...(url !== undefined ? { url } : {}) },
+    sourceUrl: "https://bikeboard.at/event/1",
+    quote: `Veranstalter: Spiral MTB ${url ?? ""}`.trim(),
+    checkedAt: "2026-12-01T10:00:00Z",
+    editionYear: 2027,
+    status: "year_neutral" as const,
+  },
+});
+
+it("extracts clean official organizer website candidates and rejects tracking, aggregators, calendars, registration platforms and social links", () => {
+  expect(organizerWebsiteCandidate(null)).toBeNull();
+  expect(organizerWebsiteCandidate({})).toBeNull();
+  expect(organizerWebsiteCandidate(organizerDetails())).toBeNull();
+  expect(organizerWebsiteCandidate({ organizer: { value: { name: "Broken", url: "https://spiralmtb.eu/en" } } })).toBeNull();
+
+  expect(organizerWebsiteCandidate(organizerDetails("https://spiralmtb.eu/en"))).toBe("https://spiralmtb.eu/en");
+  expect(organizerWebsiteCandidate(organizerDetails("https://spiralmtb.eu/en?utm_source=radmarathon&utm_medium=referral&fbclid=abc&gclid=xyz"))).toBe("https://spiralmtb.eu/en");
+  expect(organizerWebsiteCandidate(organizerDetails("https://spiralmtb.eu/en?race=42&utm_campaign=2027"))).toBe("https://spiralmtb.eu/en?race=42");
+
+  // Reject aggregators, federation dumps, calendars, registration platforms and social links
+  expect(organizerWebsiteCandidate(organizerDetails("https://mtbs.cz/kalendar"))).toBeNull();
+  expect(organizerWebsiteCandidate(organizerDetails("https://www.swiss-cycling.ch/de/kalender/"))).toBeNull();
+  expect(organizerWebsiteCandidate(organizerDetails("https://uci.org/competition-details/2027/mtb/123"))).toBeNull();
+  expect(organizerWebsiteCandidate(organizerDetails("https://bikeboard.at/Board/biking-event-123"))).toBeNull();
+  expect(organizerWebsiteCandidate(organizerDetails("https://kalendar.winspace.cz/kalendar/x"))).toBeNull();
+  expect(organizerWebsiteCandidate(organizerDetails("https://my.raceresult.com/123456/"))).toBeNull();
+  expect(organizerWebsiteCandidate(organizerDetails("https://club.test/registration"))).toBeNull();
+  expect(organizerWebsiteCandidate(organizerDetails("https://www.facebook.com/spiralmtb"))).toBeNull();
+});
+
+it("includes organizerWebsiteCandidate in practicalSeedUrls ahead of a replaceable calendar website_url", () => {
+  expect(practicalSeedUrls({
+    website_url: "https://kalendar.winspace.cz/kalendar/x",
+    practical_details: organizerDetails("https://spiralmtb.eu/en?utm_source=calendar"),
+  })).toEqual([
+    "https://spiralmtb.eu/en",
+    "https://kalendar.winspace.cz/kalendar/x",
+  ]);
+
+  expect(practicalSeedUrls({
+    regulations_url: "https://maraton.cz/terms/race.pdf",
+    website_url: "https://kalendar.winspace.cz/kalendar/x",
+    registration_url: "https://my.raceresult.com/123456/",
+    practical_details: organizerDetails("https://spiralmtb.eu/en"),
+  })).toEqual([
+    "https://maraton.cz/terms/race.pdf",
+    "https://spiralmtb.eu/en",
+    "https://kalendar.winspace.cz/kalendar/x",
+    "https://my.raceresult.com/123456/",
+  ]);
+
+  expect(practicalSeedUrls({
+    website_url: "https://spsvd.cz/hurecky-krpal/",
+    practical_details: organizerDetails("https://spsvd.cz/"),
+  })).toEqual([
+    "https://spsvd.cz/hurecky-krpal/",
+    "https://spsvd.cz/",
+  ]);
+});
 
 it("keeps an attached document without promoting its aggregator to the race website", () => {
   expect(practicalSeedUrls({ website_url: "https://mtbs.cz/kalendar", regulations_url: "https://maraton.cz/terms/race.pdf" })).toEqual(["https://maraton.cz/terms/race.pdf"]);

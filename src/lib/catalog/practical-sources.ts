@@ -99,7 +99,7 @@ export const asksToVerifyVisitor = (text: string) => {
   return VISITOR_CHECK.test(flat) || (/captcha/i.test(flat) && flat.length < 800);
 };
 /** Built with JavaScript alone: nothing to read until a browser runs it, and no one asked us to prove anything. */
-export const onlyInBrowser = (html: string, text: string) => text.replace(/\s+/g, " ").length < 400 && !asksToVerifyVisitor(`${text} ${html.slice(0, 4000)}`) && /<script/i.test(html) && /doesn't work properly without javascript|enable javascript|id="(?:app|root|__next)"|wixsite|wix\.com|data-reactroot/i.test(html);
+export const onlyInBrowser = (html: string, text: string) => text.replace(/\s+/g, " ").length < 400 && !asksToVerifyVisitor(`${text} ${html.slice(0, 4000)}`) && /<script/i.test(html) && /doesn't work properly without javascript|enable javascript|id="(?:app|root|__next|__nuxt|svelte)"|__sveltekit_|wixsite|wix\.com|data-reactroot/i.test(html);
 
 export type DocumentKind = "regulations" | "general_terms" | "not_about_races" | "other_edition" | "no_details";
 

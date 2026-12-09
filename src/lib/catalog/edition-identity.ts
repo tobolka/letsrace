@@ -254,7 +254,7 @@ const AGGREGATOR_HOSTS = new Set([
   "racesplitter.com", "facebook.com", "instagram.com", "sportident.com", "my.raceresult.com",
   "raceresult.com", "time4cycling.com", "cycling.it", "mtbcalendar.com", "biker.sk",
   "strava.com", "komoot.com", "pzkol.pl", "ceskysvazcyklistiky.cz", "cyklistikaszc.sk",
-  "german-cycling.de", "bdr-radsport.de", "bikeboard.at", "rideandrest.net", "odjazd.pl",
+  "german-cycling.de", "bdr-radsport.de", "bikeboard.at", "radmarathon.at", "rideandrest.net", "odjazd.pl",
   "radgate.de", "iscrizioni.winningtime.it", "winningtime.it",
 ]);
 

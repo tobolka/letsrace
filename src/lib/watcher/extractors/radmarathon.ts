@@ -1,8 +1,14 @@
 import * as cheerio from "cheerio";
 import type { Discipline, ParsedEvent } from "@/lib/domain";
 import { normalizeName } from "@/lib/domain";
+import { fetchText } from "@/lib/watcher/http";
+import { mapPool } from "@/lib/watcher/pool";
+import { publicRaceUrl } from "@/lib/watcher/public-url";
 
 const COVERED_COUNTRIES = new Set(["AT", "DE", "CH", "IT", "CZ", "SK", "PL", "SI", "HR", "HU", "FR", "ES"]);
+const MAX_DETAILS = 60;
+const DETAIL_CONCURRENCY = 4;
+const TRACKING_PARAMS = new Set(["fbclid", "gclid"]);
 
 function parseDeDateRange(raw: string): { start: string; end?: string } | null {
   const clean = raw.replace(/\s+/g, " ").trim();
@@ -109,4 +115,94 @@ export function parseRadmarathon(url: string, html: string): ParsedEvent[] {
   });
 
   return events;
+}
+
+/**
+ * Extract the organiser's official homepage from a `radmarathon.at/termine/detail_event.php` page.
+ */
+export function parseRadmarathonDetail(html: string): { websiteUrl?: string } {
+  const $ = cheerio.load(html);
+  let websiteUrl: string | undefined;
+
+  $("tr").each((_, row) => {
+    if (websiteUrl) return;
+    const label = $(row).find("td.label").first().text().replace(/\s+/g, " ").trim();
+    if (!/^(?:homepage|website|web)$/i.test(label)) return;
+
+    $(row)
+      .find("td.content a[href]")
+      .each((__, link) => {
+        if (websiteUrl) return;
+        const raw = $(link).attr("href")?.trim();
+        if (!raw || /^(?:mailto|javascript):/i.test(raw)) return;
+        let parsed: URL;
+        try {
+          parsed = new URL(raw);
+        } catch {
+          return;
+        }
+        if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return;
+        if (isRadmarathonHost(parsed.hostname)) return;
+
+        for (const key of [...parsed.searchParams.keys()]) {
+          if (/^utm_/i.test(key) || TRACKING_PARAMS.has(key.toLowerCase())) {
+            parsed.searchParams.delete(key);
+          }
+        }
+
+        const cleaned = parsed.toString().replace(/\?$/, "");
+        const candidate = publicRaceUrl(cleaned);
+        if (candidate) websiteUrl = candidate;
+      });
+  });
+
+  return websiteUrl ? { websiteUrl } : {};
+}
+
+/**
+ * Enrich upcoming parsed radmarathon.at events with the organiser's official
+ * `websiteUrl` from each event's `detail_event.php` page.
+ */
+export async function enrichRadmarathonFromDetailPages(
+  events: ParsedEvent[],
+  fetchHtml?: (url: string) => Promise<string | null>,
+  options?: { max?: number; concurrency?: number },
+): Promise<ParsedEvent[]> {
+  const max = Math.max(0, options?.max ?? MAX_DETAILS);
+  const concurrency = Math.max(1, options?.concurrency ?? DETAIL_CONCURRENCY);
+  if (max === 0 || !events.length) return events;
+
+  const today = new Date().toISOString().slice(0, 10);
+  const upcoming = events
+    .filter((e) => e.startDate >= today)
+    .sort((a, b) => a.startDate.localeCompare(b.startDate))
+    .slice(0, max);
+  if (!upcoming.length) return events;
+
+  const loadHtml =
+    fetchHtml ??
+    (async (url: string) => {
+      const page = await fetchText(url, { timeoutMs: 15_000 });
+      return page.ok && page.text ? page.text : null;
+    });
+
+  const extras = await mapPool(upcoming, concurrency, async (ev) => {
+    try {
+      const html = await loadHtml(ev.sourceUrl);
+      if (!html) return { id: ev.externalId };
+      return { id: ev.externalId, ...parseRadmarathonDetail(html) };
+    } catch {
+      return { id: ev.externalId };
+    }
+  });
+
+  const byId = new Map(extras.map((x) => [x.id, x]));
+  return events.map((ev) => {
+    const extra = byId.get(ev.externalId);
+    if (!extra?.websiteUrl) return ev;
+    return {
+      ...ev,
+      websiteUrl: extra.websiteUrl,
+    };
+  });
 }

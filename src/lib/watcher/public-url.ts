@@ -19,6 +19,7 @@ const AGGREGATOR_HOSTS = [
   "mso.swiss",
   "rideandrest.net",
   "trevisomtb.it",
+  "radmarathon.at",
   // An entry platform, not a race's own page: sportt.cz/race/1540 is where you
   // pay, and it took the place of the organiser's own site on the one race it
   // touched before this was here.
@@ -38,6 +39,7 @@ const DUMP_HOSTS = [
   "cyklistikaszc.sk",
   "federciclismo.it",
   "uci.org",
+  "tech.uci.ch",
   "uec.ch",
   "granfondoguide.com",
   "velowire.com",
@@ -120,7 +122,7 @@ function officialDepth(url: string): number {
 
 /** Keep a same-host race page (`/26-hk/`) over a listing, homepage, or /prihlaseni. */
 /** Calendars and listings that give each race a page of their own. */
-const CALENDAR_PAGE_HOSTS = /(^|\.)(kalendar\.winspace\.cz|odjazd\.pl|kalendarzrowerowy\.pl|eventivsport\.com|granfondoguide\.com|finishers\.com|bikeboard\.at|radsport-events\.de|rideandrest\.net|trevisomtb\.it|cyklistikaszc\.sk|sumator\.cz|maraton\.cz|velokal\.de)$/i;
+const CALENDAR_PAGE_HOSTS = /(^|\.)(kalendar\.winspace\.cz|odjazd\.pl|kalendarzrowerowy\.pl|eventivsport\.com|granfondoguide\.com|finishers\.com|bikeboard\.at|radmarathon\.at|radsport-events\.de|rideandrest\.net|trevisomtb\.it|cyklistikaszc\.sk|sumator\.cz|maraton\.cz|velokal\.de)$/i;
 
 export function isCalendarPage(url: string | null | undefined): boolean {
   try {

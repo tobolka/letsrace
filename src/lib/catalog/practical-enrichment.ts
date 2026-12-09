@@ -6,7 +6,7 @@ import { cachedExtraction } from "@/lib/llm/extraction-cache";
 import { alreadyRead, markRead } from "@/lib/catalog/facts";
 import { readDocument } from "@/lib/catalog/regulation-ages";
 import { pageAsText } from "@/lib/watcher/extractors/llm-calendar";
-import { isAggregatorUrl, isDumpListingUrl } from "@/lib/watcher/public-url";
+import { isAggregatorUrl, isCalendarPage, isDumpListingUrl, publicRaceUrl } from "@/lib/watcher/public-url";
 import { PRACTICAL_EXTRACTION_PROMPT, PRACTICAL_READER_VERSION, PRACTICAL_RESPONSE_SCHEMA, practicalIdentityLines, resolvePracticalEvidence, verifyPracticalExtraction, type PracticalDocument } from "./practical-extraction";
 import { mergePracticalDetails, practicalDetailsSchema, readPracticalDetails, type PracticalDetails } from "@/lib/practical-details";
 import { combinePracticalFindings, practicalProgramme } from "./practical-programme";
@@ -14,7 +14,7 @@ import { publicLink } from "@/lib/practical-details";
 import type { Json } from "@/lib/supabase/database.types";
 import { localSourceReader } from "./local-source-cache";
 import { resolve } from "node:path";
-import { isAccountOrNewsletterUrl } from "@/lib/watcher/registration-url";
+import { isAccountOrNewsletterUrl, isRegistrationPlatformUrl } from "@/lib/watcher/registration-url";
 import { documentDetails, documentKind, onlyInBrowser, posterImages, rankPracticalLinks } from "./practical-sources";
 import { renderPagesHtml } from "@/lib/watcher/extractors/csc-render";
 import { braveSearch } from "@/lib/catalog/brave";
@@ -39,8 +39,33 @@ export function isPracticalDocumentUrl(url: string | null | undefined): url is s
   return Boolean(url && publicLink.safeParse(url).success && !isAccountOrNewsletterUrl(url) && !/\/konto\/(?:register|login)(?:[/?]|$)/i.test(url) && (!isAggregatorUrl(url) || /\.pdf$/i.test(new URL(url).pathname)));
 }
 
-export function practicalSeedUrls(row: { regulations_url?: string | null; website_url?: string | null; registration_url?: string | null }): string[] {
-  return [...new Set([row.regulations_url, row.website_url, row.registration_url].filter(isPracticalDocumentUrl))];
+/** Valid official website from `practical_details.organizer.value.url`, stripped of tracking params. */
+export function organizerWebsiteCandidate(practicalDetails: unknown): string | null {
+  const raw = readPracticalDetails(practicalDetails).organizer?.value?.url;
+  if (!raw || !publicLink.safeParse(raw).success) return null;
+  let clean: string;
+  try {
+    const u = new URL(raw);
+    for (const key of [...u.searchParams.keys()]) {
+      if (/^(?:utm_|fbclid$|gclid$)/i.test(key)) u.searchParams.delete(key);
+    }
+    clean = u.toString();
+  } catch {
+    return null;
+  }
+  if (!publicRaceUrl(clean) || isCalendarPage(clean) || isRegistrationPlatformUrl(clean)) return null;
+  return clean;
+}
+
+const websiteIsNonOfficial = (url: string | null | undefined): boolean =>
+  !url || isAggregatorUrl(url) || isCalendarPage(url) || isDumpListingUrl(url) || isRegistrationPlatformUrl(url);
+
+export function practicalSeedUrls(row: { regulations_url?: string | null; website_url?: string | null; registration_url?: string | null; practical_details?: unknown }): string[] {
+  const orgUrl = organizerWebsiteCandidate(row.practical_details);
+  const candidates = websiteIsNonOfficial(row.website_url)
+    ? [row.regulations_url, orgUrl, row.website_url, row.registration_url]
+    : [row.regulations_url, row.website_url, orgUrl, row.registration_url];
+  return [...new Set(candidates.filter(isPracticalDocumentUrl))];
 }
 
 /** Never fan out through a federation directory or an entry platform listing.
@@ -130,7 +155,7 @@ export async function saveFoundLinks(row: { id: string; website_url?: string | n
   const locked = new Set(overrides?.locked_fields ?? []);
   const changes: { website_url?: string; regulations_url?: string; results_url?: string; registration_url?: string } = {};
   if (found.registration && !locked.has("registration_url") && !row.registration_url) changes.registration_url = found.registration;
-  if (found.website && !locked.has("website_url") && websiteMayBeReplaced(row.website_url)) changes.website_url = found.website;
+  if (found.website && !locked.has("website_url") && !sameLink(row.website_url, found.website) && websiteMayBeReplaced(row.website_url)) changes.website_url = found.website;
   if (found.regulations && !locked.has("regulations_url") && regulationsMayBeReplaced(row.regulations_url, found.regulations, row.practical_details)) changes.regulations_url = found.regulations;
   if (found.results && !locked.has("results_url") && !row.results_url) changes.results_url = found.results;
   if (!Object.keys(changes).length) return 0;
@@ -249,13 +274,14 @@ export async function enrichPracticalDetails(options: { max?: number; ids?: stri
         if (!waveUrls.length) break;
         const fetched = await Promise.all(waveUrls.map(async url => {
           const doc = await readOnce(url).catch(() => null);
-          if (!doc?.text.trim()) return { url, doc: null, source: null };
+          if (!doc || (!doc.text.trim() && !doc.html)) return { url, doc: null, source: null };
           let source = doc.html ? pageAsText(doc.html, url) : { text: doc.text, links: new Set<string>() };
           // Only on the Mac, and a few per run: starting a browser is the slow way to read a page.
           if (doc.html && process.platform === "darwin" && !isServerless() && !options.structuredOnly && onlyInBrowser(doc.html, source.text) && tryTakeBrowserRender()) {
             const rendered = await withHostSlot(url, () => renderPagesHtml([url], { settleMs: 2500, budgetMs: 30_000 })).then(pages => pages.get(url)).catch(() => undefined);
             if (rendered) source = pageAsText(rendered, url);
           }
+          if (!source.text.trim()) return { url, doc: null, source: null };
           return { url, doc, source };
         }));
         const discoveredChildren: string[] = [];
@@ -385,12 +411,25 @@ export async function enrichPracticalDetails(options: { max?: number; ids?: stri
         for (const document of documents) { found.results ??= resultsLinkIn(document.text) ?? undefined; }
         const inferredRegulations = regulationsAmong(documents, { name: row.name, start_date: row.start_date, municipality: row.location?.municipality });
         if (inferredRegulations && (!row.regulations_url || !isGenericSeriesRegulationsUrl(inferredRegulations))) found.regulations ??= inferredRegulations;
-        result.linksSaved += await saveFoundLinks(row, found);
+        if (!found.website && websiteIsNonOfficial(row.website_url)) {
+          const orgUrl = organizerWebsiteCandidate(checked.details) ?? organizerWebsiteCandidate(row.practical_details);
+          if (orgUrl) found.website = orgUrl;
+        }
+        const pendingWebsiteCrawl = Boolean(
+          found.website &&
+          !sameLink(row.website_url, found.website) &&
+          websiteMayBeReplaced(row.website_url) &&
+          ![...seen].some(url => sameLink(url, found.website)),
+        );
+        const savedLinks = await saveFoundLinks(row, found);
+        result.linksSaved += savedLinks;
         result.changedFacts += saved.changed?.length ?? 0; result.changedRaces += Number(Boolean(saved.changed?.length)); result.skippedLocked += saved.skipped?.length ?? 0;
         // Failed/partial source reads remain retryable, even after useful other facts were saved.
         if (!partial && !modelDeferred) await markRead(db, checkpointUrl, reader, hash);
         if (!partial) await touchLastSeen(db, row.id);
-        checkpoint = modelDeferred ? null : partial ? "failed" : "silent";
+        // When a newly discovered organiser site was just promoted to website_url without being crawled yet,
+        // avoid stamping catalog_probes as "silent" so the next cycle crawls the real site promptly.
+        checkpoint = modelDeferred || (pendingWebsiteCrawl && savedLinks > 0) ? null : partial ? "failed" : "silent";
       }
       if (modelDeferred) stopReason ??= "model";
     } catch (error) {

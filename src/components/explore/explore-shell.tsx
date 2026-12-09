@@ -335,6 +335,8 @@ export function ExploreShell({ initialEvents, messages, locale }: Props) {
   });
 
   function renderFilterBar(opts?: { hideSearch?: boolean; allFilters?: boolean; wide?: boolean; compact?: boolean }) {
+    const distanceStatus = distanceOrigin ? "ready" : place.status;
+    const distanceActive = radius !== null && distanceStatus !== "denied" && distanceStatus !== "outside";
     return (
       <MapFilterBar
         key={filterBarReset}
@@ -366,7 +368,16 @@ export function ExploreShell({ initialEvents, messages, locale }: Props) {
         q={filters.q}
         onQ={handleSearchChange}
         onSearchSubmit={handleSearchSubmit}
-        menuExtra={<DistanceFilter submenu locale={locale} radius={radius} status={distanceOrigin ? "ready" : place.status} onRadius={setRadius} />}
+        extra={
+          distanceActive ? (
+            <DistanceFilter compact locale={locale} radius={radius} status={distanceStatus} onRadius={setRadius} />
+          ) : undefined
+        }
+        menuExtra={
+          distanceActive ? undefined : (
+            <DistanceFilter submenu locale={locale} radius={radius} status={distanceStatus} onRadius={setRadius} />
+          )
+        }
       />
     );
   }

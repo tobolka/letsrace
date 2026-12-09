@@ -19,6 +19,17 @@ export type ReleaseNote = {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    date: "2026-12-09",
+    items: {
+      cs: [
+        "Aktivní filtr vzdálenosti je teď vidět přímo v horní liště stejně jako ostatní filtry a lze ho jedním kliknutím zrušit.",
+      ],
+      en: [
+        "The active distance filter now appears directly in the top bar alongside other filters and can be cleared in one click.",
+      ],
+    },
+  },
+  {
     date: "2026-12-07",
     items: {
       cs: [

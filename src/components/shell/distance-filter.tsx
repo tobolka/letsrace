@@ -15,6 +15,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuPortal,
 } from "@/components/ui/dropdown-menu";
+import { ACTIVE_CHIP, itemClass } from "@/components/explore/filter-styles";
 import { Spinner } from "@/components/ui/spinner";
 import type { OriginStatus } from "@/hooks/use-user-origin";
 import { RADIUS_OPTIONS } from "@/lib/explore-params";
@@ -77,7 +78,7 @@ export function DistanceFilter({
   </>);
   if (submenu) return (
     <DropdownMenuSub>
-      <DropdownMenuSubTrigger className={cn(active && "bg-accent/70 font-medium")}>
+      <DropdownMenuSubTrigger className={cn(itemClass, active && "bg-accent/70 font-medium")}>
         <LocateFixed /> {t.distanceFilter}
         {active ? <span className="ml-auto text-xs text-muted-foreground">{selectedRadius} km</span> : null}
       </DropdownMenuSubTrigger>
@@ -101,7 +102,7 @@ export function DistanceFilter({
             title={radius != null && unavailable ? unavailableLabel : undefined}
             className={cn(
               "shrink-0 max-md:h-11 [@media(pointer:coarse)]:h-11",
-              active && "rounded-r-none",
+              active && cn("rounded-r-none", ACTIVE_CHIP),
             )}
           >
             {status === "locating" && active ? (
@@ -124,7 +125,7 @@ export function DistanceFilter({
           variant="secondary"
           size="icon-sm"
           aria-label={t.distanceAny}
-          className="rounded-l-none max-md:size-11 [@media(pointer:coarse)]:size-11"
+          className={cn("rounded-l-none max-md:size-11 [@media(pointer:coarse)]:size-11", ACTIVE_CHIP)}
           onClick={() => onRadius(null)}
         >
           <X />

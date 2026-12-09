@@ -19,6 +19,7 @@ describe("regulations / propozice links", () => {
     expect(isRegulationsUrl("https://www.pohardrahanskevrchoviny.cz/rozpis/")).toBe(true);
     expect(isRegulationsUrl("https://example.cz/online-prihlasky/")).toBe(false);
     expect(isRegulationsUrl("https://mtbs.cz/clanek/propozice")).toBe(false);
+    expect(isRegulationsUrl("https://www.radmarathon.at/termine/ausschreibung.pdf")).toBe(false);
   });
 
   it("picks a labelled page or PDF from a club homepage", () => {
