@@ -3,6 +3,7 @@ import {
   isAggregatorUrl,
   isCalendarPage,
   publicRaceUrl,
+  publicRegulationsUrl,
   resolveEventOutboundUrls,
 } from "@/lib/watcher/public-url";
 
@@ -109,5 +110,52 @@ describe("aggregator and dump hosts", () => {
     expect(
       publicRaceUrl("https://uci-competition.tech.uci.ch/competitions/4fa9f103-5886-47e0-9ccd-a43ecebb4f5e"),
     ).toBeNull();
+  });
+});
+
+describe("publicRegulationsUrl", () => {
+  it("allows FCI race detail URLs as regulationsUrl while keeping them out of websiteUrl", () => {
+    const fciUrl = "https://members.federciclismo.it/race/detail/183524";
+    expect(publicRaceUrl(fciUrl)).toBeNull();
+    expect(publicRegulationsUrl(fciUrl)).toBe(fciUrl);
+
+    const out = resolveEventOutboundUrls({
+      websiteUrl: "https://granfondogimondi.it",
+      regulationsUrl: fciUrl,
+    });
+    expect(out.websiteUrl).toBe("https://granfondogimondi.it");
+    expect(out.regulationsUrl).toBe(fciUrl);
+  });
+
+  it("allows rad-net.de Ausschreibung, detail, and PDF URLs as regulationsUrl while rejecting them as websiteUrl", () => {
+    const radNetUrls = [
+      "https://www.rad-net.de/rad-net-portal/rad-net-ausschreibungen.htm?ID_Veranstaltung=43824",
+      "https://www.rad-net.de/rad-net-portal/a.htm?url=mode%3Dascr_detail",
+      "https://static.rad-net.de/html/bdr/generalausschreibungen/2026/ga-bl-cyclo-cross_26-27.pdf",
+    ];
+    for (const url of radNetUrls) {
+      expect(publicRaceUrl(url), url).toBeNull();
+      expect(publicRegulationsUrl(url), url).toBe(url);
+      const out = resolveEventOutboundUrls({
+        websiteUrl: "https://club-race.de/",
+        regulationsUrl: url,
+      });
+      expect(out.websiteUrl, url).toBe("https://club-race.de/");
+      expect(out.regulationsUrl, url).toBe(url);
+    }
+  });
+
+  it("still rejects non-HTTP, social, login, generic dump/aggregator, and non-detail federation URLs", () => {
+    for (const url of [
+      "javascript:alert(1)",
+      "https://www.facebook.com/race",
+      "https://example.cz/konto/login",
+      "https://maraton.cz/terminovka",
+      "https://www.rad-net.de/",
+      "https://members.federciclismo.it/race",
+      "https://members.federciclismo.it/race/detail/183280/logo.png",
+    ]) {
+      expect(publicRegulationsUrl(url), url).toBeNull();
+    }
   });
 });

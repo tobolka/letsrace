@@ -24,6 +24,23 @@ describe("isCancelledRaceName", () => {
     expect(isCancelledRaceName("Rund um Köln abgesagt")).toBe(true);
     expect(isCancelledRaceName("Zrušení startovného v propozicích")).toBe(false);
   });
+
+  it("catches folded Czech, Polish, Italian, German and French cancellation wording", () => {
+    expect(isCancelledRaceName("Giro de Zavadilka (zrušen)")).toBe(true);
+    expect(isCancelledRaceName("Giro de Zavadilka (zruseno)")).toBe(true);
+    expect(isCancelledRaceName("Giro de Zavadilka (zrusena)")).toBe(true);
+    expect(isCancelledRaceName("Wyścig odwolany")).toBe(true);
+    expect(isCancelledRaceName("Wyścig odwolana")).toBe(true);
+    expect(isCancelledRaceName("Wyścig odwolane")).toBe(true);
+    expect(isCancelledRaceName("Granfondo annullata")).toBe(true);
+    expect(isCancelledRaceName("Granfondo annullato")).toBe(true);
+    expect(isCancelledRaceName("Rennen entfällt")).toBe(true);
+    expect(isCancelledRaceName("Rennen entfallt")).toBe(true);
+    expect(isCancelledRaceName("Course annulée")).toBe(true);
+    expect(isCancelledRaceName("Course annulé")).toBe(true);
+    expect(isCancelledRaceName("Course annulee")).toBe(true);
+    expect(isCancelledRaceName("Course annule")).toBe(true);
+  });
 });
 
 describe("shouldTreatAsReschedule", () => {

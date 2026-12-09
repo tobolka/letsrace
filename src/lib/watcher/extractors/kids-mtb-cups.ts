@@ -1246,8 +1246,10 @@ function polandJuniorEvent(url: string, row: PolandCalRow): ParsedEvent {
 
 export function parseSalzkammergutTrophy(url: string, html: string): ParsedEvent[] {
   const $ = cheerio.load(html);
-  const text = $("body").text();
-  const m = text.match(/(\d{2}\.\d{2}\.20\d{2})\s+Salzkammergut Trophy/i);
+  const text = $("body").text().replace(/\s+/g, " ");
+  const m =
+    text.match(/(\d{1,2}\.\d{1,2}\.20\d{2})\s+Salzkammergut Trophy/i) ??
+    text.match(/Salzkammergut Trophy\s+(?:am|on)\s+(\d{1,2}\.\d{1,2}\.20\d{2})/i);
   const dates = m ? dmy(m[1]!) : null;
   if (!dates) return [];
   return attachDeAtHub(

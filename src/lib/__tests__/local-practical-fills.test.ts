@@ -47,6 +47,28 @@ it("needs no second reader for iprimacup.cz round pages without an AI gate entry
   expect(Object.keys(kept)).toEqual(["organizer"]);
 });
 
+it("passes deterministic parser methods without an AI gate entry while keeping LLM facts gated", () => {
+  const deterministicMethods = ["jsonld", "rule", "programme", "deterministic", "federciclismo", "radnet", "primacup"];
+  for (const method of deterministicMethods) {
+    const details = {
+      venue: { value: { name: "Náměstí" }, sourceUrl: "https://club.test/", method },
+      fees: { value: [{ label: "Standard", amount: 500, currency: "CZK" }], sourceUrl: "https://club.test/", method: "llm" },
+      schedule: { value: [{ label: "Start", date: "2027-05-01", time: "10:00" }], sourceUrl: "https://club.test/", method: "ai" },
+      organizer: { value: { name: "Club" }, sourceUrl: "https://club.test/" },
+    };
+    expect(Object.keys(confirmedDetails(details, undefined))).toEqual(["venue"]);
+
+    const entry = {
+      fields: {
+        fees: { verdict: "confirmed", value: valueHash(details.fees.value) },
+        schedule: { verdict: "wrong_value", value: valueHash(details.schedule.value) },
+        organizer: { verdict: "confirmed", value: valueHash(details.organizer.value) },
+      },
+    };
+    expect(Object.keys(confirmedDetails(details, entry))).toEqual(["venue", "fees", "organizer"]);
+  }
+});
+
 describe("explicit age-category upgrades and locks", () => {
   it("upgrades non-explicit categories to explicit even when only age_confidence changed", () => {
     const base = { ...race, age_categories: ["u15", "u17"], age_confidence: "default", audience: "youth" };

@@ -144,6 +144,16 @@ describe("edition helpers", () => {
     ["HSF System Bike Čeladná 2026", "HSF System Bike Čeladná"],
     ["25. Sudety Tour 2026/27", "Sudety Tour"],
     ["2026", "2026"],
+    ["Giro de Zavadilka (zrušeno)", "Giro de Zavadilka"],
+    ["Giro de Zavadilka (ZRUŠENO)", "Giro de Zavadilka"],
+    ["Rund um Köln (abgesagt)", "Rund um Köln"],
+    ["Tour de Foo (cancelled)", "Tour de Foo"],
+    ["Granfondo Bar (annullata)", "Granfondo Bar"],
+    ["Giro de Zavadilka - ZRUŠENO", "Giro de Zavadilka"],
+    ["Rund um Köln >>ABGESAGT<<", "Rund um Köln"],
+    ["Giro de Zavadilka 2026 (zrušeno)", "Giro de Zavadilka"],
+    ["Giro de Zavadilka (odloženo)", "Giro de Zavadilka"],
+    ["Tour de Foo - postponed", "Tour de Foo"],
   ])("removes the year and edition from %s", (name, expected) => {
     expect(editionNeutralName(name)).toBe(expected);
   });

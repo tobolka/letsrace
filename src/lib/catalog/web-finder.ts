@@ -447,6 +447,7 @@ export async function findWebsites(opts?: {
       .select("id, name, start_date, registration_url, website_url, location:locations(municipality, country_code)")
       .eq("visibility", "public")
       .is("merged_into_id", null)
+      .or("event_type.is.null,event_type.neq.ride")
       .in("status", [...ACTIVE_EVENT_STATUSES])
       .gte("start_date", opts?.from ?? today)
       // No site of its own: none, or only a calendar's page for it.

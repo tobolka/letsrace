@@ -97,6 +97,7 @@ async function main() {
       case when coalesce(e.practical_details, '{}'::jsonb) ? 'categories' then 0 else 1 end
     ) >= 3)
     and coalesce(e.status,'') not in ('cancelled','completed')
+    and coalesce(e.event_type,'') <> 'ride'
     order by e.start_date, (l.country_code in ('CZ','SK')) desc, e.id limit ${Math.max(wantRegulations * 20, 400)}`)
     .map(race => ({ race, needs: needsRoundRegulationsOrDetails(race) }))
     .filter(({ needs }) => needs.needsRegulations);
@@ -127,9 +128,9 @@ async function main() {
     for (const item of held) {
       if (made >= wantDuplicates) break;
       const name = item.name.replace(/'/g, "''");
-      const [race] = rows(`e.name='${name}' and e.start_date='${item.date}' and e.start_date >= current_date and e.visibility = 'public' and coalesce(e.status,'') not in ('cancelled','completed','hidden') and e.merged_into_id is null order by e.created_at desc limit 1`);
+      const [race] = rows(`e.name='${name}' and e.start_date='${item.date}' and e.start_date >= current_date and e.visibility = 'public' and coalesce(e.status,'') not in ('cancelled','completed','hidden') and coalesce(e.event_type,'') <> 'ride' and e.merged_into_id is null order by e.created_at desc limit 1`);
       if (!race || answered(`duplicate-${race.id.slice(0, 8)}`)) continue;
-      const near = rows(`e.id<>'${race.id}' and e.merged_into_id is null and e.visibility = 'public' and coalesce(e.status,'') not in ('cancelled','completed','hidden') and e.start_date between date '${race.start_date}' - 3 and date '${race.start_date}' + 3`);
+      const near = rows(`e.id<>'${race.id}' and e.merged_into_id is null and e.visibility = 'public' and coalesce(e.status,'') not in ('cancelled','completed','hidden') and coalesce(e.event_type,'') <> 'ride' and e.start_date between date '${race.start_date}' - 3 and date '${race.start_date}' + 3`);
       const scored = near.filter(known => datesCompatible({ startDate: known.start_date, endDate: known.end_date }, { startDate: race.start_date, endDate: race.end_date }, 1))
         .map(known => ({ known, match: assessDuplicate(asDedup(race), asDedup(known)) }))
         // The same test the cycle used to hold the race: a shared weekend alone is not a resemblance.
@@ -320,7 +321,7 @@ async function main() {
           e.website_url website, e.registration_url registration,
           (select array_agg(distinct x.source_url) from public.event_sources x where x.event_id=e.id and x.source_url is not null) sources
         from public.events e left join public.locations l on l.id=e.location_id left join public.series s on s.id=e.series_id
-        where e.merged_into_id is null and extract(year from e.start_date) = ${wantedYear} and coalesce(e.status, '') <> 'hidden'
+        where e.merged_into_id is null and extract(year from e.start_date) = ${wantedYear} and coalesce(e.status, '') <> 'hidden' and coalesce(e.event_type,'') <> 'ride'
       ) t`),
       ...sql<PipelineCandidateRow[]>(`select coalesce(json_agg(t),'[]') from (
         select c.id, c.source_url, c.country, c.season, c.payload

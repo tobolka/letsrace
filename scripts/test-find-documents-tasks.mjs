@@ -11,7 +11,7 @@ try {
   await db.exec(`
     create role anon; create role authenticated; create role service_role bypassrls;
     create table locations(id uuid primary key, municipality text, country_code text);
-    create table events(id uuid primary key, slug text, name text, status text, visibility text,
+    create table events(id uuid primary key, slug text, name text, status text, visibility text, event_type text,
       start_date date, end_date date, merged_into_id uuid, registration_url text, website_url text, regulations_url text,
       location_id uuid references locations, updated_at timestamptz);
     create table event_overrides(event_id uuid references events, locked_fields text[]);
@@ -19,7 +19,7 @@ try {
       source_url text, quote text, method text, version text, status text not null default 'active');
     grant all on all tables in schema public to service_role;
   `);
-  for (const file of ["migrations/20261102084307_durable_publication_tasks.sql", "migrations/20261111153755_pipeline_proposals.sql", "migrations/20261111153805_find_documents_tasks.sql"]) {
+  for (const file of ["migrations/20261102084307_durable_publication_tasks.sql", "migrations/20261111153755_pipeline_proposals.sql", "migrations/20261111153805_find_documents_tasks.sql", "migrations/20261209200000_find_documents_exclude_rides.sql"]) {
     await db.exec(await readFile(`supabase/${file}`, "utf8"));
   }
   await db.query("insert into locations values ($1,'Kostelec','CZ')", [id(90)]);

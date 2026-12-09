@@ -26,6 +26,15 @@ describe("parseTurboSport", () => {
     expect(ev!.externalId).toBe("turbosport-dachau");
   });
 
+  it("keeps 2026 externalId un-suffixed and adds the year for other years on the same slug", () => {
+    const [ev2026] = parseTurboSport(url, link("/events/giro-delkofen", "10.05.26 Giro Delkofen"));
+    const [ev2027] = parseTurboSport(url, link("/events/giro-delkofen", "09.05.27 Giro Delkofen"));
+    expect(ev2026!.externalId).toBe("turbosport-giro-delkofen");
+    expect(ev2026!.startDate).toBe("2026-05-10");
+    expect(ev2027!.externalId).toBe("turbosport-giro-delkofen-2027");
+    expect(ev2027!.startDate).toBe("2027-05-09");
+  });
+
   it("does not list the same race twice", () => {
     const html = link("/events/moosach", "11.07.26 Moosach Crit") + link("/events/moosach", "11.07.26 Moosach Crit");
     expect(parseTurboSport(url, html)).toHaveLength(1);

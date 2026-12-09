@@ -1,4 +1,5 @@
 import { expandDisciplineFilter } from "@/lib/taxonomy";
+import { fold } from "@/lib/text-match";
 
 export const PLAN_CHANGE_KINDS = ["date", "cancelled", "registration", "discipline"] as const;
 export type PlanChangeKind = (typeof PLAN_CHANGE_KINDS)[number];
@@ -29,10 +30,10 @@ export type PlanChange = {
 };
 
 const CANCELLED_NAME =
-  /\b(zrušen[áéýoa]|zrušeno|cancelled|canceled|abgesagt|absage|odwołan[yea]?)\b/i;
+  /\b(zrusen[aeoy]?|cancell?ed|abgesagt|absage|entfallt|odwolan[aeoy]?|annullat[aeio]|annulee?)\b/;
 
 export function isCancelledRaceName(name: string): boolean {
-  return CANCELLED_NAME.test(name);
+  return CANCELLED_NAME.test(fold(name));
 }
 
 function isoDay(value: string | null | undefined): string {

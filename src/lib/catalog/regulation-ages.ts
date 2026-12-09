@@ -431,6 +431,7 @@ export async function fillRegulationAgeCategories(opts?: {
       .select("id, public_revision, name, start_date, regulations_url, website_url, age_categories, practical_details, location:locations!inner(country_code, municipality)")
       .eq("visibility", "public")
       .is("merged_into_id", null)
+      .or("event_type.is.null,event_type.neq.ride")
       .in("status", [...ACTIVE_EVENT_STATUSES])
       .gte("start_date", today)
       .or("age_categories.is.null,age_categories.eq.{},age_confidence.is.null,age_confidence.eq.default,age_confidence.eq.previous")

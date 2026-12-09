@@ -33,7 +33,8 @@ export function parseTurboSport(url: string, html: string): ParsedEvent[] {
     if (name.length < 3 || NOT_A_RACE.test(name)) return;
 
     const slug = href.replace(/\/+$/, "").split("/").pop()!;
-    const externalId = `turbosport-${slug}`;
+    const year = `20${yy}`;
+    const externalId = year === "2026" ? `turbosport-${slug}` : `turbosport-${slug}-${year}`;
     if (seen.has(externalId)) return;
     seen.add(externalId);
 

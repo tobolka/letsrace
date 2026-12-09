@@ -17,7 +17,7 @@ async function main() {
   const db = createServerSupabase();
   const today = new Date().toISOString().slice(0, 10);
   const gate: Record<string, { at: string; fields: Record<string, { verdict: string; reason: string; value: string; wrong_items?: string[] }> }> = JSON.parse(await readFile(gatePath, "utf8").catch(() => "{}"));
-  const races = await readAllRows((a, b) => db.from("events").select("id,name,start_date,end_date,practical_details,location:locations(municipality)").eq("visibility", "public").is("merged_into_id", null).gte("start_date", today).neq("practical_details", "{}").order("start_date").range(a, b));
+  const races = await readAllRows((a, b) => db.from("events").select("id,name,start_date,end_date,practical_details,location:locations(municipality)").eq("visibility", "public").is("merged_into_id", null).or("event_type.is.null,event_type.neq.ride").gte("start_date", today).neq("practical_details", "{}").order("start_date").range(a, b));
   const FRESH_DAYS = 14, now = Date.now();
   const facts = (race: (typeof races)[number]) => Object.fromEntries(Object.entries((race.practical_details ?? {}) as Record<string, { value: unknown; sourceUrl: string }>).filter(([field]) => field !== "documents"));
   const due = races.filter(race => {

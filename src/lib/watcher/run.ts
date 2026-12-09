@@ -2366,7 +2366,7 @@ async function upsertParsedEvent(
     payload.visibility = "hidden";
   }
 
-  if (beforeSnap && isCancelledRaceName(mergedName) && !lockedFields.includes("status")) {
+  if (isCancelledRaceName(mergedName) && !lockedFields.includes("status")) {
     payload.status = "cancelled";
   }
 

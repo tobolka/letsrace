@@ -2,12 +2,13 @@ import { expect, it, vi } from "vitest";
 import { enrichPracticalDetails, regulationsMayBeReplaced, saveFoundLinks } from "@/lib/catalog/practical-enrichment";
 import { LlmUnavailable } from "@/lib/llm/anthropic";
 
-const mocks = vi.hoisted(() => ({ from: vi.fn(), rpc: vi.fn(), read: vi.fn(), alreadyRead: vi.fn(async () => false), mark: vi.fn(), checkpoint: vi.fn(), ask: vi.fn(), secondRace: false, website: "https://club.test/" as string | null, regulations: null as string | null, rows: null as Record<string, unknown>[] | null, updates: [] as { table: string; payload: Record<string, unknown> }[] }));
+const mocks = vi.hoisted(() => ({ from: vi.fn(), rpc: vi.fn(), read: vi.fn(), alreadyRead: vi.fn(async () => false), mark: vi.fn(), checkpoint: vi.fn(), ask: vi.fn(), webSearchAvailable: vi.fn(() => false), runWebSearch: vi.fn(), secondRace: false, website: "https://club.test/" as string | null, regulations: null as string | null, rows: null as Record<string, unknown>[] | null, updates: [] as { table: string; payload: Record<string, unknown> }[] }));
 vi.mock("@/lib/supabase/server", () => ({ createServerSupabase: () => ({ from: mocks.from, rpc: mocks.rpc }) }));
 vi.mock("@/lib/supabase/read-all", () => ({ readAllRows: async (query: (from: number, to: number) => { table: string }) => query(0, 999).table === "events" ? (mocks.rows ?? (mocks.secondRace ? ["race", "second"] : ["race"]).map(id => ({ id, name: "Fixture race", start_date: "2027-05-01", public_revision: "revision", practical_details: {}, website_url: mocks.website, regulations_url: mocks.regulations, location: { country_code: "CZ" } }))) : [] }));
 vi.mock("@/lib/catalog/regulation-ages", () => ({ readDocument: mocks.read }));
 vi.mock("@/lib/catalog/facts", () => ({ alreadyRead: mocks.alreadyRead, markRead: mocks.mark }));
 vi.mock("@/lib/llm/anthropic", async original => ({ ...await original<object>(), askJson: mocks.ask }));
+vi.mock("@/lib/catalog/web-search", () => ({ webSearchAvailable: mocks.webSearchAvailable, runWebSearch: mocks.runWebSearch }));
 
 it("saves useful work but leaves a capped document walk retryable rather than stamping it complete", async () => {
   mocks.from.mockImplementation(table => {
@@ -389,5 +390,120 @@ it("does not overwrite a non-replaceable website_url or duplicate the same websi
     expect(updates).toEqual([]);
   } finally {
     if (previousImpl) mocks.from.mockImplementation(previousImpl);
+  }
+});
+
+it("filters out ride events in automatic batch queries while keeping explicit ids working", async () => {
+  const orFilters: string[] = [];
+  const previousImpl = mocks.from.getMockImplementation();
+  mocks.from.mockImplementation((table: string) => {
+    const query: Record<string, unknown> = {
+      table,
+      maybeSingle: async () => ({ data: null, error: null }),
+      or: (expr: string) => { if (table === "events") orFilters.push(expr); return Object.assign(Promise.resolve({ error: null }), query); },
+    };
+    for (const name of ["select", "eq", "gte", "lte", "is", "not", "order", "range", "in"]) {
+      query[name] = () => Object.assign(Promise.resolve({ error: null }), query);
+    }
+    return query;
+  });
+  mocks.read.mockResolvedValue({ text: "Welcome 2027", html: null });
+  try {
+    await enrichPracticalDetails({ max: 1, structuredOnly: true });
+    expect(orFilters).toContain("event_type.is.null,event_type.neq.ride");
+
+    orFilters.length = 0;
+    await enrichPracticalDetails({ ids: ["race"], max: 1, structuredOnly: true });
+    expect(orFilters).not.toContain("event_type.is.null,event_type.neq.ride");
+  } finally {
+    if (previousImpl) mocks.from.mockImplementation(previousImpl);
+    mocks.read.mockReset();
+  }
+});
+
+it("stops claiming new races when fewer than 75 seconds remain before deadline", async () => {
+  mocks.rows = [
+    { id: "r1", name: "Race 1", start_date: "2027-05-01", public_revision: "rev", practical_details: {}, website_url: "https://h1.test/", regulations_url: null, location: { country_code: "CZ" } },
+  ];
+  mocks.read.mockClear();
+  try {
+    const result = await enrichPracticalDetails({ max: 1, structuredOnly: true, deadline: Date.now() + 70_000 });
+    expect(result).toMatchObject({ considered: 1, read: 0, deferred: 1, failed: 0 });
+    expect(mocks.read).not.toHaveBeenCalled();
+  } finally {
+    mocks.rows = null;
+  }
+});
+
+it("guards web search with webSearchAvailable before takeSearch and passes country to runWebSearch", async () => {
+  const { existsSync, mkdtempSync, rmSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const { tmpdir } = await import("node:os");
+  const dir = mkdtempSync(join(tmpdir(), "pe-search-"));
+  const ledger = join(dir, "ledger.json");
+  mocks.read.mockClear();
+  mocks.runWebSearch.mockClear();
+  mocks.read.mockResolvedValue({ text: "Fixture race 1. 5. 2027", html: null });
+  try {
+    mocks.webSearchAvailable.mockReturnValue(false);
+    const unavailable = await enrichPracticalDetails({
+      ids: ["race"],
+      structuredOnly: true,
+      search: { ledger, day: 1, month: 1 },
+    });
+    expect(unavailable.searched).toBe(0);
+    expect(mocks.runWebSearch).not.toHaveBeenCalled();
+    expect(existsSync(ledger)).toBe(false);
+
+    mocks.webSearchAvailable.mockReturnValue(true);
+    mocks.runWebSearch.mockResolvedValue({ provider: "searxng", hits: [] });
+    const available = await enrichPracticalDetails({
+      ids: ["race"],
+      structuredOnly: true,
+      search: { ledger, day: 1, month: 1 },
+    });
+    expect(available.searched).toBe(1);
+    expect(mocks.runWebSearch).toHaveBeenCalledWith(expect.any(String), { count: 10, country: "CZ" });
+    expect(existsSync(ledger)).toBe(true);
+  } finally {
+    mocks.webSearchAvailable.mockReturnValue(false);
+    mocks.runWebSearch.mockReset();
+    mocks.read.mockReset();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+it("times out a hanging document read cleanly instead of blocking until the hard kill", async () => {
+  vi.useFakeTimers();
+  mocks.read.mockClear();
+  mocks.read.mockImplementation(() => new Promise(() => {}));
+  try {
+    const promise = enrichPracticalDetails({ ids: ["race"], max: 1, structuredOnly: true, deadline: Date.now() + 80_000 });
+    await vi.advanceTimersByTimeAsync(45_500);
+    const result = await promise;
+    expect(result).toMatchObject({ considered: 1, read: 0, failed: 1 });
+  } finally {
+    vi.useRealTimers();
+    mocks.read.mockReset();
+  }
+});
+
+it("skips the LLM call cleanly when fewer than 15 seconds remain before deadline", async () => {
+  vi.useFakeTimers();
+  mocks.read.mockClear();
+  mocks.ask.mockClear();
+  mocks.read.mockResolvedValue({ text: "Fixture race, 1. 5. 2027\nStart 10:00, Elite 12:30", html: null });
+  mocks.alreadyRead.mockImplementationOnce(async () => {
+    vi.advanceTimersByTime(63_000);
+    return false;
+  });
+  try {
+    const result = await enrichPracticalDetails({ ids: ["race"], max: 1, deadline: Date.now() + 76_000 });
+    expect(result).toMatchObject({ read: 1, deferred: 1, failed: 0, costUsd: 0 });
+    expect(mocks.ask).not.toHaveBeenCalled();
+  } finally {
+    vi.useRealTimers();
+    mocks.read.mockReset();
+    mocks.ask.mockReset();
   }
 });

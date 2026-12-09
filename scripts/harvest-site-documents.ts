@@ -13,7 +13,7 @@ async function main() {
   const { regulationsCandidates, siteDocuments, siteOf } = await import("../src/lib/catalog/site-documents");
   const db = createServerSupabase();
   const today = new Date().toISOString().slice(0, 10);
-  const races = await readAllRows((from, to) => db.from("events").select("id,name,start_date,website_url,regulations_url,overrides:event_overrides(locked_fields),location:locations(municipality,country_code)").eq("visibility", "public").is("merged_into_id", null).gte("start_date", today).is("regulations_url", null).not("website_url", "is", null).order("start_date").range(from, to));
+  const races = await readAllRows((from, to) => db.from("events").select("id,name,start_date,website_url,regulations_url,overrides:event_overrides(locked_fields),location:locations(municipality,country_code)").eq("visibility", "public").is("merged_into_id", null).or("event_type.is.null,event_type.neq.ride").gte("start_date", today).is("regulations_url", null).not("website_url", "is", null).order("start_date").range(from, to));
   const bySite = new Map<string, typeof races>();
   for (const race of races) { const site = siteOf(race.website_url); if (site) bySite.set(site, [...(bySite.get(site) ?? []), race]); }
   const entries = [...bySite.entries()];

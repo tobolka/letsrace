@@ -17,6 +17,10 @@
     "dedup": "tsx scripts/merge-duplicates.ts",
     "dedup:dry": "tsx scripts/merge-duplicates.ts --dry",
     "pipeline:status": "node scripts/with-node.cjs tsx scripts/pipeline-status.ts",
+    "pipeline:doctor": "node scripts/with-node.cjs tsx scripts/pipeline-doctor.ts",
+    "pipeline:fast-track": "node scripts/with-node.cjs tsx scripts/fast-track-new-races.ts",
+    "pipeline:triage": "node scripts/with-node.cjs tsx scripts/triage-unreadable-sources.ts",
+    "runner:update": "node scripts/install-local-runner.cjs",
     "build:cloudflare": "node scripts/build-cloudflare.mjs",
     "deploy:cloudflare": "opennextjs-cloudflare deploy",
     "preview:cloudflare": "opennextjs-cloudflare preview"

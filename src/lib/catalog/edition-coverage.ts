@@ -35,12 +35,14 @@ export function computeEditionCoverage(
 ): EditionCoverageResult {
   const allowed = countries?.length ? new Set(countries.map(c => c.toUpperCase())) : null;
   const byCountry: Record<string, CountryEditionCoverage> = {};
-  const combinedPool = [...previous, ...upcoming];
+  const isRide = (race: EditionIdentity) => (race as { event_type?: string | null }).event_type === "ride";
+  const combinedPool = [...previous, ...upcoming].filter(race => !isRide(race));
   let races = 0;
   let withEdition = 0;
   let publicRaces = 0;
 
   for (const race of upcoming) {
+    if (isRide(race)) continue;
     const code = race.location?.country_code ?? "?";
     if (allowed && !allowed.has(code)) continue;
     publicRaces += 1;
@@ -49,6 +51,7 @@ export function computeEditionCoverage(
   }
 
   for (const race of previous) {
+    if (isRide(race)) continue;
     const code = race.location?.country_code ?? "?";
     if (allowed && !allowed.has(code)) continue;
     races += 1;

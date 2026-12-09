@@ -102,6 +102,39 @@ export function publicRaceUrl(
   return null;
 }
 
+function isFederationRegulationsUrl(url: string): boolean {
+  try {
+    const u = new URL(url);
+    const host = u.hostname.toLowerCase();
+    if (host === "members.federciclismo.it") {
+      return /^\/race\/detail\/\d+\/?$/i.test(u.pathname);
+    }
+    if (host === "rad-net.de" || host === "www.rad-net.de" || host === "static.rad-net.de") {
+      return /ascr_detail|ausschreibung|\.pdf|id_veranstaltung/i.test(`${u.pathname}${u.search}`);
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Prefer a public regulations URL; drops social, login/account, and generic dump/aggregator hosts,
+ * while allowing official federation race-detail/regulations URLs (FCI, rad-net).
+ */
+export function publicRegulationsUrl(
+  ...candidates: (string | null | undefined)[]
+): string | null {
+  for (const c of candidates) {
+    const u = (c || "").trim();
+    if (!u || !isHttpUrl(u)) continue;
+    if (hostMatches(u, SOCIAL_HOSTS) || isAccountOrNewsletterUrl(u)) continue;
+    if (isDumpListingUrl(u) && !isFederationRegulationsUrl(u)) continue;
+    return u;
+  }
+  return null;
+}
+
 function officialDepth(url: string): number {
   try {
     const path = new URL(url).pathname.replace(/\/+$/, "") || "/";
@@ -254,7 +287,7 @@ export function resolveEventOutboundUrls(input: {
   }
   if (!websiteUrl) websiteUrl = publicRaceUrl(input.seriesWebsiteUrl);
   const registrationUrl = pickRegistrationUrl(input.registrationUrl, ...sources);
-  let regulationsUrl = publicRaceUrl(input.regulationsUrl);
+  let regulationsUrl = publicRegulationsUrl(input.regulationsUrl);
   const today = input.today ?? new Date().toISOString().slice(0, 10);
   const resultsUrl = publicRaceUrl(input.resultsUrl) ?? (input.startDate && input.startDate <= today ? resultsServerOf(registrationUrl) : null);
 
@@ -283,7 +316,9 @@ export function resolveEventOutboundUrls(input: {
     websiteClean || registrationUrl
       ? null
       : calendarListingUrl(input.websiteUrl, input.regulationsUrl, input.registrationUrl, ...sources);
-  if (regulationsUrl && regulationsUrl === listingUrl) regulationsUrl = null;
+  if (regulationsUrl && regulationsUrl === listingUrl && !isFederationRegulationsUrl(regulationsUrl)) {
+    regulationsUrl = null;
+  }
   return { websiteUrl: websiteClean, registrationUrl, listingUrl, regulationsUrl, resultsUrl };
 }
 

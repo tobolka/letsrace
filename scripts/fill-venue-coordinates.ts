@@ -31,6 +31,7 @@ async function main() {
       .from("events")
       .select("id,slug,public_revision,venue:practical_details->venue")
       .eq("visibility", "public")
+      .or("event_type.is.null,event_type.neq.ride")
       .gte("start_date", today)
       .not("practical_details->venue", "is", null)
       .not("practical_details->venue->value", "is", null)

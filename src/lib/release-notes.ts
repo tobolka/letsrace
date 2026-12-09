@@ -23,9 +23,11 @@ export const RELEASE_NOTES: ReleaseNote[] = [
     items: {
       cs: [
         "Aktivní filtr vzdálenosti je teď vidět přímo v horní liště stejně jako ostatní filtry a lze ho jedním kliknutím zrušit.",
+        "U italských a německých svazových závodů se teď na stránce závodu i v tabulce zobrazuje odkaz na oficiální propozice.",
       ],
       en: [
         "The active distance filter now appears directly in the top bar alongside other filters and can be cleared in one click.",
+        "Italian and German federation races now show their official regulations link on race pages and in the table.",
       ],
     },
   },

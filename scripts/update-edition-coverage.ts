@@ -75,7 +75,7 @@ export async function refreshLiveEditionCoverage(options: {
 
   const [previous, upcoming] = await Promise.all([
     readPublicEvents(`${season}-01-01`, `${target}-01-01`, true),
-    readPublicEvents(`${target}-01-01`, `${target + 1}-01-01`, false),
+    readPublicEvents(`${target}-01-01`, `${target + 1}-01-01`, true),
   ]);
 
   const current = computeEditionCoverage(previous, upcoming, target, countries);

@@ -7,17 +7,18 @@ import { alreadyRead, markRead } from "@/lib/catalog/facts";
 import { readDocument } from "@/lib/catalog/regulation-ages";
 import { pageAsText } from "@/lib/watcher/extractors/llm-calendar";
 import { isAggregatorUrl, isCalendarPage, isDumpListingUrl, publicRaceUrl } from "@/lib/watcher/public-url";
-import { PRACTICAL_EXTRACTION_PROMPT, PRACTICAL_READER_VERSION, PRACTICAL_RESPONSE_SCHEMA, practicalIdentityLines, resolvePracticalEvidence, verifyPracticalExtraction, type PracticalDocument } from "./practical-extraction";
+import { entryPrices, PRACTICAL_EXTRACTION_PROMPT, PRACTICAL_READER_VERSION, PRACTICAL_RESPONSE_SCHEMA, practicalIdentityLines, resolvePracticalEvidence, verifyPracticalExtraction, type PracticalDocument } from "./practical-extraction";
 import { mergePracticalDetails, practicalDetailsSchema, readPracticalDetails, type PracticalDetails } from "@/lib/practical-details";
 import { combinePracticalFindings, practicalProgramme } from "./practical-programme";
+import { extractJsonLdPractical } from "./jsonld-extractor";
 import { publicLink } from "@/lib/practical-details";
 import type { Json } from "@/lib/supabase/database.types";
 import { localSourceReader } from "./local-source-cache";
 import { resolve } from "node:path";
 import { isAccountOrNewsletterUrl, isRegistrationPlatformUrl } from "@/lib/watcher/registration-url";
-import { documentDetails, documentKind, onlyInBrowser, posterImages, rankPracticalLinks } from "./practical-sources";
+import { documentDetails, documentKind, onlyInBrowser, posterImages, rankPracticalLinks, type DocumentKind } from "./practical-sources";
 import { renderPagesHtml } from "@/lib/watcher/extractors/csc-render";
-import { braveSearch } from "@/lib/catalog/brave";
+import { runWebSearch, webSearchAvailable } from "@/lib/catalog/web-search";
 import { completionOrder, daysBeforeNextLook, documentIsAboutRace, documentLinks, ownSourcePages, placeAndDayQuery, PRACTICAL_ENRICHMENT_HORIZON_DAYS, regulationsAmong, regulationsQuery, resultsLinkIn, takeSearch, usableHits, websiteMayBeReplaced } from "@/lib/catalog/race-completeness";
 import { isGenericSeriesRegulationsUrl, needsRoundRegulationsOrDetails } from "@/lib/pipeline2/agent-detail-sources";
 import { isServerless } from "@/lib/runtime";
@@ -95,6 +96,55 @@ const hostOf = (url: string | null | undefined): string => {
   if (!url) return "";
   try { return new URL(url).hostname.toLowerCase(); } catch { return ""; }
 };
+
+const FEE_SIGNAL_WORDS = /startgeld|nenngeld|anmeldegebuhr|startovn|startow|wpisow|oplat[ay] start|inscription|iscrizion|quota|entry fee/i;
+const SUBPAGE_SIGNAL_PATH = /propoz|ausschreibung|regulamin|reglement|regolamento|program|schedule|harmonogram|zeitplan|startovn|startgeld|nenngeld|fees?|trasy?|routes?|strecke|parcours|percorso|kontakt|contact/i;
+
+function foldPracticalText(text: string): string {
+  return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+}
+
+function subpageSignalScore(doc: PracticalDocument): number {
+  const details = documentDetails(doc);
+  let score = 0;
+  if (details.times > 0) score += 2;
+  if (details.fees) score += 3;
+  if (details.distance) score += 2;
+  if (entryPrices(doc.text).length > 0) score += 1;
+  if (FEE_SIGNAL_WORDS.test(foldPracticalText(doc.text))) score += 1;
+  try {
+    if (SUBPAGE_SIGNAL_PATH.test(decodeURIComponent(new URL(doc.url).pathname))) score += 1;
+  } catch { /* ignore malformed URL */ }
+  return score;
+}
+
+/** Combine schedule/fee/distance signals across multiple fetched pages of the same organiser site. */
+function combinedHostSignals(docs: PracticalDocument[], kinds: Map<string, DocumentKind>) {
+  const groups = new Map<string, PracticalDocument[]>();
+  for (const doc of docs) {
+    const kind = kinds.get(doc.url);
+    if (kind === "not_about_races" || kind === "other_edition" || kind === "general_terms") continue;
+    const host = hostOf(doc.url).replace(/^www\./, "");
+    if (!host) continue;
+    groups.set(host, [...(groups.get(host) ?? []), doc]);
+  }
+  return [...groups.values()].map(group => {
+    const times = new Set<string>();
+    let hasFeeWord = false;
+    let hasPrice = false;
+    let hasDistance = false;
+    for (const doc of group) {
+      const folded = foldPracticalText(doc.text);
+      for (const match of folded.match(/(?<![\d:.])(?:[01]?\d|2[0-3])[:.h][0-5]\d(?!\d)/g) ?? []) times.add(match);
+      let path = "";
+      try { path = foldPracticalText(decodeURIComponent(new URL(doc.url).pathname)); } catch { /* ignore */ }
+      if (FEE_SIGNAL_WORDS.test(folded) || FEE_SIGNAL_WORDS.test(path)) hasFeeWord = true;
+      if (entryPrices(doc.text).length > 0) hasPrice = true;
+      if (/\d\s*km\b/.test(folded)) hasDistance = true;
+    }
+    return { count: group.length, times: times.size, hasFees: hasFeeWord && hasPrice, hasDistance };
+  });
+}
 
 /** Rotate bounded child reads so a long navigation cannot starve later rules. */
 export function rotatePracticalLinks(links: string[], attempts: number): string[] {
@@ -185,7 +235,7 @@ export async function enrichPracticalDetails(options: { max?: number; ids?: stri
   const rows = await readAllRows((from, to) => {
     let query = db.from("events").select("id,name,start_date,end_date,disciplines,public_revision,practical_details,website_url,registration_url,regulations_url,results_url,location:locations(venue,country_code,municipality)").eq("visibility", "public").is("merged_into_id", null).gte("start_date", today);
     if (options.ids?.length) query = query.in("id", options.ids);
-    else query = query.lte("start_date", horizon);
+    else query = query.lte("start_date", horizon).or("event_type.is.null,event_type.neq.ride");
     return query.or("website_url.not.is.null,regulations_url.not.is.null,registration_url.not.is.null").order("start_date").order("id").range(from, to);
   });
   const wantedCountries = process.env.CATALOG_COUNTRIES?.split(",");
@@ -225,12 +275,20 @@ export async function enrichPracticalDetails(options: { max?: number; ids?: stri
     deadline, stopped: () => Boolean(stopReason), read: url => withHostSlot(url, () => readDocument(url, { maxBytes: 4 * 1024 * 1024 })),
   }) : null;
   const documentsByUrl = new Map<string, ReturnType<typeof readDocument>>();
-  const readOnce = (raw: string) => {
+  const readOnce = (raw: string): ReturnType<typeof readDocument> => {
     const url = raw.replace(/#.*$/, "");
     if (documentsByUrl.has(url)) { result.reusedDocuments++; return documentsByUrl.get(url)!; }
-    const request = shared
+    const remaining = deadline - Date.now() - 20_000;
+    if (remaining <= 5_000) return Promise.resolve(null);
+    const docTimeout = Math.min(45_000, remaining);
+    const inner = shared
       ? shared.read(url)
       : withHostSlot(url, () => readDocument(url, { maxBytes: 4 * 1024 * 1024 })).then(doc => { if (doc) result.downloadedDocuments++; return doc; });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const request = Promise.race([
+      inner,
+      new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), docTimeout); }),
+    ]).finally(() => clearTimeout(timer));
     documentsByUrl.set(url, request);
     return request;
   };
@@ -257,7 +315,7 @@ export async function enrichPracticalDetails(options: { max?: number; ids?: stri
     // Pages of this race that a calendar told us about, read after what is stored.
     queue.push(...ownSourcePages(sourcePages.get(row.id) ?? []).filter(url => isPracticalDocumentUrl(url) && !stored.has(url)).slice(0, 3));
     const checkpointUrl = isPracticalDocumentUrl(row.website_url) ? row.website_url : queue[0];
-    const documents: PracticalDocument[] = [], seen = new Set<string>();
+    const documents: PracticalDocument[] = [], htmlByUrl = new Map<string, string>(), seen = new Set<string>();
     let unreadable = 0;
     let checkpoint: "failed" | "silent" | null = null;
     try {
@@ -274,23 +332,28 @@ export async function enrichPracticalDetails(options: { max?: number; ids?: stri
         if (!waveUrls.length) break;
         const fetched = await Promise.all(waveUrls.map(async url => {
           const doc = await readOnce(url).catch(() => null);
-          if (!doc || (!doc.text.trim() && !doc.html)) return { url, doc: null, source: null };
+          if (!doc || (!doc.text.trim() && !doc.html)) return { url, doc: null, source: null, html: null };
+          let effectiveHtml = doc.html;
           let source = doc.html ? pageAsText(doc.html, url) : { text: doc.text, links: new Set<string>() };
           // Only on the Mac, and a few per run: starting a browser is the slow way to read a page.
           if (doc.html && process.platform === "darwin" && !isServerless() && !options.structuredOnly && onlyInBrowser(doc.html, source.text) && tryTakeBrowserRender()) {
             const rendered = await withHostSlot(url, () => renderPagesHtml([url], { settleMs: 2500, budgetMs: 30_000 })).then(pages => pages.get(url)).catch(() => undefined);
-            if (rendered) source = pageAsText(rendered, url);
+            if (rendered) {
+              effectiveHtml = rendered;
+              source = pageAsText(rendered, url);
+            }
           }
-          if (!source.text.trim()) return { url, doc: null, source: null };
-          return { url, doc, source };
+          if (!source.text.trim()) return { url, doc: null, source: null, html: null };
+          return { url, doc, source, html: effectiveHtml };
         }));
         const discoveredChildren: string[] = [];
         const discoveredPosters: string[] = [];
-        for (const { url, doc, source } of fetched) {
+        for (const { url, doc, source, html } of fetched) {
           if (!doc || !source) { unreadable++; continue; }
           // A calendar's old link can point at another race of the series: only the page stored for this race is taken on trust.
           if (!stored.has(url) && !documentIsAboutRace(source.text, { ...row, municipality: row.location?.municipality })) continue;
           documents.push({ url, text: source.text, links: [...source.links] });
+          if (html) htmlByUrl.set(url, html);
           if (completeDocument(documents.at(-1)!, row)) break;
           discoveredChildren.push(...practicalChildLinks(url, source.links, row, source.text).filter(link => !seen.has(link)));
           if (doc.html) discoveredPosters.push(...posterImages(doc.html, url).filter(link => !seen.has(link)));
@@ -302,12 +365,15 @@ export async function enrichPracticalDetails(options: { max?: number; ids?: stri
         }
       }
       // What we knew about gave nothing a rider can use: look for it.
-      const found: { website?: string; regulations?: string; results?: string } = {};
-      const hasDetails = documents.some(document => { const details = documentDetails(document); return documentKind(document, { name: row.name, startDate: row.start_date }) === "regulations" && (details.fees || details.times >= 2); });
-      if (options.search && !hasDetails && Date.now() + 60_000 < deadline && takeSearch(options.search.ledger, options.search)) {
+      const found: { registration?: string; website?: string; regulations?: string; results?: string } = {};
+      const preSearchKinds = new Map(documents.map(document => [document.url, documentKind(document, { name: row.name, startDate: row.start_date })]));
+      const hasDetails =
+        documents.some(document => { const details = documentDetails(document); return preSearchKinds.get(document.url) === "regulations" && (details.fees || details.times >= 2); }) ||
+        combinedHostSignals(documents, preSearchKinds).some(signal => signal.hasFees || signal.times >= 2);
+      if (options.search && !hasDetails && Date.now() + 60_000 < deadline && webSearchAvailable() && takeSearch(options.search.ledger, options.search)) {
         result.searched++;
         const race = { name: row.name, start_date: row.start_date, municipality: row.location?.municipality, country: row.location?.country_code };
-        const search = (query: string) => braveSearch(query, { count: 10 }).catch(error => { options.log?.(`Search failed: ${error instanceof Error ? error.message : "unknown"}`); return []; });
+        const search = (query: string) => runWebSearch(query, { count: 10, country: race.country }).then(res => res.hits).catch(error => { options.log?.(`Search failed: ${error instanceof Error ? error.message : "unknown"}`); return []; });
         const hits = await search(regulationsQuery(race));
         let urls = usableHits(hits.map(hit => hit.url), row, seen);
         const second = placeAndDayQuery({ ...race, discipline: row.disciplines?.[0] });
@@ -323,16 +389,18 @@ export async function enrichPracticalDetails(options: { max?: number; ids?: stri
             const doc = await readOnce(url).catch(() => null);
             if (!doc?.text.trim()) return null;
             const source = doc.html ? pageAsText(doc.html, url) : { text: doc.text, links: new Set<string>() };
-            return documentIsAboutRace(source.text, race) ? { url, source } : null;
+            return documentIsAboutRace(source.text, race) ? { url, source, html: doc.html } : null;
           }));
           for (const page of pages) {
             if (!page) continue;
-            const { url, source } = page;
+            const { url, source, html } = page;
             documents.push({ url, text: source.text, links: [...source.links] });
+            if (html) htmlByUrl.set(url, html);
             const isFile = /\.pdf(?:$|\?)/i.test(url);
             if ((isFile || /propoz|ausschreibung|regulamin|regolamento|reglement|règlement/i.test(decodeURIComponent(url))) && (!row.regulations_url || !isGenericSeriesRegulationsUrl(url))) found.regulations ??= url;
             if (!isFile) found.website ??= url;
             // The site's own regulations are usually one link away from its page about the race.
+            if (Date.now() + 20_000 >= deadline) break;
             const childLinks = practicalChildLinks(url, source.links, row, source.text)
               .filter(link => /\.pdf(?:$|\?)|propoz|ausschreibung|regulamin|regolamento/i.test(link) && !seen.has(link))
               .slice(0, 2);
@@ -341,11 +409,12 @@ export async function enrichPracticalDetails(options: { max?: number; ids?: stri
               const child = await readOnce(link).catch(() => null);
               if (!child?.text.trim()) return null;
               const childText = child.html ? pageAsText(child.html, link) : { text: child.text, links: new Set<string>() };
-              return documentIsAboutRace(childText.text, race) ? { link, childText } : null;
+              return documentIsAboutRace(childText.text, race) ? { link, childText, html: child.html } : null;
             }));
             for (const child of children) {
               if (!child) continue;
               documents.push({ url: child.link, text: child.childText.text, links: [...child.childText.links] });
+              if (child.html) htmlByUrl.set(child.link, child.html);
               found.regulations = child.link;
             }
             if (documents.some(document => completeDocument(document, row))) break;
@@ -357,7 +426,7 @@ export async function enrichPracticalDetails(options: { max?: number; ids?: stri
       // Statutes and the like only cost money and invite mistakes.
       const kinds = new Map(documents.map(document => [document.url, documentKind(document, { name: row.name, startDate: row.start_date })]));
       const rank = { regulations: 0, no_details: 1, other_edition: 2, general_terms: 3, not_about_races: 4 } as const;
-      documents.splice(0, documents.length, ...documents.filter(document => kinds.get(document.url) !== "not_about_races").sort((a, b) => rank[kinds.get(a.url)!] - rank[kinds.get(b.url)!]).slice(0, MAX_DOCUMENTS_FOR_MODEL));
+      documents.splice(0, documents.length, ...documents.filter(document => kinds.get(document.url) !== "not_about_races").sort((a, b) => rank[kinds.get(a.url)!] - rank[kinds.get(b.url)!] || subpageSignalScore(b) - subpageSignalScore(a)).slice(0, MAX_DOCUMENTS_FOR_MODEL));
       if (!documents.length) { result.failed++; checkpoint = "failed"; return; }
       const partial = unreadable > 0 || queue.some(url => !seen.has(url) && isPracticalDocumentUrl(url));
       if (partial) { result.partialReads++; defer(); }
@@ -371,15 +440,34 @@ export async function enrichPracticalDetails(options: { max?: number; ids?: stri
       if (Date.now() + 10_000 >= deadline) { defer(); stopReason ??= "deadline"; return; }
       const context = { name: row.name, startDate: row.start_date, endDate: row.end_date, knownVenue: row.location?.venue ?? undefined, municipality: row.location?.municipality ?? null, ownUrls: [row.website_url, row.regulations_url], documents };
       let deterministic: PracticalDetails = {};
-      for (const document of documents) deterministic = combinePracticalFindings(deterministic, practicalProgramme(document, context));
+      let jsonldRegistrationUrl: string | undefined;
+      for (const document of documents) {
+        const html = htmlByUrl.get(document.url);
+        if (html) {
+          const jsonld = extractJsonLdPractical(html, document.url, {
+            name: row.name,
+            startDate: row.start_date,
+            municipality: row.location?.municipality ?? null,
+            country: row.location?.country_code ?? null,
+          });
+          if (Object.keys(jsonld.details).length) deterministic = combinePracticalFindings(deterministic, jsonld.details);
+          jsonldRegistrationUrl ??= jsonld.registrationUrl;
+        }
+        deterministic = combinePracticalFindings(deterministic, practicalProgramme(document, context));
+      }
       const fieldsNeeded = ["venue", "organizer", "schedule", "fees", "routes", "parking", "categories"].filter(field => !(field in deterministic));
       const user = JSON.stringify({ fieldsNeeded, race: { name: row.name, startDate: row.start_date, endDate: row.end_date, knownVenue: row.location?.venue }, documents: documents.map(doc => ({ ...doc, candidateIdentityLines: practicalIdentityLines(row.name, doc.text), text: doc.text.split("\n").map((line, index) => `${index + 1}: ${line}`).join("\n").slice(0, 40000), links: doc.links.slice(0, 100) })) });
       let raw: unknown = { facts: {} }, modelDeferred = false;
       let usage = { tokensIn: 0, tokensOut: 0, costUsd: 0 };
+      const hasUsableRegulations =
+        documents.some(document => kinds.get(document.url) === "regulations") ||
+        combinedHostSignals(documents, kinds).some(signal => signal.times >= 2 || signal.hasFees || signal.hasDistance);
       // Nothing this edition's rider could use was found, so the model would only be paid to say so.
-      if (!options.structuredOnly && fieldsNeeded.length && documents.some(document => kinds.get(document.url) === "regulations")) {
+      if (!options.structuredOnly && fieldsNeeded.length && hasUsableRegulations) {
         if (stopReason === "model") {
           defer(); modelDeferred = true;
+        } else if (Date.now() + 15_000 >= deadline) {
+          defer(); modelDeferred = true; stopReason ??= "deadline";
         } else {
           try {
             const reply = await cachedExtraction({ version: probe, system: PRACTICAL_EXTRACTION_PROMPT, schema: PRACTICAL_RESPONSE_SCHEMA, eventId: row.id, sourceHash: hash, user }, async () => {
@@ -415,6 +503,7 @@ export async function enrichPracticalDetails(options: { max?: number; ids?: stri
           const orgUrl = organizerWebsiteCandidate(checked.details) ?? organizerWebsiteCandidate(row.practical_details);
           if (orgUrl) found.website = orgUrl;
         }
+        if (jsonldRegistrationUrl) found.registration ??= jsonldRegistrationUrl;
         const pendingWebsiteCrawl = Boolean(
           found.website &&
           !sameLink(row.website_url, found.website) &&
@@ -458,7 +547,7 @@ export async function enrichPracticalDetails(options: { max?: number; ids?: stri
   };
   const claimNextRace = async (): Promise<{ row: (typeof batch)[number]; primaryHost: string } | null> => {
     while (pendingIndices.length && !stopReason) {
-      if (Date.now() + 60_000 >= deadline) {
+      if (Date.now() + 75_000 >= deadline) {
         stopReason = "deadline";
         result.deferred++;
         notifyWaiters();

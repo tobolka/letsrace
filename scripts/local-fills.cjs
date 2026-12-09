@@ -42,10 +42,11 @@ function practicalFill(work, base, target) {
 // A federation's fixed page is read by rule, not by a model, so a second reader would spend the AI allowance
 // checking what cannot have been misread. It would also hold thousands of races behind a daily limit.
 const READ_BY_RULE = /^https:\/\/(?:www\.)?(?:rad-net\.de|members\.federciclismo\.it|iprimacup\.cz)\//i;
+const DETERMINISTIC_METHODS = new Set(['jsonld', 'rule', 'programme', 'deterministic', 'federciclismo', 'radnet', 'primacup']);
 function confirmedDetails(details, entry) {
   const kept = {};
   for (const [field, fact] of Object.entries(details ?? {})) {
-    if (field === 'documents' || READ_BY_RULE.test(fact?.sourceUrl ?? '')) { kept[field] = fact; continue; }
+    if (field === 'documents' || READ_BY_RULE.test(fact?.sourceUrl ?? '') || DETERMINISTIC_METHODS.has(fact?.method)) { kept[field] = fact; continue; }
     const check = entry?.fields?.[field];
     if (check?.verdict === 'confirmed' && check.value === valueHash(fact?.value)) kept[field] = fact;
   }
@@ -127,7 +128,7 @@ function fillPlan(directory, { work = 'letsrace', base = 'letsrace_baseline', ta
   mkdirSync(directory, { recursive: true });
   const columns = ['id', 'name', 'start_date', 'merged_into_id', 'practical_details', 'last_seen_at', ...EVENT_FIELDS, ...AGE_FIELDS].join(',');
   // Upcoming races only: an old edition's details help nobody enough to refresh its page.
-  const eventsFrom = database => readRows(query, database, `select ${columns} from public.events where start_date >= current_date`);
+  const eventsFrom = database => readRows(query, database, `select ${columns} from public.events where start_date >= current_date and coalesce(event_type, '') <> 'ride'`);
   const [workEvents, baseEvents, targetEvents] = [eventsFrom(work), eventsFrom(base), eventsFrom(target)];
   const targetLocks = readRows(query, target, `select event_id as id, locked_fields from public.event_overrides`);
   const changes = [];

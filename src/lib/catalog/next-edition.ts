@@ -60,6 +60,21 @@ export function matchAnnouncedEdition<T extends EditionIdentity & { end_date?: s
   return { state: "missing" };
 }
 
+const EDITION_STATUS_WORD =
+  "(?:zru[sš]en[aáeéoyý]?|cancell?ed|abgesagt|absage|entf[aä]llt|odwo[lł]an[aeoy]?|annullat[aeio]|annul[eé]e?|postponed|odlo[zž]en[aáeéoyý]?|p[rř]elo[zž]en[aáeéoyý]?|verschoben|prze[lł]o[zž]on[aey]?|rinviat[aeio]|report[eé]e?)";
+const PAREN_STATUS_TAG = new RegExp(
+  `\\s*(?:[(\\[]\\s*${EDITION_STATUS_WORD}(?:[\\s!]+[^)\\]]*|[!\\s]*)?[)\\]]|>{1,2}\\s*${EDITION_STATUS_WORD}[\\s!]*<{1,2})`,
+  "gi",
+);
+const LEADING_STATUS_TAG = new RegExp(
+  `^\\s*${EDITION_STATUS_WORD}(?![a-zA-Z\\u00C0-\\u024F])\\s*[-–—:|]+\\s*`,
+  "gi",
+);
+const TRAILING_STATUS_TAG = new RegExp(
+  `(?:\\s*[-–—:/,|]+\\s*|\\s+)${EDITION_STATUS_WORD}(?![a-zA-Z\\u00C0-\\u024F])[!\\s]*$`,
+  "gi",
+);
+
 /** An annual name without its year or edition number; sponsors stay as the organiser uses them. */
 export function editionNeutralName(name: string): string {
   const clean = name
@@ -68,7 +83,10 @@ export function editionNeutralName(name: string): string {
     .replace(/\b\d+\.\s*ro[čc]n[ií]k\b/gi, "")
     .replace(/^\s*(?:\d+\.|[ivxlc]+\.)\s+/i, "")
     .replace(/\b20\d{2}(?:\s*[/-]\s*(?:20)?\d{2})?\b/g, "")
+    .replace(PAREN_STATUS_TAG, "")
+    .replace(LEADING_STATUS_TAG, "")
     .replace(/\s+/g, " ")
+    .replace(TRAILING_STATUS_TAG, "")
     .replace(/[\s,–—-]+$/, "")
     .trim();
   return clean.length >= 3 ? clean : name.trim();

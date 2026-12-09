@@ -6,6 +6,7 @@
 const fs=require('node:fs');const path=require('node:path');const os=require('node:os');
 const cp=require('node:child_process');
 const {plan,assertReviewed}=require('./local-sync.cjs');
+const {pullNewFromTarget}=require('./local-pull-new-from-target.cjs');
 const {COPY,serverEnvironment}=require('./local-pull.cjs');
 const {fillPlan}=require('./local-fills.cjs');
 const {summarizeHeld}=require('./held-backlog.cjs');
@@ -460,8 +461,10 @@ async function main(){
   // its calendar folds the old-day race into the new-day one, only under the same name (dated-id-moves.ts). On the server,
   // because the copy here holds every merge for review; each merge is audited and can be undone (restore-event-merge.ts).
   await upkeep('movedRaces','movedRacesAt',24*HOUR,'Slučuji rakouské závody přesunuté na jiný den',['scripts/merge-moved-races.ts','--apply',`--out=${path.join(directory,'moved-races.json')}`],300,{},true);
+  // Fast-track newly added races on prod immediately: FCI/portal harvest, website search, regulations PDF/page discovery, and deterministic practical extraction.
+  await upkeep('fastTrack','fastTrackAt',30*60_000,'Rychle doplňuji propozice a weby novým závodům',['scripts/fast-track-new-races.ts','--apply','--hours=72','--max=25','--seconds=180'],240,{BRAVE_SEARCH_LIMIT:BRAVE_ON?'20':'0',SERPER_SEARCH_LIMIT:SERPER_ON?'10':'0',SEARXNG_SEARCH_LIMIT:SEARXNG_ON?'80':'0',SEARCH_LEDGER_PATH:path.join(data,SEARXNG_ON?'searxng-search-budget.json':SERPER_ON?'serper-search-budget.json':'search-budget.json')},true);
   // The one step allowed the AI key, and only within the shared limits the step itself enforces.
-  await upkeep('regulations','regulationsAt',REGULATIONS_EVERY_MS,'Čtu propozice a doplňuji údaje o závodech',['scripts/enrich-practical-details.ts','--apply','--max=40','--minutes=12','--tolerate-unreadable',`--search-ledger=${path.join(data,SEARXNG_ON?'searxng-search-budget.json':SERPER_ON?'serper-search-budget.json':'search-budget.json')}`],780,{LOCAL_ALLOW_AI:'1',BRAVE_SEARCH_LIMIT:BRAVE_ON?'60':'0',SERPER_SEARCH_LIMIT:SERPER_ON?'10':'0',SEARXNG_SEARCH_LIMIT:SEARXNG_ON?'80':'0',SEARCHES_A_DAY:SEARXNG_ON?'300':'40',LLM_LEDGER_PATH:path.join(data,'llm-budget.json'),LLM_EXTRACTION_CACHE_DIR:path.join(data,'extraction-cache')});
+  await upkeep('regulations','regulationsAt',REGULATIONS_EVERY_MS,'Čtu propozice a doplňuji údaje o závodech',['scripts/enrich-practical-details.ts','--apply','--max=40','--minutes=10','--tolerate-unreadable',`--search-ledger=${path.join(data,SEARXNG_ON?'searxng-search-budget.json':SERPER_ON?'serper-search-budget.json':'search-budget.json')}`],780,{LOCAL_ALLOW_AI:'1',BRAVE_SEARCH_LIMIT:BRAVE_ON?'60':'0',SERPER_SEARCH_LIMIT:SERPER_ON?'10':'0',SEARXNG_SEARCH_LIMIT:SEARXNG_ON?'80':'0',SEARCHES_A_DAY:SEARXNG_ON?'300':'40',LLM_LEDGER_PATH:path.join(data,'llm-budget.json'),LLM_EXTRACTION_CACHE_DIR:path.join(data,'extraction-cache')});
   // Nothing found above leaves the Mac until this reader has confirmed it against its source.
   await upkeep('checkDetails','checkDetailsAt',HOUR,'Kontroluji nalezené údaje',['scripts/check-details.ts','--max=40','--seconds=420',`--gate=${path.join(data,'details-gate.json')}`],480,{LOCAL_ALLOW_AI:'1',LLM_LEDGER_PATH:path.join(data,'llm-budget.json')});
   // A venue whose document states its coordinates beside it keeps them: directions lead to the venue, not the town.
@@ -513,6 +516,10 @@ async function main(){
   await upkeep('sourceYield','sourceYieldAt',7*24*HOUR,'Měřím, kolik z nabídky kalendářů v katalogu chybí',['scripts/audit-source-yield.ts','--limit=120','--rotate',`--out=${path.join(data,'source-yield-latest.json')}`],1200,{},true);
   await upkeep('sourceYieldGaps','sourceYieldGapsAt',7*24*HOUR,'Vybírám z nabídky kalendářů závody, které nikde nemáme',['scripts/source-yield-gaps.cjs',`--yield=${path.join(data,'source-yield-latest.json')}`,`--out=${path.join(data,'source-yield-gaps.json')}`,`--urls=${gapUrls}`],120,{},true);
   await upkeep('sourceHealth','sourceHealthAt',SOURCE_HEALTH_EVERY_MS,'Kontroluji zdroje, které zmlkly',['scripts/local-source-health.ts',`--out=${path.join(data,'source-health-latest.json')}`],480);
+  // Auto-pause permanently dead/past-year/fruitless unreadable sources daily so real broken readers stand out.
+  await upkeep('triageUnreadable','triageUnreadableAt',24*HOUR,'Čistím nefunkční a loňské zdroje',['scripts/triage-unreadable-sources.ts','--apply'],180,{},true);
+  // Continuous invariant checks (runtime freshness, split-brain, 72h regulations SLA, metric parity, search health, cancelled leaks).
+  await upkeep('pipelineDoctor','pipelineDoctorAt',6*HOUR,'Kontroluji zdraví a invarianty pipeline',['scripts/pipeline-doctor.ts','--json'],120,{},true);
   // A readable account of what this Mac did and changed, race by race, for the owner (reports/mac-activity/latest.html). Reads only.
   await upkeep('activityReport','activityReportAt',30*60_000,'Skládám přehled, co Mac dělal',['scripts/mac-activity-report.ts','--hours=24'],240,{},true);
   save();
@@ -532,6 +539,10 @@ async function main(){
     report.targetTransfer=JSON.parse(delta.output.trim());
     applyPauses(JSON.parse(sql(remote,"select coalesce(json_agg(id),'[]') from public.watched_urls where status<>'active'")));
     state.pausesSyncedAt=new Date().toISOString();
+    try{
+     stage('Přebírám nové závody přidané přímo na server');
+     report.pulledFromServer=pullNewFromTarget(remote);
+    }catch(e){console.warn(`Nové závody ze serveru nepřevzaty: ${String(e.message).split('\n')[0].slice(0,180)}`);}
     stage('Kontroluji nové závody proti aktuálnímu katalogu');
     const planDir=path.join(directory,'plan');plan(planDir,'letsrace',remote,{onlyFactsOfNewRaces:true});
     await node('./node_modules/tsx/dist/cli.mjs',['scripts/local-review-new.ts',`--plan=${planDir}`,`--catalogue=${remote}`,'--only-new-races',`--max-new=${NEW_RACES_PER_SEND}`,`--separate=${path.join(data,'agent','separate.json')}`,`--races=${path.join(data,'agent','races.json')}`],{timeout:12*60_000});
@@ -555,17 +566,33 @@ async function main(){
      stage('Odesílám zkontrolované nové závody');
      const sent=await run(process.execPath,['scripts/local-sync.cjs','send',`--changes=${file}`,`--confirm=${sha}`]);
      const result=JSON.parse(sent.output);atomic(path.join(directory,'sent.json'),result);
-     report.publishedNewRaces=result.byTable['public.events']?.applied||0;save();
+     const appliedEvents=result.byTable['public.events']?.applied||0;
+     const changeEvents=fs.readFileSync(file,'utf8').split('\n').filter(Boolean).map(JSON.parse).filter(r=>r.tab==='public.events');
+     const isVisibleRace=row=>row&&row.event_type!=='ride'&&row.visibility!=='hidden'&&row.status!=='cancelled';
+     let publishedNewRaces=0;
+     if(appliedEvents>0){
+      let countedFromJournal=false;
+      try{
+       const journalEntries=fs.readFileSync(`${file}.journal`,'utf8').split('\n').filter(Boolean).map(JSON.parse).filter(e=>e.tab==='public.events'&&e.op==='delete'&&e.before);
+       if(journalEntries.length){publishedNewRaces=journalEntries.filter(e=>isVisibleRace(e.before)).length;countedFromJournal=true;}
+      }catch{}
+      if(!countedFromJournal){
+       publishedNewRaces=Math.min(appliedEvents,changeEvents.filter(r=>r.op==='insert'&&isVisibleRace(r.after)).length);
+      }
+     }
+     report.publishedNewRaces=publishedNewRaces;save();
      if(result.totals.failed||result.totals.conflict||result.totals.pending||result.totals.group_held)throw Error('Část odeslání čeká na nové posouzení; potvrzení je v databázi');
      stage('Kontroluji potvrzení veřejných stránek');
-     const rows=fs.readFileSync(file,'utf8').split('\n').filter(Boolean).map(JSON.parse).filter(r=>r.tab==='public.events');
+     const rows=changeEvents.filter(r=>r.op!=='insert'||isVisibleRace(r.after));
      // The existing publication worker checks content, revisions and all locales
      // under the shared 60/day budget. Do not add an unmetered parallel checker.
      if(rows.some(r=>!/^[-a-f0-9]{36}$/.test(r.pk.id)))throw Error('Neplatný identifikátor závodu');
      // The races are saved by now; not knowing whether their pages are checked yet is no failure.
      let statuses=[];
-     try{statuses=JSON.parse(cp.execFileSync(`${BIN}/psql`,['-qAt','-v','ON_ERROR_STOP=1','-c',`select coalesce(json_agg(json_build_object('id',entity_id,'verified',status='done' and result ? 'verifiedAt')),'[]') from public.pipeline_tasks where kind='public_refresh' and entity_id in (${rows.map(r=>`'${r.pk.id}'`).join(',')})`],{encoding:'utf8',timeout:30_000,env:{...serverEnvironment(),NODE_OPTIONS:''}}));}
-     catch(e){report.publicCheckError=String(e.message).split('\n').at(-2)?.slice(0,200)??'neznámá chyba';console.warn(`Stav veřejných stránek nezjištěn: ${report.publicCheckError}`);}
+     if(rows.length){
+      try{statuses=JSON.parse(cp.execFileSync(`${BIN}/psql`,['-qAt','-v','ON_ERROR_STOP=1','-c',`select coalesce(json_agg(json_build_object('id',entity_id,'verified',status='done' and result ? 'verifiedAt')),'[]') from public.pipeline_tasks where kind='public_refresh' and entity_id in (${rows.map(r=>`'${r.pk.id}'`).join(',')})`],{encoding:'utf8',timeout:30_000,env:{...serverEnvironment(),NODE_OPTIONS:''}}));}
+      catch(e){report.publicCheckError=String(e.message).split('\n').at(-2)?.slice(0,200)??'neznámá chyba';console.warn(`Stav veřejných stránek nezjištěn: ${report.publicCheckError}`);}
+     }
      for(const row of rows)report.publicChecks.push({id:row.pk.id,slug:row.after.slug,verified:statuses.find(s=>s.id===row.pk.id)?.verified===true});
      save();
     }

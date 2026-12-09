@@ -26,7 +26,7 @@ async function main() {
   const filled = local<Held[]>(`select coalesce(json_agg(t),'[]') from (
     select e.id, e.regulations_url url, e.name, e.start_date, l.municipality, f.method, f.version, f.source_url, f.quote
     from public.events e left join public.locations l on l.id=e.location_id left join lateral (select method, version, source_url, quote from public.event_facts x where x.event_id=e.id and x.field='regulations_url' and x.status='active' and x.value #>> '{}' = e.regulations_url order by x.created_at desc limit 1) f on true
-    where e.regulations_url ~ '^https?://' and e.visibility='public' and e.merged_into_id is null and e.start_date>=current_date order by e.start_date) t`);
+    where e.regulations_url ~ '^https?://' and e.visibility='public' and e.merged_into_id is null and coalesce(e.event_type,'') <> 'ride' and e.start_date>=current_date order by e.start_date) t`);
   for (const [key, value] of Object.entries(parse(readFileSync(resolve(__dirname, "..", ".env.local"), "utf8")))) process.env[key] ??= value;
   const { createServerSupabase } = await import("../src/lib/supabase/server");
   const db = createServerSupabase();
@@ -34,7 +34,7 @@ async function main() {
   // Only races the server holds with the field still empty are of interest.
   const empty = new Set<string>();
   for (let i = 0; i < filled.length; i += 200) {
-    const { data, error } = await db.from("events").select("id").in("id", filled.slice(i, i + 200).map(row => row.id)).is("regulations_url", null).eq("visibility", "public").is("merged_into_id", null);
+    const { data, error } = await db.from("events").select("id").in("id", filled.slice(i, i + 200).map(row => row.id)).is("regulations_url", null).eq("visibility", "public").is("merged_into_id", null).or("event_type.is.null,event_type.neq.ride");
     if (error) throw Error(error.message);
     for (const row of data ?? []) empty.add(row.id);
   }

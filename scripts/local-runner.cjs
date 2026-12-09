@@ -55,6 +55,33 @@ function systemSample() {
  }catch{ /* optional */ }
  return out;
 }
+function hasAnthropicKey(root, env = process.env) {
+ if (String(env.ANTHROPIC_API_KEY || '').trim()) return true;
+ if (!root) return false;
+ try {
+  const raw = fs.readFileSync(path.join(root, '.env.local'), 'utf8');
+  try {
+   const { parse } = require('dotenv');
+   return Boolean(String(parse(raw).ANTHROPIC_API_KEY || '').trim());
+  } catch {
+   return /^ANTHROPIC_API_KEY\s*=\s*\S+/m.test(raw);
+  }
+ } catch {
+  return false;
+ }
+}
+function isPaidDetailsEnabled({ root, env = process.env, ledger = {}, now = new Date(), dayCapUsd = 0.5, monthCapUsd = 5 } = {}) {
+ if (env.LETSRACE_PAID_DETAILS === '1') return true;
+ if (!hasAnthropicKey(root, env)) return false;
+ const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Prague', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+ const month = day.slice(0, 7);
+ const holds = Object.values(ledger?.holds || {});
+ const heldDay = holds.filter(h => h && h.day === day).reduce((sum, h) => sum + Number(h.amount || 0), 0);
+ const heldMonth = holds.filter(h => h && h.month === month).reduce((sum, h) => sum + Number(h.amount || 0), 0);
+ const daySpent = Number(ledger?.days?.[day] || 0) + heldDay;
+ const monthSpent = Number(ledger?.months?.[month] || 0) + heldMonth;
+ return daySpent < dayCapUsd && monthSpent < monthCapUsd;
+}
 function managedCommand(root, override) { return override || path.join(root,'scripts/local-cycle.sh'); }
 /** Extract a clean error message from a runner log line, stripping any `!!! ` prefix. */
 function parseErrorLine(line) {
@@ -189,13 +216,14 @@ function main() {
   const browser=json(path.join(data,'pipeline-browser-status.json'),null);
   const overview=json(path.join(data,'catalogue-overview-latest.json'),null);
   const totals=overview?.summary?.filter(r=>r.key?.endsWith(':ALL')).map(r=>({season:r.key.split(':')[0],total:r.total,essentials:r.populatedEssentials}))||[];
+  const dayCapUsd=0.5,monthCapUsd=5;
   atomic(path.join(data,'monitor.json'),{version:1,at:new Date().toISOString(),pid:process.pid,root,data,
    status:health({active:!!child,paused:control.paused===true,lastOutputAt:state.lastOutputAt||now,now,lastExitCode:state.lastExitCode,deferredOnly:state.deferredOnly}),
    activeTask:state.activeTask||null,pendingTasks:state.pendingTasks||[],paused:control.paused===true,childPid:child?.pid||null,stage:state.stage,startedAt:state.startedAt||null,lastOutputAt:state.lastOutputAt||null,
    lastFinishedAt:state.lastFinishedAt||null,lastExitCode:state.lastExitCode??null,nextRunAt:state.nextRunAt,
    pipelineMode:"local-new-races",editionCoverage:json(path.join(data,'edition-coverage.json'),null),cycleResult:state.cycleResult||null,server,serverRequestRunning:state.serverRequestRunning===true,serverRequestError:state.serverRequestError||null,estimates:state.durations||{},catalogueAt:overview?.at||null,lastResult:normalizeResult(state.lastResult)||null,lastActivityResult:normalizeResult(state.lastActivityResult)||null,recent:recentResults(state.history),logPath:state.logPath||null,lastError:state.lastError||null,counters:state.counters||{},browser,totals,
-   ai:{lastRunAt:state.lastAiFinishedAt||null,month,spentUsd:ledger.months?.[month]??0,monthCapUsd:5,dayCapUsd:0.5,schedule:'Mac · úterý a pátek'},
-   paidDetailsEnabled:process.env.LETSRACE_PAID_DETAILS==='1',system,countries:['CZ','SK','DE','AT','CH','IT','PL'],interrupted:state.interrupted===true});
+   ai:{lastRunAt:state.lastAiFinishedAt||null,month,spentUsd:ledger.months?.[month]??0,monthCapUsd,dayCapUsd,schedule:'Mac · úterý a pátek'},
+   paidDetailsEnabled:isPaidDetailsEnabled({root,env:process.env,ledger,dayCapUsd,monthCapUsd}),system,countries:['CZ','SK','DE','AT','CH','IT','PL'],interrupted:state.interrupted===true});
  }
  function start(task="refresh") {
   if(child||stopping)return;
@@ -273,5 +301,5 @@ function main() {
  process.on('SIGTERM',shutdown);process.on('SIGINT',shutdown);
  save();tick();setInterval(tick,10000);
 }
-module.exports={managedCommand,health,isDeferredExit,alive,json,atomic,rememberResult,recentResults,normalizeResult,parseErrorLine};
+module.exports={managedCommand,hasAnthropicKey,isPaidDetailsEnabled,health,isDeferredExit,alive,json,atomic,rememberResult,recentResults,normalizeResult,parseErrorLine};
 if(require.main===module)main();
