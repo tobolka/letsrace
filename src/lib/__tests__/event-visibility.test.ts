@@ -215,4 +215,12 @@ describe("a calendar's heading is not a race", () => {
     expect(isJunkListingName("Kalendarz imprez rowerowych 2026")).toBe(true);
     expect(isJunkListingName("Kalendář Cup Brno")).toBe(false);
   });
+
+  it("rejects placeholder titles like (připravuje se) and TBA", async () => {
+    const { isJunkListingName, shouldHideFromMap } = await import("@/lib/event-visibility");
+    for (const title of ["(připravuje se)", "Připravuje se", "TBA", "TBD", "coming soon", "In Vorbereitung"]) {
+      expect(isJunkListingName(title)).toBe(true);
+      expect(shouldHideFromMap(title, "scheduled", "public")).toBe(true);
+    }
+  });
 });
