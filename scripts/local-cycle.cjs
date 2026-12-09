@@ -617,6 +617,12 @@ async function main(){
    }catch(e){if(interrupted)throw e;state.sendFailed=true;saveState();note(e);}
   }else{report.heldRaces=state.heldRaces??0;if(state.heldBacklog)report.heldBacklog=state.heldBacklog;}
   if(report.targetRead&&!failed){state.heldRaces=report.heldRaces;saveState();}
+  // Live 24h delivered metrics from production Supabase so the Mac Monitor matches letsrace.cz 1:1.
+  try{
+   const liveDel=await node(tsx,['scripts/update-live-delivered.ts',`--out=${path.join(data,'live-delivered.json')}`],{timeout:45_000});
+   const liveLine=liveDel.output.split('\n').find(text=>text.startsWith('live_delivered '));
+   if(liveLine)report.liveDelivered=JSON.parse(liveLine.slice(15));
+  }catch(e){console.warn(`Živé 24h metriky nespočítány: ${String(e.message).split('\n')[0].slice(0,160)}`);}
   // Edition coverage counts the live server catalogue (including manually added races), not just the Mac copy.
   const coverageFile=path.join(data,'edition-coverage.json');
   if(report.publishedNewRaces>0||dueEvery(state.editionCoverageAt,EDITION_COVERAGE_EVERY_MS)||!fs.existsSync(coverageFile)){

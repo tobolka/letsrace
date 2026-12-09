@@ -19,6 +19,19 @@ function makeStore(initial: Record<string, DbState>) {
     const state = dbs[db];
     if (!state) throw new Error(`Unknown db: ${db}`);
 
+    // Reconcile queries (series id/slug and events id/slug/fingerprint)
+    if (sql.includes("json_build_object('id', id, 'slug', slug)") && sql.includes("from public.series")) {
+      return JSON.stringify(state.series.map((r) => ({ id: r.id, slug: r.slug ?? null })));
+    }
+    if (sql.includes("json_build_object('id', id, 'slug', slug, 'fingerprint', fingerprint)") && sql.includes("from public.events")) {
+      return JSON.stringify(state.events.map((r) => ({ id: r.id, slug: r.slug ?? null, fingerprint: r.fingerprint ?? null })));
+    }
+    if (sql.includes("delete from public.events where id = any")) {
+      const delIds = new Set(Array.from(sql.matchAll(/'([^']+)'::uuid/g)).map((m) => m[1]!));
+      state.events = state.events.filter((e) => !delIds.has(String(e.id)));
+      return "";
+    }
+
     // Key queries
     if (sql.includes("json_build_array(event_id, series_id)")) {
       return JSON.stringify(state.event_series.map((r) => [r.event_id, r.series_id]));
@@ -186,6 +199,11 @@ describe("pullNewFromTarget", () => {
         merged: 1,
         hidden: 1,
       },
+      reconciled: {
+        reconciledEvents: 0,
+        reconciledSeries: 0,
+        deletedEventIds: [],
+      },
     });
 
     // All 6 tables exist in work and base now
@@ -213,10 +231,11 @@ describe("pullNewFromTarget", () => {
     expect(second).toEqual({
       inserted: { locations: 0, series: 0, events: 0, event_sources: 0, event_series: 0, event_categories: 0 },
       propagated: { merged: 0, hidden: 0 },
+      reconciled: { reconciledEvents: 0, reconciledSeries: 0, deletedEventIds: [] },
     });
   });
 
-  it("handles slug conflicts gracefully via ON CONFLICT DO NOTHING without failing", () => {
+  it("handles baseline-protected slug conflicts gracefully via ON CONFLICT DO NOTHING without failing", () => {
     const { dbs, psql } = makeStore({
       remote: {
         locations: [],
@@ -237,7 +256,7 @@ describe("pullNewFromTarget", () => {
       base: {
         locations: [],
         series: [],
-        events: [],
+        events: [{ id: "ev-local", slug: "same-slug-2027", name: "Race", visibility: "public", merged_into_id: null }],
         event_sources: [],
         event_series: [],
         event_categories: [],

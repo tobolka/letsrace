@@ -51,8 +51,11 @@ struct MonitorSnapshot: Decodable {
     }
     let at: String; let pid: Int; let root: String; let data: String
     struct EditionCoverage: Decodable { let at: String?; let season: Int?; let races: Int; let withEdition: Int; let publicRaces: Int? }
+    struct LiveDelivered: Codable { let at: String; let added24h: Int; let updated24h: Int; let withRegulations24h: Int; let totalUpcoming: Int }
+    struct DoctorSummary: Codable { let at: String; let status: String; let ok: Int; let warn: Int; let critical: Int; let headline: String }
     let paidDetailsEnabled: Bool?
     let pipelineMode: String?; let cycleResult: Cycle?; let editionCoverage: EditionCoverage?
+    let liveDelivered: LiveDelivered?; let doctor: DoctorSummary?
     let status: String; let paused: Bool; let childPid: Int?
     let stage: String?; let startedAt: Double?; let lastOutputAt: Double?
     let lastFinishedAt: Double?; let lastExitCode: Int?; let nextRunAt: Double
@@ -430,6 +433,35 @@ final class MonitorController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if let current = snapshot, !stale, current.childPid == nil, !current.paused, current.nextRunAt > 0 {
             add("Další pokus od \(time(current.nextRunAt))", size: 12, color: secondary, to: status)
         }
+        if let doctor = snapshot?.doctor {
+            let total = doctor.ok + doctor.warn + doctor.critical
+            let doctorColor: NSColor
+            let doctorText: String
+            switch doctor.status {
+            case "critical":
+                doctorColor = .systemRed
+                let detail = doctor.headline.isEmpty ? "Kritická chyba" : doctor.headline
+                doctorText = "Doctor: \(detail) (\(doctor.ok)/\(total))"
+            case "warn":
+                doctorColor = NSColor.systemOrange.blended(withFraction: 0.25, of: .black) ?? .systemOrange
+                let detail = doctor.headline.isEmpty ? "Varování" : doctor.headline
+                doctorText = "Doctor: \(detail) (\(doctor.ok)/\(total))"
+            default:
+                doctorColor = .systemGreen
+                doctorText = "Doctor: OK (\(doctor.ok)/\(total))"
+            }
+            let dot = label("●", size: 9, color: doctorColor)
+            dot.setContentHuggingPriority(.required, for: .horizontal)
+            dot.setContentCompressionResistancePriority(.required, for: .horizontal)
+            let text = label(doctorText, size: 11, bold: doctor.status != "ok", color: doctor.status == "ok" ? secondary : doctorColor)
+            text.maximumNumberOfLines = 3
+            let doctorRow = NSStackView(views: [dot, text])
+            doctorRow.orientation = .horizontal
+            doctorRow.alignment = .top
+            doctorRow.spacing = 6
+            status.addArrangedSubview(doctorRow)
+            doctorRow.widthAnchor.constraint(equalTo: status.widthAnchor).isActive = true
+        }
 
         let sources = section()
         add("1. Mac čte weby", size: 13, bold: true, to: sources)
@@ -471,7 +503,11 @@ final class MonitorController: NSObject, NSApplicationDelegate, NSMenuDelegate {
             metric(recent?.created, "Přidané závody", color: green),
             metric(recent?.updated, "Doplněné závody", color: green)
         ], in: result)
-        add("Uloženo za posledních 24 hodin", size: 10, color: secondary, to: result)
+        if let live = stale ? nil : snapshot?.liveDelivered {
+            add("Uloženo za posledních 24 hodin · \(live.withRegulations24h) s detaily · \(live.totalUpcoming) nadcházejících", size: 10, color: secondary, to: result)
+        } else {
+            add("Uloženo za posledních 24 hodin", size: 10, color: secondary, to: result)
+        }
 
         if let coverage = snapshot?.editionCoverage, let season = coverage.season, coverage.races > 0 {
             let percent = Int((100 * Double(coverage.withEdition) / Double(coverage.races)).rounded())

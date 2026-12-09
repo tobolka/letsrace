@@ -95,8 +95,13 @@ const isMain =
   (Boolean(process.argv[1]) && import.meta.url === pathToFileURL(resolve(process.argv[1]!)).href);
 
 if (isMain) {
-  main().catch((error) => {
-    console.error(error instanceof Error ? error.message : String(error));
-    process.exitCode = 1;
-  });
+  main()
+    .then(() => {
+      // Orphaned timed-out fetches must not hold the CLI process open after the result is printed.
+      process.exit(0);
+    })
+    .catch((error) => {
+      console.error(error instanceof Error ? error.message : String(error));
+      process.exit(1);
+    });
 }

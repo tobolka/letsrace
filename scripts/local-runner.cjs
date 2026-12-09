@@ -89,6 +89,36 @@ function parseErrorLine(line) {
  if (!/^!!! |^Error:|^error:/i.test(raw)) return null;
  return raw.replace(/^!!!\s*/, '').slice(0, 500) || null;
 }
+function freshLiveDelivered(raw, now = Date.now()) {
+ if (!raw || typeof raw !== 'object' || typeof raw.at !== 'string') return null;
+ const atMs = Date.parse(raw.at);
+ if (!Number.isFinite(atMs)) return null;
+ const age = now - atMs;
+ if (age < -60_000 || age >= 2 * 60 * 60_000) return null;
+ if (typeof raw.added24h !== 'number' || typeof raw.updated24h !== 'number') return null;
+ return raw;
+}
+function mergeLiveDelivered(recent, raw, now = Date.now()) {
+ const liveDelivered = freshLiveDelivered(raw, now);
+ if (!liveDelivered) return { recent, liveDelivered: null };
+ return {
+  recent: { ...recent, created: liveDelivered.added24h, updated: liveDelivered.updated24h },
+  liveDelivered,
+ };
+}
+function compactDoctor(raw) {
+ if (!raw || typeof raw !== 'object' || !raw.at || !raw.status) return null;
+ const checks = Array.isArray(raw.checks) ? raw.checks : [];
+ const counts = raw.counts && typeof raw.counts === 'object' ? raw.counts : {};
+ const ok = Number(counts.ok ?? checks.filter(c => c?.status === 'ok').length);
+ const warn = Number(counts.warn ?? checks.filter(c => c?.status === 'warn').length);
+ const critical = Number(counts.critical ?? checks.filter(c => c?.status === 'critical').length);
+ const firstIssue =
+  checks.find(c => c?.status === 'critical' && typeof c.summary === 'string' && c.summary.trim()) ||
+  checks.find(c => c?.status === 'warn' && typeof c.summary === 'string' && c.summary.trim());
+ const headline = firstIssue?.summary?.trim() || 'Vše v pořádku';
+ return { at: raw.at, status: raw.status, ok, warn, critical, headline };
+}
 function main() {
  const root = path.resolve(__dirname, '..');
  const data = process.env.LETSRACE_DATA_DIR || path.join(os.homedir(),'Library/Application Support/LetsRace/data');
@@ -216,12 +246,14 @@ function main() {
   const browser=json(path.join(data,'pipeline-browser-status.json'),null);
   const overview=json(path.join(data,'catalogue-overview-latest.json'),null);
   const totals=overview?.summary?.filter(r=>r.key?.endsWith(':ALL')).map(r=>({season:r.key.split(':')[0],total:r.total,essentials:r.populatedEssentials}))||[];
+  const { recent, liveDelivered } = mergeLiveDelivered(recentResults(state.history, now), json(path.join(data,'live-delivered.json'),null), now);
+  const doctor = compactDoctor(json(path.join(data,'doctor-latest.json'),null));
   const dayCapUsd=0.5,monthCapUsd=5;
   atomic(path.join(data,'monitor.json'),{version:1,at:new Date().toISOString(),pid:process.pid,root,data,
    status:health({active:!!child,paused:control.paused===true,lastOutputAt:state.lastOutputAt||now,now,lastExitCode:state.lastExitCode,deferredOnly:state.deferredOnly}),
    activeTask:state.activeTask||null,pendingTasks:state.pendingTasks||[],paused:control.paused===true,childPid:child?.pid||null,stage:state.stage,startedAt:state.startedAt||null,lastOutputAt:state.lastOutputAt||null,
    lastFinishedAt:state.lastFinishedAt||null,lastExitCode:state.lastExitCode??null,nextRunAt:state.nextRunAt,
-   pipelineMode:"local-new-races",editionCoverage:json(path.join(data,'edition-coverage.json'),null),cycleResult:state.cycleResult||null,server,serverRequestRunning:state.serverRequestRunning===true,serverRequestError:state.serverRequestError||null,estimates:state.durations||{},catalogueAt:overview?.at||null,lastResult:normalizeResult(state.lastResult)||null,lastActivityResult:normalizeResult(state.lastActivityResult)||null,recent:recentResults(state.history),logPath:state.logPath||null,lastError:state.lastError||null,counters:state.counters||{},browser,totals,
+   pipelineMode:"local-new-races",editionCoverage:json(path.join(data,'edition-coverage.json'),null),liveDelivered,doctor,cycleResult:state.cycleResult||null,server,serverRequestRunning:state.serverRequestRunning===true,serverRequestError:state.serverRequestError||null,estimates:state.durations||{},catalogueAt:overview?.at||null,lastResult:normalizeResult(state.lastResult)||null,lastActivityResult:normalizeResult(state.lastActivityResult)||null,recent,logPath:state.logPath||null,lastError:state.lastError||null,counters:state.counters||{},browser,totals,
    ai:{lastRunAt:state.lastAiFinishedAt||null,month,spentUsd:ledger.months?.[month]??0,monthCapUsd,dayCapUsd,schedule:'Mac · úterý a pátek'},
    paidDetailsEnabled:isPaidDetailsEnabled({root,env:process.env,ledger,dayCapUsd,monthCapUsd}),system,countries:['CZ','SK','DE','AT','CH','IT','PL'],interrupted:state.interrupted===true});
  }
@@ -301,5 +333,5 @@ function main() {
  process.on('SIGTERM',shutdown);process.on('SIGINT',shutdown);
  save();tick();setInterval(tick,10000);
 }
-module.exports={managedCommand,hasAnthropicKey,isPaidDetailsEnabled,health,isDeferredExit,alive,json,atomic,rememberResult,recentResults,normalizeResult,parseErrorLine};
+module.exports={managedCommand,hasAnthropicKey,isPaidDetailsEnabled,health,isDeferredExit,alive,json,atomic,rememberResult,recentResults,normalizeResult,parseErrorLine,freshLiveDelivered,mergeLiveDelivered,compactDoctor};
 if(require.main===module)main();

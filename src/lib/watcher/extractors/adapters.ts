@@ -1,4 +1,9 @@
 import { readSkMp } from "@/lib/watcher/extractors/sk-mp";
+import { parseZavodniCasomira } from "@/lib/watcher/extractors/zavodnicasomira";
+import { parseVychodRoadLiga } from "@/lib/watcher/extractors/vychodroadliga";
+import { parseRoadStage } from "@/lib/watcher/extractors/roadstage";
+import { parseSpmtb } from "@/lib/watcher/extractors/spmtb";
+import { parseZlmtb } from "@/lib/watcher/extractors/zlmtb";
 import { parsePpkBike } from "@/lib/watcher/extractors/ppkbike";
 import { parseRaceTime } from "@/lib/watcher/extractors/racetime";
 import { isNakoleUrl, parseNakole } from "@/lib/watcher/extractors/nakole";
@@ -1450,6 +1455,54 @@ export async function extractWithAdapter(
       return { events: [], strategy: "adapter:pyoraily-skip" };
     }
     return { events: parseKultainenKampi(url, html), strategy: "adapter:kampi" };
+  }
+  if (host === "zavodnicasomira.cz" || host === "www.zavodnicasomira.cz") {
+    try {
+      const path = new URL(url).pathname.replace(/\/$/, "") || "/";
+      if (path !== "/zavody" && path !== "/") {
+        return { events: [], strategy: "adapter:zavodnicasomira-skip" };
+      }
+    } catch {
+      return { events: [], strategy: "adapter:zavodnicasomira-skip" };
+    }
+    return { events: parseZavodniCasomira(url, html), strategy: "adapter:zavodnicasomira" };
+  }
+  if (host.includes("vychodroadliga.sk") || host.includes("vychodroadliga.eu")) {
+    try {
+      const path = new URL(url).pathname.replace(/\/$/, "") || "/";
+      if (path !== "/preteky" && path !== "/") {
+        return { events: [], strategy: "adapter:vrl-skip" };
+      }
+    } catch {
+      return { events: [], strategy: "adapter:vrl-skip" };
+    }
+    return { events: parseVychodRoadLiga(url, html), strategy: "adapter:vrl" };
+  }
+  if (host.includes("roadstage.cz")) {
+    const events = parseRoadStage(url, html);
+    return { events, strategy: events.length ? "adapter:roadstage" : "adapter:roadstage-skip" };
+  }
+  if (host.includes("spmtb.cz")) {
+    try {
+      const path = new URL(url).pathname.replace(/\/$/, "") || "/";
+      if (path !== "/" && !/^\/kalendar-zavodu(?:\/seznam(?:\/stranka\/\d+)?)?$/i.test(path)) {
+        return { events: [], strategy: "adapter:spmtb-skip" };
+      }
+    } catch {
+      return { events: [], strategy: "adapter:spmtb-skip" };
+    }
+    return { events: await parseSpmtb(url, html), strategy: "adapter:spmtb" };
+  }
+  if (host.includes("zlmtb.com")) {
+    try {
+      const path = new URL(url).pathname.replace(/\/$/, "") || "/";
+      if (path !== "/" && path !== "/harmonogram") {
+        return { events: [], strategy: "adapter:zlmtb-skip" };
+      }
+    } catch {
+      return { events: [], strategy: "adapter:zlmtb-skip" };
+    }
+    return { events: await parseZlmtb(url, html), strategy: "adapter:zlmtb" };
   }
   return null;
 }

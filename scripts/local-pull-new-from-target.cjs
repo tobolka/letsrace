@@ -7,6 +7,7 @@
  *   pullNewFromTarget(remoteDb, { work: 'letsrace', base: 'letsrace_baseline' });
  */
 const { execFileSync } = require('node:child_process');
+const { reconcileLocalDuplicates } = require('./reconcile-local-split-brain.cjs');
 
 const BIN = process.env.LOCAL_PG_BIN ?? '/opt/homebrew/opt/postgresql@17/bin';
 const ENV = { ...process.env, LC_ALL: 'en_US.UTF-8', PGTZ: 'UTC' };
@@ -138,11 +139,14 @@ function propagateHidden(psql, db, ids) {
 }
 
 /**
- * Copy missing rows for TABLES in dependency order from remoteDb into work and base,
- * and propagate merged_into_id and visibility = 'hidden' to existing events.
+ * Reconcile local-only split-brain duplicates, copy missing rows for TABLES in
+ * dependency order from remoteDb into work and base, and propagate merged_into_id
+ * and visibility = 'hidden' to existing events.
  */
 function pullNewFromTarget(remoteDb, { work = 'letsrace', base = 'letsrace_baseline', psql = defaultPsql } = {}) {
   if (!remoteDb) throw Error('remoteDb is required');
+
+  const reconciled = reconcileLocalDuplicates(remoteDb, { work, base, psql });
 
   const inserted = {};
   let workExistingEventIds = new Set();
@@ -212,6 +216,7 @@ function pullNewFromTarget(remoteDb, { work = 'letsrace', base = 'letsrace_basel
   return {
     inserted,
     propagated: { merged, hidden },
+    reconciled,
   };
 }
 
