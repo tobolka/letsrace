@@ -30,11 +30,13 @@ const commonSecurityHeaders = [
 ];
 
 const securityHeaders = [
-  { key: "X-Frame-Options", value: "DENY" },
   ...commonSecurityHeaders,
   {
     key: "Content-Security-Policy",
-    value: [...cspDirectives, "frame-ancestors 'none'"].join("; "),
+    value: [
+      ...cspDirectives,
+      "frame-ancestors 'self' https://www.radektobolka.com https://radektobolka.com http://localhost:3030",
+    ].join("; "),
   },
 ];
 
