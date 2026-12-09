@@ -206,7 +206,6 @@ import {
   parseHouffaGravel,
   parseKingOfTheLake,
   parseKlatovyXco,
-  parseLetapeCzech,
   parseParisRoubaix,
   parsePuritoAndorra,
   parseQuebrantahuesos,
@@ -217,6 +216,16 @@ import {
   parseUciCxWorldCup,
   parseUecCalendar,
 } from "@/lib/watcher/extractors/road-cx-gravel";
+import { parseLocalSeriesOfDownhill } from "@/lib/watcher/extractors/localseriesofdownhill";
+import { parseBikeParadise } from "@/lib/watcher/extractors/bike-paradise";
+import { parseCzEnduro } from "@/lib/watcher/extractors/czenduro";
+import { parseCyklomaratonTour } from "@/lib/watcher/extractors/cyklomaratontour";
+import { enrichLetapeCzech, parseLetapeCzech } from "@/lib/watcher/extractors/letapeczech";
+import { parseBlinduro } from "@/lib/watcher/extractors/blinduro";
+import { parseVinohradskeSlapky } from "@/lib/watcher/extractors/vinohradskeslapky";
+import { parseCyklomastale } from "@/lib/watcher/extractors/cyklomastale";
+import { parseBikeCeladna } from "@/lib/watcher/extractors/bikeceladna";
+import { parseBavsesportem } from "@/lib/watcher/extractors/bavsesportem";
 import * as cheerio from "cheerio";
 
 type AdapterResult = { events: ParsedEvent[]; strategy: string };
@@ -1429,7 +1438,7 @@ export async function extractWithAdapter(
   }
   if (host.includes("letapeczech.cz")) {
     if (!isBareHome(url)) return { events: [], strategy: "adapter:letape-skip" };
-    return { events: parseLetapeCzech(url, html), strategy: "adapter:letape-cz" };
+    return { events: await enrichLetapeCzech(parseLetapeCzech(url, html)), strategy: "adapter:letape-cz" };
   }
   if (host.includes("houffagravel.be")) {
     try {
@@ -1503,6 +1512,42 @@ export async function extractWithAdapter(
       return { events: [], strategy: "adapter:zlmtb-skip" };
     }
     return { events: await parseZlmtb(url, html), strategy: "adapter:zlmtb" };
+  }
+  if (host.includes("localseriesofdownhill.com")) {
+    const events = await parseLocalSeriesOfDownhill(url, html);
+    return { events, strategy: events.length ? "adapter:localseriesofdownhill" : "adapter:localseriesofdownhill-skip" };
+  }
+  if (host.includes("bike-paradise.cz")) {
+    if (!isBareHome(url)) return { events: [], strategy: "adapter:bike-paradise-skip" };
+    return { events: parseBikeParadise(url, html), strategy: "adapter:bike-paradise" };
+  }
+  if (host.includes("czenduro.cz")) {
+    const events = await parseCzEnduro(url, html);
+    return { events, strategy: events.length ? "adapter:czenduro" : "adapter:czenduro-skip" };
+  }
+  if (host.includes("cyklomaratontour.cz")) {
+    if (!isBareHome(url)) return { events: [], strategy: "adapter:cyklomaratontour-skip" };
+    return { events: parseCyklomaratonTour(url, html), strategy: "adapter:cyklomaratontour" };
+  }
+  if (host.includes("blinduro.com")) {
+    const events = await parseBlinduro(url, html);
+    return { events, strategy: events.length ? "adapter:blinduro" : "adapter:blinduro-skip" };
+  }
+  if (host === "doksy.vinohradskeslapky.com" || host === "www.doksy.vinohradskeslapky.com") {
+    const events = await parseVinohradskeSlapky(url, html);
+    return { events, strategy: events.length ? "adapter:vinohradskeslapky" : "adapter:vinohradskeslapky-skip" };
+  }
+  if (host.includes("cyklomastale.cz")) {
+    const events = parseCyklomastale(url, html);
+    return { events, strategy: events.length ? "adapter:cyklomastale" : "adapter:cyklomastale-skip" };
+  }
+  if (host.includes("bikeceladna.cz")) {
+    const events = parseBikeCeladna(url, html);
+    return { events, strategy: events.length ? "adapter:bikeceladna" : "adapter:bikeceladna-skip" };
+  }
+  if (host.includes("bavsesportem.cz")) {
+    const events = await parseBavsesportem(url, html);
+    return { events, strategy: events.length ? "adapter:bavsesportem" : "adapter:bavsesportem-skip" };
   }
   return null;
 }
