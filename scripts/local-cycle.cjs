@@ -471,6 +471,8 @@ async function main(){
   await upkeep('venueCoordinates','venueCoordinatesAt',12*HOUR,'Doplňuji souřadnice míst konání z propozic',['scripts/fill-venue-coordinates.ts','--apply','--max=100'],420,{},true);
   // Age classes the regulations name join the guessed set, so the header never shows fewer than the document.
   await upkeep('regulationAges','regulationAgesAt',HOUR,'Doplňuji věkové kategorie z propozic',['scripts/fill-practical-ages.ts'],300,{},true);
+  // Read regulations PDFs/pages directly on prod for races whose categories are still guessed/empty.
+  await upkeep('regulationDocAges','regulationDocAgesAt',4*HOUR,'Čtu věkové kategorie přímo z PDF propozic',['scripts/fill-regulation-ages.ts','--apply','--require-regulations','--max=120',`--countries=${COUNTRIES}`],420,{},true);
   // International races keep children's classes only where their own documents name them.
   await upkeep('internationalKids','internationalKidsAt',24*HOUR,'Hlídám dětské kategorie u mezinárodních závodů',['scripts/fix-international-kids.ts','--apply'],180,{},true);
   // The UCI calendar for our countries: class, website, categories and e-mail; new UCI races through the review gates.

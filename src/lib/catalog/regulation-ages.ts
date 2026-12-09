@@ -405,6 +405,8 @@ export async function fillRegulationAgeCategories(opts?: {
   max?: number;
   dryRun?: boolean;
   countries?: string[];
+  /** Only target races that already have a regulations_url. */
+  requireRegulationsUrl?: boolean;
   /** Only these races, read again even if asked recently. */
   ids?: string[];
   log?: (line: string) => void;
@@ -434,8 +436,10 @@ export async function fillRegulationAgeCategories(opts?: {
       .or("event_type.is.null,event_type.neq.ride")
       .in("status", [...ACTIVE_EVENT_STATUSES])
       .gte("start_date", today)
-      .or("age_categories.is.null,age_categories.eq.{},age_confidence.is.null,age_confidence.eq.default,age_confidence.eq.previous")
-      .or("regulations_url.not.is.null,website_url.not.is.null")
+      .or("age_categories.is.null,age_categories.eq.{},age_confidence.is.null,age_confidence.eq.default,age_confidence.eq.previous");
+    if (opts?.requireRegulationsUrl) query = query.not("regulations_url", "is", null);
+    else query = query.or("regulations_url.not.is.null,website_url.not.is.null");
+    query = query
       .order("start_date", { ascending: true })
       .order("id", { ascending: true })
       .range(from, from + PAGE - 1);
