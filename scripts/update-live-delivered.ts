@@ -118,7 +118,7 @@ export function summarizeLiveDelivered(
 async function fetchPaginatedEvents(
   columns: string,
   todayIso: string,
-  applyFilter: (query: any) => any,
+  applyFilter: <T extends { gte: (col: string, val: string) => T; lt: (col: string, val: string) => T }>(query: T) => T,
 ): Promise<LiveDeliveredRow[]> {
   const db = createServerSupabase();
   const rows: LiveDeliveredRow[] = [];

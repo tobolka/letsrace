@@ -4,7 +4,7 @@ import { parseZavodniCasomira } from "@/lib/watcher/extractors/zavodnicasomira";
 import { parseVychodRoadLiga } from "@/lib/watcher/extractors/vychodroadliga";
 import { parseRoadStage } from "@/lib/watcher/extractors/roadstage";
 import { parseSpmtb, parseSpmtbHtml } from "@/lib/watcher/extractors/spmtb";
-import { parseZlmtb, parseZlmtbHarmonogram } from "@/lib/watcher/extractors/zlmtb";
+import { parseZlmtbHarmonogram } from "@/lib/watcher/extractors/zlmtb";
 import * as httpMod from "@/lib/watcher/http";
 
 const ZAVODNICASOMIRA_RSC_HTML = (() => {
