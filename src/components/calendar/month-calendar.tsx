@@ -8,7 +8,7 @@ import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/compon
 import { useSavedRaceIds } from "@/hooks/use-saved-races";
 import { PlannedRaceMarker, PLANNED_RACE_SURFACE, PLANNED_RACE_SELECTED } from "@/components/race/planned-race-marker";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { dateFnsLocale } from "@/lib/i18n/dates";
+import { dateFnsLocale, formatDayHeading } from "@/lib/i18n/dates";
 import { messagesFor } from "@/lib/i18n/messages";
 import { addMonths, monthGrid, monthStart } from "@/lib/plan-month";
 import { formatIsoDate, parseIsoDate } from "@/lib/planner";
@@ -415,7 +415,7 @@ export function MonthCalendar({
                       onClick={() => setOpen({ kind: "day", iso: day.iso, detailId: null })}
                     >
                       <ChevronLeft data-icon="inline-start" />
-                      {format(parseISO(day.iso), "EEEE d. MMMM", { locale: df })}
+                      {formatDayHeading(day.iso, locale)}
                     </Button>
                     {renderDetail(open.detailId, close)}
                   </div>
@@ -451,7 +451,7 @@ export function MonthCalendar({
                 onClick={() => setPhoneDetail(null)}
               >
                 <ChevronLeft data-icon="inline-start" />
-                {format(parseISO(activeDay), "EEEE d. MMMM", { locale: df })}
+                {formatDayHeading(activeDay, locale)}
               </Button>
               {renderDetail(phoneDetail, () => setPhoneDetail(null))}
             </div>
@@ -459,7 +459,7 @@ export function MonthCalendar({
             <>
               {/* Stays in view while the day's races scroll under it. */}
               <div className="sticky top-0 z-10 border-b bg-background px-4 py-2.5 text-sm font-semibold first-letter:uppercase">
-                {format(parseISO(activeDay), "EEEE d. MMMM", { locale: df })}
+                {formatDayHeading(activeDay, locale)}
                 <span className="ml-2 font-normal text-muted-foreground tabular-nums">{byDay.get(activeDay)?.length ?? 0}</span>
               </div>
               {(byDay.get(activeDay) ?? []).length === 0 ? (

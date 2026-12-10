@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { format, parseISO } from "date-fns";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { CalendarDays, CalendarOff, History, List, MapPinned, Sheet, Undo2 } from "lucide-react";
 import { PlanAgenda } from "@/components/account/plan-agenda";
@@ -12,7 +11,7 @@ import { MonthToolbar } from "@/components/calendar/month-calendar";
 import { PlanRaces } from "@/components/account/plan-races";
 import { Button } from "@/components/ui/button";
 import { Segmented, SegmentedItem } from "@/components/ui/segmented";
-import { dateFnsLocale } from "@/lib/i18n/dates";
+import { formatDayHeading } from "@/lib/i18n/dates";
 import { messagesFor } from "@/lib/i18n/messages";
 import { todayIso } from "@/lib/date-presets";
 import { monthStart } from "@/lib/plan-month";
@@ -165,7 +164,6 @@ function DayBar({
   floating?: boolean;
 }) {
   const t = messagesFor(locale);
-  const df = dateFnsLocale(locale);
   const mapParams = new URLSearchParams({ dateFrom: day, dateTo: day });
   const [draft, setDraft] = useState(note ?? "");
   const [editing, setEditing] = useState(false);
@@ -173,7 +171,7 @@ function DayBar({
   return (
     <div className={floating ? "flex w-64 max-w-[calc(100vw-1.5rem)] flex-col gap-1 p-2 text-sm" : "flex flex-wrap items-center gap-2 border-t px-4 py-2 text-sm"}>
       <span className="tabular-nums text-muted-foreground first-letter:uppercase">
-        {format(parseISO(day), "EEEE d. MMMM", { locale: df })}
+        {formatDayHeading(day, locale)}
       </span>
       <Button asChild variant={floating ? "ghost" : "outline"} size="sm" className={floating ? "justify-start" : undefined}>
         <Link href={`/${locale}?${mapParams}`}>

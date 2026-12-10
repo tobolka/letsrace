@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { dateFnsLocale } from "@/lib/i18n/dates";
+import { dateFnsLocale, formatDayHeading } from "@/lib/i18n/dates";
 import { messagesFor } from "@/lib/i18n/messages";
 import { todayIso } from "@/lib/date-presets";
 
@@ -40,7 +40,7 @@ export function DayPickerButton({
           <Button type="button" variant="outline" aria-label={t.discoverPickDay}>
             <CalendarDays data-icon="inline-start" />
             <span className="first-letter:uppercase">
-              {value ? format(parseISO(value), "EEEE d. MMMM", { locale: df }) : t.discoverNext30}
+              {value ? formatDayHeading(value, locale) : t.discoverNext30}
             </span>
           </Button>
         </PopoverTrigger>

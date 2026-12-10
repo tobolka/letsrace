@@ -16,39 +16,47 @@ import { loadCatalogue } from "@/lib/load-catalogue";
  * and closing it then just drops the parameter — there is nothing to go back to.
  */
 export function useRaceParam() {
-  const [slug, setSlug] = useQueryState("e", parseAsString.withDefault(""));
+  const [rawSlug, setSlug] = useQueryState("e", parseAsString.withDefault(""));
+  // Close synchronously on the click frame instead of waiting for history.back()
+  // / router sync to clear `?e=`, so the card disappears with zero lag.
+  const [closingSlug, setClosingSlug] = useState<string | null>(null);
   const pushed = useRef(false);
+
+  const slug = closingSlug && closingSlug === rawSlug ? "" : rawSlug;
 
   // Back already took the entry away; nothing is left to step over.
   useEffect(() => {
-    if (!slug) pushed.current = false;
-  }, [slug]);
+    if (!rawSlug) pushed.current = false;
+  }, [rawSlug]);
 
   const open = useCallback(
     (next: string) => {
-      if (next === slug) return;
-      const push = !slug;
+      setClosingSlug(null);
+      if (next === rawSlug) return;
+      const push = !rawSlug;
       if (push) pushed.current = true;
       void setSlug(next, { history: push ? "push" : "replace" });
     },
-    [slug, setSlug],
+    [rawSlug, setSlug],
   );
 
   const close = useCallback(() => {
     if (!slug) return;
+    setClosingSlug(rawSlug);
     if (pushed.current) {
       pushed.current = false;
       window.history.back();
       return;
     }
     void setSlug(null);
-  }, [slug, setSlug]);
+  }, [slug, rawSlug, setSlug]);
 
   /** Closes in place, for a card that hands over to something else (a series). */
   const drop = useCallback(() => {
+    setClosingSlug(rawSlug || null);
     pushed.current = false;
     void setSlug(null);
-  }, [setSlug]);
+  }, [rawSlug, setSlug]);
 
   return { slug, open, close, drop };
 }

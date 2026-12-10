@@ -46,7 +46,7 @@ export function PlaceSearch({
               variant="secondary"
               size="sm"
               aria-label={messages.search}
-              className={cn("rounded-r-none border-r-0", ACTIVE_CHIP)}
+              className={cn("rounded-r-none", ACTIVE_CHIP)}
             >
               <Search />
               <span className="max-w-[8rem] truncate">{q.trim()}</span>
@@ -59,7 +59,7 @@ export function PlaceSearch({
           variant="secondary"
           size="icon-sm"
           aria-label={messages.clearFilter}
-          className={cn("rounded-l-none border-l border-l-foreground/15", ACTIVE_CHIP)}
+          className={cn("rounded-l-none", ACTIVE_CHIP)}
           onClick={() => onQ("")}
         >
           <X />

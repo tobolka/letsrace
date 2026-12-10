@@ -28,16 +28,42 @@ export function planRaceDates(
     : formatter.format(start);
 }
 
+/** Czech, Slovak and German write ordinal days with a dot ("3. dubna"); English and Polish do not ("3 April"). */
+export function usesDottedDay(locale: string): boolean {
+  const l = asLocale(locale);
+  return l === "cs" || l === "sk" || l === "de";
+}
+
 /**
- * "18 May", or "18 May 2025" for a race outside the current year — without the
- * year, a race from last spring in an any-date list read as one still to come.
+ * Long race date for detail cards: "Fri 8 January 2027 – 10 January" in English,
+ * "pá 8. ledna 2027 – 10. ledna" in Czech.
+ */
+export function formatRaceDateLong(startDate: string, endDate: string | null | undefined, locale: string): string {
+  const df = dateFnsLocale(locale);
+  const dotted = usesDottedDay(locale);
+  const startFmt = dotted ? "EEE d. MMMM yyyy" : "EEE d MMMM yyyy";
+  const endFmt = dotted ? "d. MMMM" : "d MMMM";
+  const base = format(parseISO(startDate), startFmt, { locale: df });
+  return endDate && endDate !== startDate ? `${base} – ${format(parseISO(endDate), endFmt, { locale: df })}` : base;
+}
+
+/** Day heading in calendars and pickers: "Friday 8 January" (en) / "pátek 8. ledna" (cs). */
+export function formatDayHeading(isoDate: string, locale: string): string {
+  const fmt = usesDottedDay(locale) ? "EEEE d. MMMM" : "EEEE d MMMM";
+  return format(parseISO(isoDate), fmt, { locale: dateFnsLocale(locale) });
+}
+
+/**
+ * "18 May" / "18. kvě", or with year for a race outside the current year —
+ * without the year, a race from last spring in an any-date list read as one still to come.
  */
 export function compactRaceDates(
   event: { startDate: string; endDate?: string | null },
   locale: string,
   now = new Date(),
 ) {
-  const date = (value: string) => format(parseISO(value), "d MMM", { locale: dateFnsLocale(locale) });
+  const fmt = usesDottedDay(locale) ? "d. MMM" : "d MMM";
+  const date = (value: string) => format(parseISO(value), fmt, { locale: dateFnsLocale(locale) });
   const last = event.endDate && event.endDate !== event.startDate ? event.endDate : event.startDate;
   const range = date(event.startDate) + (last !== event.startDate ? `–${date(last)}` : "");
   return otherYear(last, now) ? `${range} ${last.slice(0, 4)}` : range;

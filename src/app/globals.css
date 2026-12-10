@@ -622,7 +622,10 @@ time,
     @apply block w-full min-w-0 truncate text-sm font-medium leading-snug;
   }
   .race-row-meta {
-    @apply flex min-w-0 items-center gap-2 whitespace-nowrap text-xs leading-relaxed max-md:leading-snug;
+    @apply flex min-w-0 items-center gap-1.5 whitespace-nowrap text-xs leading-snug;
+  }
+  .race-row-sep {
+    @apply shrink-0 text-muted-foreground/55;
   }
   .race-row-date {
     @apply shrink-0 font-medium tabular-nums;
@@ -940,4 +943,24 @@ time,
   [data-slot="alert-dialog-content"][data-state="closed"] {
     animation: overlay-fade-out 90ms ease both;
   }
+}
+
+/* Subtle thin scrollbar for floating cards and panels so it never clashes with content. */
+.subtle-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklch, var(--foreground) 18%, transparent) transparent;
+}
+.subtle-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.subtle-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.subtle-scroll::-webkit-scrollbar-thumb {
+  background-color: color-mix(in oklch, var(--foreground) 18%, transparent);
+  border-radius: 9999px;
+}
+.subtle-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in oklch, var(--foreground) 30%, transparent);
 }

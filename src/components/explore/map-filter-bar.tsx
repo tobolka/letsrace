@@ -113,7 +113,7 @@ function FilterChipDropdown({
             aria-label={`${label} ${value ?? ""}`.trim()}
             className={cn(
               "max-md:h-11 [@media(pointer:coarse)]:h-11",
-              active && cn("rounded-r-none border-r-0", ACTIVE_CHIP),
+              active && cn("rounded-r-none", ACTIVE_CHIP),
             )}
           >
             <Icon />
@@ -143,7 +143,7 @@ function FilterChipDropdown({
           variant="secondary"
           size="icon-sm"
           aria-label={`${clearLabel} ${label}`}
-          className={cn("rounded-l-none border-l border-l-foreground/15 max-md:size-11 [@media(pointer:coarse)]:size-11", ACTIVE_CHIP)}
+          className={cn("rounded-l-none max-md:size-11 [@media(pointer:coarse)]:size-11", ACTIVE_CHIP)}
           onClick={onClear}
         >
           <X />

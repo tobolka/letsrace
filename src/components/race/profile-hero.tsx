@@ -15,6 +15,7 @@ export function ProfileHero({
   iconUrl,
   fallbackIcon,
   accentColor,
+  eyebrow,
   title,
   badge,
   subtitle,
@@ -28,6 +29,8 @@ export function ProfileHero({
   fallbackIcon: ReactNode;
   /** Subtle tint for the cover fallback when no og:image is available. */
   accentColor?: string;
+  /** Optional kind indicator above the title (e.g. "Series" pill so a series page never reads as a single race). */
+  eyebrow?: ReactNode;
   title: ReactNode;
   /** Optional inline badge (e.g. verified organiser shield) right after the title. */
   badge?: ReactNode;
@@ -116,6 +119,7 @@ export function ProfileHero({
       </div>
 
       {/* Open header body directly on the page background */}
+      {eyebrow ? <div className="mb-2">{eyebrow}</div> : null}
       <div className="flex items-start gap-2">
         <h1
           data-page-title

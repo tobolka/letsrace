@@ -1,6 +1,5 @@
 "use client";
 
-import { format, parseISO } from "date-fns";
 import { Calendar, ChartNoAxesColumnIncreasing, MapPin, Trophy, UserRound } from "lucide-react";
 import { googleDirectionsUrl, type DetailLink } from "@/components/explore/event-detail-model";
 import { ExplainedBadge, ExplainedHint } from "@/components/explore/explained-badge";
@@ -14,7 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RaceActions } from "@/components/race/race-actions";
 import { Button } from "@/components/ui/button";
 import type { EventListItem } from "@/lib/events";
-import { dateFnsLocale } from "@/lib/i18n/dates";
+import { formatRaceDateLong } from "@/lib/i18n/dates";
 import { asLocale, messagesFor, type Locale } from "@/lib/i18n/messages";
 import { localePath } from "@/lib/localized-paths";
 import { daysUntilLabel } from "@/lib/race-countdown";
@@ -73,15 +72,10 @@ export function EmbeddedBody({
   checkedText: string | null;
 }) {
   const t = messagesFor(locale);
-  const df = dateFnsLocale(locale);
   const onMap = showOnMap && event.location?.lat != null && event.location?.lng != null;
   // The map with this race open; the map flies to a race it is opened with.
   const mapHref = `${localePath(locale)}?e=${encodeURIComponent(event.slug)}`;
-  const dateLabel =
-    format(parseISO(event.startDate), "EEE d. MMMM yyyy", { locale: df }) +
-    (event.endDate && event.endDate !== event.startDate
-      ? ` – ${format(parseISO(event.endDate), "d. MMMM", { locale: df })}`
-      : "");
+  const dateLabel = formatRaceDateLong(event.startDate, event.endDate, locale);
   const card = variant === "card";
   const countdown = event.status === "cancelled" ? null : daysUntilLabel(event.startDate, locale);
   // The place itself on Google Maps (the Navigate button plans the drive).

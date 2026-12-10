@@ -80,10 +80,20 @@ export function EventRowBody({
           <span className="race-row-name" data-series-race={seriesRound ? event.slug : undefined}>{event.name}</span>
           <span className="race-row-meta" data-series-race={seriesRound ? event.slug : undefined}>
             <time dateTime={event.startDate} className="race-row-date">{dateLabel}</time>
-            {past ? <span className="race-row-place">{t.racePast}</span> : null}
+            {past ? (
+              <>
+                <span aria-hidden className="race-row-sep">·</span>
+                <span className="race-row-place">{t.racePast}</span>
+              </>
+            ) : null}
             {event.ageMatch === "possible" ? <UnconfirmedAges locale={locale} /> : null}
             {tags}
-            <span className="race-row-place" title={metadataLabel}>{metadataLabel}</span>
+            {metadataLabel ? (
+              <>
+                <span aria-hidden className="race-row-sep">·</span>
+                <span className="race-row-place" title={metadataLabel}>{metadataLabel}</span>
+              </>
+            ) : null}
             {distanceLabel ? (
               <ExplainedHint explanation={t.distanceFromOrigin} className="race-row-distance">
                 ↗ {distanceLabel}
@@ -128,11 +138,21 @@ export function EventRowBody({
         >
           <span className={cn("block min-w-0", wrapName ? "line-clamp-2 break-words" : "truncate")}>{event.name}</span>
         </ItemTitle>
-        <span className="flex min-w-0 items-center gap-2 whitespace-nowrap text-xs leading-relaxed max-md:leading-snug">
+        <span className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-xs leading-snug">
           <time dateTime={event.startDate} className="shrink-0 font-medium tabular-nums">{dateLabel}</time>
-          {past ? <span className="shrink-0 text-muted-foreground">{t.racePast}</span> : null}
+          {past ? (
+            <>
+              <span aria-hidden className="shrink-0 text-muted-foreground/55">·</span>
+              <span className="shrink-0 text-muted-foreground">{t.racePast}</span>
+            </>
+          ) : null}
           {event.ageMatch === "possible" ? <UnconfirmedAges locale={locale} /> : null}
-          <span className="truncate text-muted-foreground" title={metadataLabel}>{metadataLabel}</span>
+          {metadataLabel ? (
+            <>
+              <span aria-hidden className="shrink-0 text-muted-foreground/55">·</span>
+              <span className="truncate text-muted-foreground" title={metadataLabel}>{metadataLabel}</span>
+            </>
+          ) : null}
           {distanceLabel ? (
             <ExplainedHint explanation={t.distanceFromOrigin} className="ms-auto shrink-0 text-muted-foreground tabular-nums">
               ↗ {distanceLabel}

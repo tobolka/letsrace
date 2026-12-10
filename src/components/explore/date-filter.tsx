@@ -162,7 +162,7 @@ export function DateFilter({
           aria-pressed={dateOpen}
           className={cn(
             "h-8 shrink-0 leading-none tabular-nums max-md:h-11 [@media(pointer:coarse)]:h-11",
-            narrow && cn("rounded-r-none border-r-0", ACTIVE_CHIP),
+            narrow && cn("rounded-r-none", ACTIVE_CHIP),
           )}
         >
           <Calendar />
@@ -229,7 +229,7 @@ export function DateFilter({
         variant="secondary"
         size="icon-sm"
         aria-label={`${messages.clearFilter} ${dateLabel}`}
-        className={cn("rounded-l-none border-l border-l-foreground/15 max-md:size-11 [@media(pointer:coarse)]:size-11", ACTIVE_CHIP)}
+        className={cn("rounded-l-none max-md:size-11 [@media(pointer:coarse)]:size-11", ACTIVE_CHIP)}
         onClick={() => applyPreset(today, "")}
       >
         <X />

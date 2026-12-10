@@ -150,8 +150,8 @@ export function MobileTopBar({
         <div className="flex min-w-0 shrink items-center">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button type="button" variant="secondary" size="sm" className={cn(pillClass, "min-w-0 pr-2.5", onClearDate && cn("rounded-r-none border-r-0", ACTIVE_CHIP))}>
-              <CalendarRange className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+            <Button type="button" variant="secondary" size="sm" className={cn(pillClass, "min-w-0 pr-2.5", onClearDate && cn("rounded-r-none", ACTIVE_CHIP))}>
+              <CalendarRange className={cn("size-3.5 shrink-0", onClearDate ? "text-primary-foreground/75" : "text-muted-foreground")} aria-hidden />
               <span className="truncate">{dateLabel}</span>
               <ChevronDown className="size-3.5 shrink-0 opacity-60" aria-hidden />
             </Button>
@@ -182,7 +182,7 @@ export function MobileTopBar({
             type="button"
             variant="secondary"
             size="icon"
-            className={cn("size-11 shrink-0 rounded-l-none border-l border-l-foreground/15 touch-manipulation", ACTIVE_CHIP)}
+            className={cn("size-11 shrink-0 rounded-l-none touch-manipulation", ACTIVE_CHIP)}
             aria-label={`${clearLabel} ${dateLabel}`}
             onClick={onClearDate}
           >
