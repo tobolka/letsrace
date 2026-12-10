@@ -120,12 +120,12 @@ export function MobileTopBar({
               if (e.key === "Escape") onSearchOpenChange(false);
             }}
             // 16px, or iOS zooms the page in on focus.
-            className="h-10 w-full rounded-full border border-border/80 bg-background pr-10 pl-9 text-base outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [&::-webkit-search-cancel-button]:hidden"
+            className="h-11 w-full rounded-md border border-border bg-background pr-10 pl-9 text-base outline-none transition-[border-color,box-shadow] duration-150 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [&::-webkit-search-cancel-button]:hidden"
           />
           {q ? (
             <button
               type="button"
-              className="absolute top-1/2 right-0.5 flex size-9 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground"
+              className="absolute top-1/2 right-0.5 flex size-10 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground active:bg-accent"
               aria-label={clearLabel}
               onClick={() => {
                 onQ("");
@@ -150,7 +150,7 @@ export function MobileTopBar({
         <div className="flex min-w-0 shrink items-center">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button type="button" variant="secondary" size="sm" className={cn(pillClass, "min-w-0 pr-2.5", onClearDate && cn("rounded-r-none", ACTIVE_CHIP))}>
+            <Button type="button" variant="secondary" size="sm" className={cn(pillClass, "min-w-0 pr-2.5", onClearDate && cn("rounded-r-none border-r-0", ACTIVE_CHIP))}>
               <CalendarRange className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
               <span className="truncate">{dateLabel}</span>
               <ChevronDown className="size-3.5 shrink-0 opacity-60" aria-hidden />
@@ -182,7 +182,7 @@ export function MobileTopBar({
             type="button"
             variant="secondary"
             size="icon"
-            className={cn("size-11 shrink-0 rounded-l-none touch-manipulation", ACTIVE_CHIP)}
+            className={cn("size-11 shrink-0 rounded-l-none border-l border-l-foreground/15 touch-manipulation", ACTIVE_CHIP)}
             aria-label={`${clearLabel} ${dateLabel}`}
             onClick={onClearDate}
           >
@@ -211,12 +211,13 @@ export function MobileTopBar({
         type="button"
         variant={q.trim() ? "secondary" : "ghost"}
         size="icon"
-        className="ml-auto size-11 shrink-0 touch-manipulation"
+        className={cn("relative ml-auto size-11 shrink-0 touch-manipulation", q.trim() && ACTIVE_CHIP)}
         aria-label={searchLabel}
         aria-pressed={Boolean(q.trim())}
         onClick={() => onSearchOpenChange(true)}
       >
         <Search className="size-4" aria-hidden />
+        {q.trim() ? <span aria-hidden className="absolute top-2 right-2 size-2 rounded-full bg-brand" /> : null}
       </Button>
     </div>
   );

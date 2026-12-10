@@ -84,7 +84,7 @@ export function WelcomeCard({
         size="icon-sm"
         aria-label={messages.introDismiss}
         onClick={dismiss}
-        className="absolute right-2 top-2 rounded-full bg-black/35 text-white hover:bg-black/55 hover:text-white"
+        className="absolute right-2 top-2 rounded-full bg-black/35 text-white [@media(hover:hover)_and_(pointer:fine)]:hover:bg-black/55 [@media(hover:hover)_and_(pointer:fine)]:hover:text-white"
       >
         <X />
       </Button>

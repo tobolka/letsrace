@@ -3,7 +3,7 @@
 import { format, parseISO } from "date-fns";
 import { Calendar, ChartNoAxesColumnIncreasing, MapPin, Trophy, UserRound } from "lucide-react";
 import { googleDirectionsUrl, type DetailLink } from "@/components/explore/event-detail-model";
-import { ExplainedBadge } from "@/components/explore/explained-badge";
+import { ExplainedBadge, ExplainedHint } from "@/components/explore/explained-badge";
 import { MetaRow } from "@/components/explore/meta-row";
 import { CardSection, RaceMoreDetails, useFullRace } from "@/components/explore/race-more-details";
 import { RiderCategoryLine } from "@/components/race/rider-category-line";
@@ -129,9 +129,9 @@ export function EmbeddedBody({
                 </ExplainedBadge>
               ))}
               {event.ageConfidence === "explicit" ? null : (
-                <span className="text-xs text-muted-foreground" title={t.ageUnconfirmedHelp}>
+                <ExplainedHint explanation={t.ageUnconfirmedHelp} className="text-xs text-muted-foreground">
                   {event.ageConfidence === "previous" ? t.ageLastYear : t.ageGuessed}
-                </span>
+                </ExplainedHint>
               )}
             </>
           ) : (
@@ -168,22 +168,22 @@ export function EmbeddedBody({
 
       {trustText || checkedText ? (
         <CardSection className="pt-5">
-        <p
-          // Quiet even when unverified: it is a footnote, not a warning.
-          className="text-xs leading-snug text-muted-foreground"
-          data-trust={trustLow ? "low" : undefined}
-          title={t.trustExplanation}
-        >
-          {trustText}
-          {checkedText ? (
-            <>
-              {trustText ? <span aria-hidden> · </span> : null}
-              <time className="tabular-nums" dateTime={event.lastSeenAt ?? undefined}>
-                {checkedText}
-              </time>
-            </>
-          ) : null}
-        </p>
+          <ExplainedHint
+            explanation={t.trustExplanation}
+            className="block text-xs leading-snug text-muted-foreground"
+          >
+            <span data-trust={trustLow ? "low" : undefined}>
+              {trustText}
+              {checkedText ? (
+                <>
+                  {trustText ? <span aria-hidden> · </span> : null}
+                  <time className="tabular-nums" dateTime={event.lastSeenAt ?? undefined}>
+                    {checkedText}
+                  </time>
+                </>
+              ) : null}
+            </span>
+          </ExplainedHint>
         </CardSection>
       ) : null}
     </>
@@ -215,7 +215,7 @@ export function EmbeddedBody({
                 href={placeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline-offset-4 hover:underline"
+                className="underline-offset-4 [@media(hover:hover)_and_(pointer:fine)]:hover:underline"
                 onClick={() => trackEnter("place")}
               >
                 {placeLabel}

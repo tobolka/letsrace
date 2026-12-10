@@ -238,7 +238,7 @@ export function MobileFiltersSheet({
               </Button>
             ) : null}
             <DrawerClose asChild>
-              <Button type="button" variant="ghost" size="icon" className="-mr-2 size-10 rounded-full" aria-label={messages.close}>
+              <Button type="button" variant="ghost" size="icon" className="-mr-2 size-11 rounded-full" aria-label={messages.close}>
                 <X className="size-4" aria-hidden />
               </Button>
             </DrawerClose>

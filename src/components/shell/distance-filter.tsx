@@ -102,7 +102,7 @@ export function DistanceFilter({
             title={radius != null && unavailable ? unavailableLabel : undefined}
             className={cn(
               "shrink-0 max-md:h-11 [@media(pointer:coarse)]:h-11",
-              active && cn("rounded-r-none", ACTIVE_CHIP),
+              active && cn("rounded-r-none border-r-0", ACTIVE_CHIP),
             )}
           >
             {status === "locating" && active ? (
@@ -125,7 +125,7 @@ export function DistanceFilter({
           variant="secondary"
           size="icon-sm"
           aria-label={t.distanceAny}
-          className={cn("rounded-l-none max-md:size-11 [@media(pointer:coarse)]:size-11", ACTIVE_CHIP)}
+          className={cn("rounded-l-none border-l border-l-foreground/15 max-md:size-11 [@media(pointer:coarse)]:size-11", ACTIVE_CHIP)}
           onClick={() => onRadius(null)}
         >
           <X />

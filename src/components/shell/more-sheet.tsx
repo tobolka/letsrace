@@ -18,14 +18,6 @@ import { LEGAL_PAGES, LEGAL_TITLES } from "@/lib/legal";
 import { cn } from "@/lib/utils";
 import { widgetCopy } from "@/lib/widget";
 
-const FEEDBACK_LABEL: Record<string, string> = {
-  cs: "Nápad nebo zpětná vazba…",
-  sk: "Nápad alebo spätná väzba…",
-  en: "Feature / feedback…",
-  de: "Vorschlag / Feedback…",
-  pl: "Pomysł / opinia…",
-};
-
 const SubmitRaceModal = dynamic(() =>
   import("@/components/explore/submit-race-modal").then((m) => ({ default: m.SubmitRaceModal })),
 );
@@ -170,7 +162,7 @@ export function MoreSheet({
                 <li className="border-b">
                   <button type="button" className={row} onClick={() => openDialog("feedback")}>
                     <MessageSquare aria-hidden />
-                    <span className="min-w-0 flex-1 truncate">{FEEDBACK_LABEL[locale] ?? FEEDBACK_LABEL.en}</span>
+                    <span className="min-w-0 flex-1 truncate">{t.feedback}</span>
                   </button>
                 </li>
                 <li className="border-b">
@@ -252,7 +244,7 @@ export function MoreSheet({
       </Drawer>
 
       {dialog === "submit" ? <SubmitRaceModal open onClose={() => setDialog(null)} messages={t} /> : null}
-      {dialog === "feedback" ? <FeedbackModal open onClose={() => setDialog(null)} /> : null}
+      {dialog === "feedback" ? <FeedbackModal open onClose={() => setDialog(null)} messages={t} /> : null}
       {dialog === "auth" ? (
         <AuthDialog open onClose={() => setDialog(null)} onSuccess={() => setDialog(null)} locale={locale} />
       ) : null}

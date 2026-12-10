@@ -86,7 +86,7 @@ export function RiderFilterChip({
             variant="secondary"
             size="sm"
             aria-label={`${c.label} ${activeName ?? ""}`.trim()}
-            className={cn("max-md:h-11 [@media(pointer:coarse)]:h-11", activeName && cn("rounded-r-none", ACTIVE_CHIP))}
+            className={cn("max-md:h-11 [@media(pointer:coarse)]:h-11", activeName && cn("rounded-r-none border-r-0", ACTIVE_CHIP))}
           >
             <UsersRound />
             <span className="max-w-[12rem] truncate">{activeName ?? c.label}</span>
@@ -108,7 +108,7 @@ export function RiderFilterChip({
           variant="secondary"
           size="icon-sm"
           aria-label={c.clear}
-          className={cn("rounded-l-none max-md:size-11 [@media(pointer:coarse)]:size-11", ACTIVE_CHIP)}
+          className={cn("rounded-l-none border-l border-l-foreground/15 max-md:size-11 [@media(pointer:coarse)]:size-11", ACTIVE_CHIP)}
           onClick={clear}
         >
           <X />

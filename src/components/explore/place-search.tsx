@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 import { Search, X } from "lucide-react";
+import { ACTIVE_CHIP } from "@/components/explore/filter-styles";
 import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { Messages } from "@/lib/i18n/messages";
+import { cn } from "@/lib/utils";
 
 /** The search icon at the end of the bar; once there is a query it becomes a chip with a clear button. */
 export function PlaceSearch({
@@ -44,7 +46,7 @@ export function PlaceSearch({
               variant="secondary"
               size="sm"
               aria-label={messages.search}
-              className="rounded-r-none"
+              className={cn("rounded-r-none border-r-0", ACTIVE_CHIP)}
             >
               <Search />
               <span className="max-w-[8rem] truncate">{q.trim()}</span>
@@ -57,7 +59,7 @@ export function PlaceSearch({
           variant="secondary"
           size="icon-sm"
           aria-label={messages.clearFilter}
-          className="rounded-l-none"
+          className={cn("rounded-l-none border-l border-l-foreground/15", ACTIVE_CHIP)}
           onClick={() => onQ("")}
         >
           <X />

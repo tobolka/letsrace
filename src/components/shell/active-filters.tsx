@@ -68,6 +68,7 @@ export function ActiveFilterChips({
   filters,
   seriesList,
   onOpenFilters,
+  onReset,
   className,
   ...clear
 }: {
@@ -75,6 +76,7 @@ export function ActiveFilterChips({
   filters: ActiveFilters;
   seriesList: SeriesOption[];
   onOpenFilters: () => void;
+  onReset?: () => void;
   className?: string;
 } & ActiveFilterClears) {
   const t = messagesFor(locale);
@@ -116,12 +118,12 @@ export function ActiveFilterChips({
       {chips.map((chip) => (
         <li
           key={chip.key}
-          className="flex h-9 max-w-[16rem] shrink-0 items-center rounded-full border border-foreground/15 bg-muted/60 text-sm"
+          className="flex h-8 max-w-[16rem] shrink-0 items-center rounded-md border border-foreground/20 bg-foreground/[0.08] text-xs text-foreground"
         >
           <button
             type="button"
             onClick={onOpenFilters}
-            className="h-full min-w-0 truncate pl-3.5 pr-1 font-medium touch-manipulation"
+            className="h-full min-w-0 truncate pl-2.5 pr-1 font-medium touch-manipulation active:opacity-70"
           >
             {chip.label}
           </button>
@@ -129,12 +131,23 @@ export function ActiveFilterChips({
             type="button"
             onClick={chip.clear}
             aria-label={t.removeFilter.replace("{name}", chip.label)}
-            className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground touch-manipulation active:bg-foreground/10"
+            className="flex size-8 shrink-0 items-center justify-center rounded-r-md border-l border-foreground/15 text-muted-foreground touch-manipulation transition-colors active:bg-foreground/10"
           >
             <X className="size-3.5" aria-hidden />
           </button>
         </li>
       ))}
+      {onReset && chips.length >= 2 ? (
+        <li className="shrink-0">
+          <button
+            type="button"
+            onClick={onReset}
+            className="flex h-8 items-center rounded-md px-2 text-xs font-medium text-muted-foreground touch-manipulation transition-colors active:bg-accent active:text-foreground"
+          >
+            {t.clearFilters}
+          </button>
+        </li>
+      ) : null}
     </ul>
   );
 }

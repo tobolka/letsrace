@@ -158,12 +158,20 @@ export function ScheduleView({ locale }: { locale: string }) {
         </MonthToolbar>
       )}
 
+      {isMobile ? (
+        <ExploreActiveChips
+          locale={locale}
+          state={state}
+          onOpenFilters={() => setFiltersOpen(true)}
+          className="shrink-0 border-b border-border/50 bg-background py-2"
+        />
+      ) : null}
+
       <div className={cn("flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-scroll overscroll-contain transition-opacity [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", feed.loading && "opacity-60")}>
         {isMobile ? (
           // What narrows the month, and the way to take it home — scrolling
           // away with the month under it.
           <div className="shrink-0 border-b">
-            <ExploreActiveChips locale={locale} state={state} onOpenFilters={() => setFiltersOpen(true)} className="pb-0" />
             <div className="flex h-10 items-center justify-between gap-2 pr-2 pl-4">
               <RaceCount count={feed.settled ? inMonth : null} locale={locale} loading={feed.loading} />
               <SubscribeFeed locale={locale} filters={filters} />

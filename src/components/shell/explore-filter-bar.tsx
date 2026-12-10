@@ -211,13 +211,14 @@ export function ExploreActiveChips({
   onOpenFilters: () => void;
   className?: string;
 }) {
-  const { filters, seriesList, actions, radius, setRadius } = state;
+  const { filters, seriesList, actions, radius, setRadius, reset } = state;
   return (
     <ActiveFilterChips
       locale={locale}
       filters={{ ...filters, radius }}
       seriesList={seriesList}
       onOpenFilters={onOpenFilters}
+      onReset={reset}
       className={className}
       onClearDisciplines={actions.onClearDisciplines}
       onClearCategories={actions.onClearCategories}

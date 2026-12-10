@@ -51,7 +51,7 @@ function NavGroup({ items, carry }: { items: NavItem[]; carry?: ReturnType<typeo
                   aria-current={item.active ? "page" : undefined}
                   onClick={carry?.(item.href)}
                 >
-                  <item.icon strokeWidth={item.active ? 2.25 : 2} />
+                  <item.icon strokeWidth={item.active ? 2.25 : 1.75} />
                   <span>{item.label}</span>
                 </Link>
               </SidebarMenuButton>
@@ -100,7 +100,7 @@ function UserMenu({ locale }: { locale: string }) {
             adding a race and who we are — with the rest behind the last icon. */}
         <SidebarMenuItem>
           <SidebarMenuButton tooltip={t.missingRace} onClick={() => setDialog("submit")}>
-            <CirclePlus strokeWidth={2} />
+            <CirclePlus strokeWidth={1.75} />
             <span>{t.missingRace}</span>
           </SidebarMenuButton>
         </SidebarMenuItem>
@@ -112,7 +112,7 @@ function UserMenu({ locale }: { locale: string }) {
             className="data-[active=true]:bg-sidebar-accent data-[active=true]:text-brand"
           >
             <Link href={widgetHref} aria-current={widgetActive ? "page" : undefined}>
-              <Code2 strokeWidth={widgetActive ? 2.25 : 2} />
+              <Code2 strokeWidth={widgetActive ? 2.25 : 1.75} />
               <span>{widgetLabel}</span>
             </Link>
           </SidebarMenuButton>
@@ -125,7 +125,7 @@ function UserMenu({ locale }: { locale: string }) {
             className="data-[active=true]:bg-sidebar-accent data-[active=true]:text-brand"
           >
             <Link href={aboutHref} aria-current={aboutActive ? "page" : undefined}>
-              <Info strokeWidth={aboutActive ? 2.25 : 2} />
+              <Info strokeWidth={aboutActive ? 2.25 : 1.75} />
               <span>{t.navAbout}</span>
             </Link>
           </SidebarMenuButton>
@@ -144,7 +144,7 @@ function UserMenu({ locale }: { locale: string }) {
                 </SidebarMenuButton>
               ) : (
                 <SidebarMenuButton tooltip={t.account}>
-                  <CircleUserRound strokeWidth={2} />
+                  <CircleUserRound strokeWidth={1.75} />
                   <span>{t.account}</span>
                 </SidebarMenuButton>
               )}
@@ -165,7 +165,7 @@ function UserMenu({ locale }: { locale: string }) {
         </SidebarMenuItem>
       </SidebarMenu>
       {dialog === "submit" ? <SubmitRaceModal open onClose={() => setDialog(null)} messages={t} /> : null}
-      {dialog === "feedback" ? <FeedbackModal open onClose={() => setDialog(null)} /> : null}
+      {dialog === "feedback" ? <FeedbackModal open onClose={() => setDialog(null)} messages={t} /> : null}
       {dialog === "auth" ? (
         <AuthDialog open onClose={() => setDialog(null)} onSuccess={() => setDialog(null)} locale={locale} />
       ) : null}

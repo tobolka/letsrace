@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Check, Flag, Info, Languages, LogIn, LogOut, MessageSquare } from "lucide-react";
+import { Check, CirclePlus, Info, Languages, LogIn, LogOut, MessageSquare } from "lucide-react";
 import {
   DropdownMenuGroup,
   DropdownMenuItem,
@@ -130,12 +130,12 @@ export function AccountMenuItems({
         </DropdownMenuSub>
         {onSubmitRace ? (
           <DropdownMenuItem onSelect={onSubmitRace}>
-            <Flag aria-hidden /> {messages.missingRace}
+            <CirclePlus aria-hidden /> {messages.missingRace}
           </DropdownMenuItem>
         ) : null}
         {onFeedback ? (
           <DropdownMenuItem onSelect={onFeedback}>
-            <MessageSquare aria-hidden /> Feature / feedback…
+            <MessageSquare aria-hidden /> {messages.feedback}
           </DropdownMenuItem>
         ) : null}
         {/* Who makes the site and where its races come from. */}
@@ -151,7 +151,7 @@ export function AccountMenuItems({
       {authed === true ? (
         <>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={onSignOut}>
+          <DropdownMenuItem variant="destructive" onSelect={onSignOut}>
             <LogOut /> {messages.signOut}
           </DropdownMenuItem>
         </>

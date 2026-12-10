@@ -96,13 +96,14 @@ export function ExplorePhoneSheets({
           }}
         />
 
+        <ActiveFilterChips locale={locale} className="shrink-0 border-b border-border/50 pt-0 pb-2" {...chips} />
+
         <div
           id="race-list-mobile"
           ref={listRef}
           className="scroll-fade-y min-h-0 flex-1 overflow-y-auto overscroll-contain md:hidden"
         >
           <div className="border-b border-border/50">
-            <ActiveFilterChips locale={locale} className="pb-0" {...chips} />
             <ListMetaRow locale={locale} {...meta} />
           </div>
           {/* Room under the last race for the "Map" pill the full sheet

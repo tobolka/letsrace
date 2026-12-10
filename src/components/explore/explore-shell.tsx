@@ -567,6 +567,7 @@ export function ExploreShell({ initialEvents, messages, locale }: Props) {
             onClearSeries: () => setSeries(filters.series),
             onClearRadius: () => setRadius(null),
             onClearQ: () => handleSearchChange(""),
+            onReset: () => resetExploreFilters(),
           }}
           meta={{
             count: listSettled ? visibleEvents.length : null,
@@ -632,7 +633,7 @@ export function ExploreShell({ initialEvents, messages, locale }: Props) {
       {submitOpen ? (
         <SubmitRaceModal open onClose={() => setSubmitOpen(false)} messages={messages} />
       ) : null}
-      {feedbackOpen ? <FeedbackModal open onClose={() => setFeedbackOpen(false)} /> : null}
+      {feedbackOpen ? <FeedbackModal open onClose={() => setFeedbackOpen(false)} messages={messages} /> : null}
       {authOpen ? (
         <AuthDialog
           open

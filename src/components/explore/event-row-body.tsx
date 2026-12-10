@@ -152,8 +152,8 @@ export function EventRowBody({
 export function UnconfirmedAges({ locale, className }: { locale: string; className?: string }) {
   const t = messagesFor(locale);
   return (
-    <span
-      title={t.ageUnconfirmedHelp}
+    <ExplainedHint
+      explanation={t.ageUnconfirmedHelp}
       className={cn(
         "inline-flex shrink-0 items-center gap-1 rounded-full border border-dashed px-1.5 text-[10px] leading-4 text-muted-foreground",
         className,
@@ -161,6 +161,6 @@ export function UnconfirmedAges({ locale, className }: { locale: string; classNa
     >
       <CircleHelp className="size-3" aria-hidden />
       {t.ageUnconfirmed}
-    </span>
+    </ExplainedHint>
   );
 }

@@ -19,6 +19,19 @@ export type ReleaseNote = {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    date: "2026-12-10",
+    items: {
+      cs: [
+        "Aktivní filtry jsou teď na mobilu pořád vidět hned pod horní lištou na mapě, v seznamu i v kalendáři a při více filtrech je zrušíš jedním klepnutím.",
+        "Nabídky, okna, vysvětlivky i formulář pro zpětnou vazbu se otevírají plynule, mají jednotný vzhled a celé rozhraní mluví v češtině přirozeně a srozumitelně.",
+      ],
+      en: [
+        "Active filters stay pinned below the top bar on mobile across the map, list and calendar, with a one-tap option to clear them all.",
+        "Menus, dialogs, tooltips and the feedback form now open smoothly with a unified look, and the interface copy is clearer and more consistent.",
+      ],
+    },
+  },
+  {
     date: "2026-12-09",
     items: {
       cs: [

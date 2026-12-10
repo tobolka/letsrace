@@ -149,12 +149,20 @@ export function ListView({ locale }: { locale: string }) {
           </div>
         </div>
 
+        {isMobile ? (
+          <ExploreActiveChips
+            locale={locale}
+            state={state}
+            onOpenFilters={() => setFiltersOpen(true)}
+            className="shrink-0 border-b border-border/50 bg-background py-2"
+          />
+        ) : null}
+
         <div id="race-list" tabIndex={-1} className="scroll-fade-b min-h-0 flex-1 overflow-y-auto overscroll-contain outline-none [&>[data-slot=table-container]]:overflow-x-visible">
           {/* On a phone the count and the order head the list and scroll away
-              with it; only the filter row above stays. */}
+              with it; the filter row and active chips above stay visible. */}
           {isMobile ? (
             <div className="border-b border-border/50">
-              <ExploreActiveChips locale={locale} state={state} onOpenFilters={() => setFiltersOpen(true)} className="pb-0" />
               <ListMetaRow
                 locale={locale}
                 count={feed.settled ? rows.length : null}

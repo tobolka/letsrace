@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Bug, Lightbulb, MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -10,18 +11,22 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Segmented, SegmentedItem } from "@/components/ui/segmented";
 import { Textarea } from "@/components/ui/textarea";
+import type { Messages } from "@/lib/i18n/messages";
 
 type Kind = "feature" | "feedback" | "bug";
 
 export function FeedbackModal({
   open,
   onClose,
+  messages,
 }: {
   open: boolean;
   onClose: () => void;
+  messages: Messages;
 }) {
   const [kind, setKind] = useState<Kind>("feature");
   const [message, setMessage] = useState("");
@@ -38,84 +43,83 @@ export function FeedbackModal({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         kind,
-        message,
-        email: email || null,
+        message: message.trim(),
+        email: email.trim() || null,
       }),
-    });
+    }).catch(() => null);
     setBusy(false);
-    if (!res.ok) {
-      setStatus("Could not send — try again");
+    if (!res?.ok) {
+      setStatus(messages.feedbackFailed);
       return;
     }
-    setStatus("Thanks — we got it.");
+    setStatus(messages.feedbackSent);
     setMessage("");
     setEmail("");
   }
 
-  const kinds: { id: Kind; label: string }[] = [
-    { id: "feature", label: "Feature" },
-    { id: "feedback", label: "Feedback" },
-    { id: "bug", label: "Bug" },
-  ];
-
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
-      <DialogContent>
+      <DialogContent className="overscroll-contain sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Feature / feedback</DialogTitle>
-          <DialogDescription>
-            Tell us what to build next, what&apos;s broken, or what feels off.
-          </DialogDescription>
+          <DialogTitle>{messages.feedbackTitle}</DialogTitle>
+          <DialogDescription>{messages.feedbackDescription}</DialogDescription>
         </DialogHeader>
-        <form onSubmit={submit} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-2">
-            <Label>Type</Label>
-            <div className="flex flex-wrap gap-1.5">
-              {kinds.map((k) => (
-                <Button
-                  key={k.id}
-                  type="button"
-                  size="sm"
-                  variant={kind === k.id ? "default" : "outline"}
-                  onClick={() => setKind(k.id)}
-                >
-                  {k.label}
-                </Button>
-              ))}
-            </div>
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="feedback-message">Message</Label>
-            <Textarea
-              id="feedback-message"
-              required
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              placeholder="I’d like filters by distance from home…"
-              className="min-h-[120px]"
-            />
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="feedback-email">Email (optional)</Label>
-            <Input
-              id="feedback-email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              autoComplete="email"
-              spellCheck={false}
-            />
-          </div>
-          {status ? <p className="text-sm">{status}</p> : null}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
-              Close
-            </Button>
-            <Button type="submit" disabled={busy || message.trim().length < 3} aria-busy={busy}>
-              Send
-            </Button>
-          </DialogFooter>
+        <form onSubmit={submit}>
+          <FieldGroup className="gap-5">
+            <Field>
+              <FieldLabel>{messages.feedbackTypeLabel}</FieldLabel>
+              <Segmented value={kind} onValueChange={(v) => setKind(v as Kind)} className="w-full">
+                <SegmentedItem value="feature">
+                  <Lightbulb data-icon="inline-start" />
+                  {messages.feedbackKindFeature}
+                </SegmentedItem>
+                <SegmentedItem value="feedback">
+                  <MessageSquare data-icon="inline-start" />
+                  {messages.feedbackKindFeedback}
+                </SegmentedItem>
+                <SegmentedItem value="bug">
+                  <Bug data-icon="inline-start" />
+                  {messages.feedbackKindBug}
+                </SegmentedItem>
+              </Segmented>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="feedback-message">{messages.feedbackMessageLabel}</FieldLabel>
+              <Textarea
+                id="feedback-message"
+                required
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                placeholder={messages.feedbackMessagePlaceholder}
+                className="min-h-[120px]"
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="feedback-email">{messages.feedbackEmailLabel}</FieldLabel>
+              <Input
+                id="feedback-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@example.com"
+                autoComplete="email"
+                spellCheck={false}
+              />
+            </Field>
+            {status ? (
+              <p className="text-sm" aria-live="polite">
+                {status}
+              </p>
+            ) : null}
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={onClose}>
+                {messages.close}
+              </Button>
+              <Button type="submit" disabled={busy || message.trim().length < 3} aria-busy={busy}>
+                {messages.feedbackSend}
+              </Button>
+            </DialogFooter>
+          </FieldGroup>
         </form>
       </DialogContent>
     </Dialog>
