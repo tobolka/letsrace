@@ -151,7 +151,7 @@ export function MobileTopBar({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button type="button" variant="secondary" size="sm" className={cn(pillClass, "min-w-0 pr-2.5", onClearDate && cn("rounded-r-none", ACTIVE_CHIP))}>
-              <CalendarRange className={cn("size-3.5 shrink-0", onClearDate ? "text-primary-foreground/75" : "text-muted-foreground")} aria-hidden />
+              <CalendarRange className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
               <span className="truncate">{dateLabel}</span>
               <ChevronDown className="size-3.5 shrink-0 opacity-60" aria-hidden />
             </Button>

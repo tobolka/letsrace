@@ -149,6 +149,7 @@ async function Series({ locale, slug }: { locale: Locale; slug: string }) {
       />
       <BrowseHeader
         locale={locale}
+        crumbBandClassName="bg-surface"
         crumbs={[...browseCrumbs(locale, browsePlace(data.events)), { label: data.series.name }]}
         actions={
           <BrowseActions
@@ -161,20 +162,20 @@ async function Series({ locale, slug }: { locale: Locale; slug: string }) {
           />
         }
       />
-      <div className="border-b border-border/60">
-        <div className="mx-auto max-w-3xl px-4 pb-8 pt-2 sm:px-6">
+      <div className="bg-surface">
+        <div className="mx-auto max-w-3xl px-4 pb-8 pt-4 sm:px-6">
           <ProfileHero
             coverUrl={data.series.ogImageUrl}
             coverAlt={data.series.name}
-            iconUrl={data.series.iconUrl}
-            accentColor={disciplineColor(data.series.disciplines.length ? data.series.disciplines : (data.events[0]?.disciplines ?? []))}
-            fallbackIcon={<Trophy className="size-7 text-muted-foreground" aria-hidden />}
-            eyebrow={
-              <Badge variant="secondary" className="gap-1.5 px-2.5 py-1 text-xs font-medium text-foreground">
+            coverBadge={
+              <Badge className="gap-1.5 bg-background/90 px-2.5 py-1 text-xs font-medium text-foreground shadow-xs backdrop-blur-sm">
                 <Trophy className="size-3.5 text-muted-foreground" aria-hidden />
                 {t.seriesFilter}
               </Badge>
             }
+            iconUrl={data.series.iconUrl}
+            accentColor={disciplineColor(data.series.disciplines.length ? data.series.disciplines : (data.events[0]?.disciplines ?? []))}
+            fallbackIcon={<Trophy className="size-7 text-muted-foreground" aria-hidden />}
             title={data.series.name}
             badge={
               data.series.organizerVerified ? (

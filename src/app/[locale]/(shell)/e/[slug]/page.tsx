@@ -234,7 +234,7 @@ async function Race({ locale, event }: { locale: Locale; event: EventListItem })
 
       <BrowseHeader
         locale={locale}
-        crumbBandClassName="bg-muted/80"
+        crumbBandClassName="bg-surface"
         crumbs={[
           ...browseCrumbs(locale, browsePlace([event])),
           ...(event.series ? [{ label: event.series.name, href: localePath(locale, `series/${event.series.slug}`), shrink: true }] : []),
@@ -253,7 +253,7 @@ async function Race({ locale, event }: { locale: Locale; event: EventListItem })
           />
         }
       />
-      <div className="bg-muted/80">
+      <div className="bg-surface">
         <div className="relative mx-auto max-w-3xl px-4 pb-8 pt-4 sm:px-6">
           {(() => {
             const accent = disciplineColor(event.disciplines);
@@ -261,6 +261,12 @@ async function Race({ locale, event }: { locale: Locale; event: EventListItem })
               <ProfileHero
                 coverUrl={event.ogImageUrl}
                 coverAlt={unshout(event.name)}
+                coverBadge={
+                  <Badge className="gap-1.5 bg-background/90 px-2.5 py-1 text-xs font-medium text-foreground shadow-xs backdrop-blur-sm">
+                    <Bike className="size-3.5 text-muted-foreground" aria-hidden />
+                    {t.colName}
+                  </Badge>
+                }
                 iconUrl={event.iconUrl}
                 accentColor={accent}
                 fallbackIcon={<Bike className="size-7" style={{ color: accent }} aria-hidden />}
@@ -507,7 +513,7 @@ async function Race({ locale, event }: { locale: Locale; event: EventListItem })
       {/* Other races, not this one: a grey band across the whole page says the
           race ends here, and the white rows on it are something else. */}
       {nearby.length > 0 ? (
-        <section className="bg-muted/80 [&_.race-list]:bg-card">
+        <section className="bg-surface [&_.race-list]:bg-card">
           <div className="mx-auto max-w-3xl px-4 pt-10 pb-12 sm:px-6">
             <h2 className="mb-3 text-lg font-semibold">{rc.nearbySimilar}</h2>
             <RaceLinkList

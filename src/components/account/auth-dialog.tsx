@@ -35,8 +35,8 @@ export function AuthDialog({
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
       <DialogContent className="gap-0 p-0 sm:max-w-3xl md:grid md:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)]">
-        <div className="flex flex-col gap-3 border-b bg-muted/50 px-6 pt-6 pb-5 md:justify-center md:gap-0 md:border-r md:border-b-0 md:p-10">
-          <BrandMark size="sm" className="md:mb-8" />
+        <div className="flex flex-col gap-3 border-b bg-muted px-6 pt-6 pb-5 md:gap-0 md:border-r md:border-b-0 md:p-10">
+          <BrandMark size="sm" className="mb-4 md:mb-12" />
           <DialogTitle className="text-xl leading-tight font-semibold tracking-tight text-balance md:text-3xl">
             {t.teaserTitle}
           </DialogTitle>

@@ -118,12 +118,12 @@ export function ActiveFilterChips({
       {chips.map((chip) => (
         <li
           key={chip.key}
-          className="flex h-8 max-w-[16rem] shrink-0 items-center rounded-md bg-primary text-xs text-primary-foreground"
+          className="flex h-8 max-w-[16rem] shrink-0 items-center rounded-md bg-sidebar-accent text-xs text-foreground"
         >
           <button
             type="button"
             onClick={onOpenFilters}
-            className="h-full min-w-0 truncate pl-2.5 pr-1 font-medium touch-manipulation active:opacity-80"
+            className="h-full min-w-0 truncate pl-2.5 pr-1 font-medium touch-manipulation active:opacity-75"
           >
             {chip.label}
           </button>
@@ -131,7 +131,7 @@ export function ActiveFilterChips({
             type="button"
             onClick={chip.clear}
             aria-label={t.removeFilter.replace("{name}", chip.label)}
-            className="flex size-8 shrink-0 items-center justify-center rounded-r-md text-primary-foreground/75 touch-manipulation transition-colors active:bg-primary-foreground/15"
+            className="flex size-8 shrink-0 items-center justify-center rounded-r-md text-muted-foreground touch-manipulation transition-colors active:bg-foreground/10"
           >
             <X className="size-3.5" aria-hidden />
           </button>

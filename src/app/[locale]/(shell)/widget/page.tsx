@@ -54,9 +54,13 @@ export default async function WidgetPage({ params }: Props) {
 
   return (
     <article className="min-h-full bg-background">
-      <BrowseHeader locale={locale} crumbs={[{ label: copy.crumb }]} maxWidthClass="max-w-5xl" />
-      <div className="mx-auto max-w-5xl px-4 pb-12 pt-4 sm:px-6">
-        <BrowseIntro title={copy.pageTitle} description={copy.pageDescription} />
+      <BrowseHeader locale={locale} crumbBandClassName="bg-surface" crumbs={[{ label: copy.crumb }]} maxWidthClass="max-w-5xl" />
+      <div className="bg-surface">
+        <div className="mx-auto max-w-5xl px-4 pb-8 pt-4 sm:px-6">
+          <BrowseIntro title={copy.pageTitle} description={copy.pageDescription} />
+        </div>
+      </div>
+      <div className="mx-auto max-w-5xl px-4 pb-12 pt-2 sm:px-6">
         <WidgetBuilder locale={locale} />
       </div>
     </article>

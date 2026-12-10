@@ -30,6 +30,8 @@ html[data-welcome-seen="1"] #letsrace-welcome {
   --secondary-foreground: oklch(0.216 0.006 56.043);
   --muted: oklch(0.97 0.001 106.424);
   --muted-foreground: oklch(0.553 0.013 58.071);
+  /* Stone-50: one softer step above --muted for full-width page headers and quiet panels. */
+  --surface: oklch(0.985 0.001 106.423);
   --accent: oklch(0.97 0.001 106.424);
   --accent-foreground: oklch(0.216 0.006 56.043);
   --destructive: var(--brand);
@@ -71,6 +73,7 @@ html[data-welcome-seen="1"] #letsrace-welcome {
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-surface: var(--surface);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
@@ -450,6 +453,7 @@ time,
   --secondary-foreground: oklch(0.985 0.001 106.423);
   --muted: oklch(0.268 0.007 34.298);
   --muted-foreground: oklch(0.709 0.01 56.259);
+  --surface: oklch(0.185 0.005 52);
   --accent: oklch(0.268 0.007 34.298);
   --accent-foreground: oklch(0.985 0.001 106.423);
   --destructive: var(--brand);

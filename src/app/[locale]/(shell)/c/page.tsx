@@ -67,8 +67,8 @@ async function Browse({ locale }: { locale: Locale }) {
         path={hubPath(locale)}
         events={[]}
       />
-      <BrowseHeader locale={locale} crumbBandClassName="bg-muted/80" crumbs={[{ label: rc.browse }]} />
-      <div className="bg-muted/80">
+      <BrowseHeader locale={locale} crumbBandClassName="bg-surface" crumbs={[{ label: rc.browse }]} />
+      <div className="bg-surface">
         <div className="mx-auto max-w-3xl px-4 pb-8 pt-6 sm:px-6">
           <BrowseIntro title={rc.browse} description={collectionCopy[locale].browseIntro} />
         </div>

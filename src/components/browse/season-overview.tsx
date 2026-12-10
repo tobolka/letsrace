@@ -22,7 +22,7 @@ export function SeasonOverview({ events, locale, path, page }: { events: EventLi
     const href = raceMonthHref(events, key, path, page);
     const content = <><span className="block text-xs text-muted-foreground">{label}</span><span className="mt-1 block font-semibold tabular-nums">{count}</span></>;
     return <li key={key} className="bg-background">{href ? <Link href={href} prefetch={false} aria-label={`${fullLabel} · ${count}`} className="block px-3 py-2 transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">{content}</Link> : <div className="px-3 py-2 text-muted-foreground">{content}</div>}</li>;
-  })}</ul><p className="text-xs text-muted-foreground">{c.note}</p>
+  })}</ul>
     <SeriesGrid events={events} locale={locale} title={c.series} size="compact" />
   </section>;
 }

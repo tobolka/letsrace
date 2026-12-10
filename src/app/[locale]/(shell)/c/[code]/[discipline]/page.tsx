@@ -146,7 +146,7 @@ async function DisciplineHub({
       />
       <BrowseHeader
         locale={locale}
-        crumbBandClassName="bg-muted/80"
+        crumbBandClassName="bg-surface"
         crumbs={[
           { label: rc.browse, href: `/${locale}/${hubPath(locale)}` },
           { label: name, href: `/${locale}/${hubPath(locale, code)}` },
@@ -163,7 +163,7 @@ async function DisciplineHub({
           />
         }
       />
-      <div className="bg-muted/80">
+      <div className="bg-surface">
         <div className="mx-auto max-w-3xl px-4 pb-8 pt-4 sm:px-6">
           <BrowseIntro
             title={`${heading} ${seasonLabel()}`}

@@ -5,9 +5,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { defaultLocale, locales, messages, type Locale } from "@/lib/i18n/messages";
 import { countryDisplayName, isListedCountry, sortCountryCodes } from "@/lib/geo/europe";
-import { absoluteUrl, brandedTitle, fillCopy, inCountry, localeAlternates, localeOgImagePath, socialCard } from "@/lib/seo";
+import { absoluteUrl, brandedTitle, counted, fillCopy, inCountry, localeAlternates, localeOgImagePath, socialCard } from "@/lib/seo";
 import { raceCopy } from "@/lib/seo-race-copy";
-import { collectionAgeCategories, collectionCopy, collectionFixedCountry, isSeasonCollection, collectionDates, collectionPeriod, isCollectionSlug, MIN_COLLECTION_RACES, type CollectionSlug, type CollectionWindow } from "@/lib/race-collections";
+import { collectionAgeCategories, collectionCopy, collectionFixedCountry, isSeasonCollection, collectionDates, isCollectionSlug, MIN_COLLECTION_RACES, type CollectionSlug, type CollectionWindow } from "@/lib/race-collections";
 import { RaceDetailMap } from "@/components/race/race-detail-map";
 import { collectionPath, hubPath } from "@/lib/localized-paths";
 import { getRaceCollection, listCollectionSummaries } from "@/lib/race-collection-data";
@@ -99,17 +99,20 @@ async function CollectionBody({
   return (
     <article className="min-h-full bg-background">
       <HubJsonLd locale={locale} title={title} description={description} path={raceListPagePath(path, String(paginated.page))} breadcrumb={[{ name: rc.browse, path: hubPath(locale) }, ...(countryCode && !collectionFixedCountry(slug) ? [{ name: copy.collections[slug].label, path: collectionPath(locale, slug) }] : [])]} events={paginated.events.map((e) => ({ name: e.name, slug: e.slug, startDate: e.startDate, place: e.location?.municipality ?? e.location?.name }))} />
-      <BrowseHeader locale={locale} crumbs={crumbs} />
-      <div className="mx-auto max-w-3xl px-4 pb-12 pt-4 sm:px-6">
-        <BrowseIntro title={title} description={description} />
-        <p className="mt-4 text-sm font-medium tabular-nums">{collectionPeriod(slug, events.length, locale, window)}</p>
-        {!collectionFixedCountry(slug) && <nav aria-label={rc.byCountry} className="mt-6 flex flex-wrap gap-2">
-          <Button asChild variant={countryCode ? "outline" : "secondary"} size="sm"><Link href={`/${locale}/${collectionPath(locale, slug)}`} aria-current={!countryCode ? "page" : undefined}>{copy.allCountries}</Link></Button>
-          {sortCountryCodes(countries, locale).map((code) => (
-            <Button key={code} asChild variant={countryCode === code ? "secondary" : "outline"} size="sm"><Link href={`/${locale}/${collectionPath(locale, slug, code)}`} aria-current={countryCode === code ? "page" : undefined}>{countryDisplayName(code, locale)}</Link></Button>
-          ))}
-        </nav>}
-        <p className="mt-5 max-w-xl text-sm leading-relaxed text-muted-foreground">{copy.collections[slug].note}</p>
+      <BrowseHeader locale={locale} crumbBandClassName="bg-surface" crumbs={crumbs} />
+      <div className="bg-surface">
+        <div className="mx-auto max-w-3xl px-4 pb-8 pt-4 sm:px-6">
+          <BrowseIntro title={title} description={description} />
+          <p className="mt-4 text-sm font-medium tabular-nums">{counted(events.length, "race", locale)}</p>
+          {!collectionFixedCountry(slug) && <nav aria-label={rc.byCountry} className="mt-5 flex flex-wrap gap-2">
+            <Button asChild variant={countryCode ? "outline" : "default"} size="sm"><Link href={`/${locale}/${collectionPath(locale, slug)}`} aria-current={!countryCode ? "page" : undefined}>{copy.allCountries}</Link></Button>
+            {sortCountryCodes(countries, locale).map((code) => (
+              <Button key={code} asChild variant={countryCode === code ? "default" : "outline"} size="sm"><Link href={`/${locale}/${collectionPath(locale, slug, code)}`} aria-current={countryCode === code ? "page" : undefined}>{countryDisplayName(code, locale)}</Link></Button>
+            ))}
+          </nav>}
+        </div>
+      </div>
+      <div className="mx-auto max-w-3xl px-4 pb-12 pt-2 sm:px-6">
         {isSeasonCollection(slug) && events.length > 0 && <SeasonOverview events={events} locale={locale} path={`/${locale}/${path}`} page={paginated.page} />}
         {events.length ? (
           <>

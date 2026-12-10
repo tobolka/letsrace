@@ -12,10 +12,10 @@ import { cn } from "@/lib/utils";
 export function ProfileHero({
   coverUrl,
   coverAlt,
+  coverBadge,
   iconUrl,
   fallbackIcon,
   accentColor,
-  eyebrow,
   title,
   badge,
   subtitle,
@@ -25,12 +25,12 @@ export function ProfileHero({
 }: {
   coverUrl?: string | null;
   coverAlt: string;
+  /** Optional pill placed in the bottom-right corner over the cover image (e.g. "Series"). */
+  coverBadge?: ReactNode;
   iconUrl?: string | null;
   fallbackIcon: ReactNode;
   /** Subtle tint for the cover fallback when no og:image is available. */
   accentColor?: string;
-  /** Optional kind indicator above the title (e.g. "Series" pill so a series page never reads as a single race). */
-  eyebrow?: ReactNode;
   title: ReactNode;
   /** Optional inline badge (e.g. verified organiser shield) right after the title. */
   badge?: ReactNode;
@@ -51,7 +51,7 @@ export function ProfileHero({
     <header className={cn("browse-intro", className)}>
       {/* Framed top cover image or subtle accent band */}
       <div
-        className="relative h-32 w-full overflow-hidden rounded-xl border border-border bg-muted/60 sm:h-48"
+        className="relative h-32 w-full overflow-hidden rounded-xl border border-border bg-muted sm:h-48"
         style={
           !activeCover && accentColor
             ? {
@@ -89,6 +89,11 @@ export function ProfileHero({
             className="h-full w-full bg-[radial-gradient(circle_at_top_right,hsl(var(--foreground)/0.06),transparent_60%)]"
           />
         )}
+        {coverBadge ? (
+          <div className="pointer-events-none absolute right-3 bottom-3 z-10">
+            {coverBadge}
+          </div>
+        ) : null}
       </div>
 
       {/* Overlapping square logo on the left, compact action buttons top-right below the cover */}
@@ -119,7 +124,6 @@ export function ProfileHero({
       </div>
 
       {/* Open header body directly on the page background */}
-      {eyebrow ? <div className="mb-2">{eyebrow}</div> : null}
       <div className="flex items-start gap-2">
         <h1
           data-page-title

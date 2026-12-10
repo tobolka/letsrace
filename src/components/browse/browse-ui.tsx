@@ -130,7 +130,7 @@ function TileText({ name, count }: { name: string; count: string }) {
 export function CountryCard({ href, code, name, count }: { href: string; code: string; name: string; count: string }) {
   return (
     <Link href={href} className={TILE}>
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted/70">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={`/flags/${code.toLowerCase()}.svg`}

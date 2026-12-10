@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Award, Check, Code2, Copy, KeyRound, Mail, RotateCcw } from "lucide-react";
+import { ArrowUpRight, Award, Check, Code2, Copy, KeyRound, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { MapFilterBar } from "@/components/explore/map-filter-bar";
 import { ActiveFilterChips } from "@/components/shell/active-filters";
@@ -136,20 +136,25 @@ export function WidgetBuilder({ locale }: { locale: Locale }) {
 
   return (
     <Tabs defaultValue="calendar" className="mt-6 gap-6">
-      <TabsList className="w-full sm:w-auto">
-        <TabsTrigger value="calendar" className="gap-1.5 px-3">
-          <Code2 className="size-4" aria-hidden />
-          {copy.tabCalendar}
-        </TabsTrigger>
-        <TabsTrigger value="badge" className="gap-1.5 px-3">
-          <Award className="size-4" aria-hidden />
-          {copy.tabBadge}
-        </TabsTrigger>
-        <TabsTrigger value="api" className="gap-1.5 px-3">
-          <KeyRound className="size-4" aria-hidden />
-          JSON API
-        </TabsTrigger>
-      </TabsList>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <TabsList className="w-full sm:w-auto">
+          <TabsTrigger value="calendar" className="gap-1.5 px-3">
+            <Code2 className="size-4" aria-hidden />
+            {copy.tabCalendar}
+          </TabsTrigger>
+          <TabsTrigger value="badge" className="gap-1.5 px-3">
+            <Award className="size-4" aria-hidden />
+            {copy.tabBadge}
+          </TabsTrigger>
+        </TabsList>
+        <Button asChild variant="ghost" size="sm" className="text-muted-foreground">
+          <Link href={`/${locale}/docs/api`}>
+            <KeyRound className="size-4" aria-hidden />
+            JSON API
+            <ArrowUpRight className="size-3.5" aria-hidden />
+          </Link>
+        </Button>
+      </div>
 
       <TabsContent value="calendar" className="flex flex-col gap-6">
         <Card>
@@ -284,7 +289,7 @@ export function WidgetBuilder({ locale }: { locale: Locale }) {
 
         <section className="flex flex-col gap-3">
           <h2 className="text-sm font-semibold text-foreground">{copy.previewLabel}</h2>
-          <div className="rounded-2xl border bg-muted/30 p-3 sm:p-4">
+          <div className="rounded-2xl bg-muted p-3 sm:p-4">
             <iframe
               key={embedPreviewSrc}
               src={embedPreviewSrc}
@@ -327,7 +332,7 @@ export function WidgetBuilder({ locale }: { locale: Locale }) {
             </Button>
           </CardHeader>
           <CardContent>
-            <pre className="overflow-x-auto rounded-lg border bg-muted/50 p-3 font-mono text-xs leading-relaxed text-foreground">
+            <pre className="overflow-x-auto rounded-lg bg-muted p-3 font-mono text-xs leading-relaxed text-foreground">
               <code>{embedSnippet}</code>
             </pre>
           </CardContent>
@@ -383,69 +388,6 @@ export function WidgetBuilder({ locale }: { locale: Locale }) {
           />
         </div>
       </TabsContent>
-
-      <TabsContent value="api" className="flex flex-col gap-6">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">
-              {locale === "cs"
-                ? "Placené JSON API (/api/v1/*)"
-                : locale === "sk"
-                  ? "Platené JSON API (/api/v1/*)"
-                  : locale === "de"
-                    ? "Kostenpflichtige JSON-API (/api/v1/*)"
-                    : locale === "pl"
-                      ? "Płatne JSON API (/api/v1/*)"
-                      : "Paid JSON API (/api/v1/*)"}
-            </CardTitle>
-            <CardDescription>
-              {locale === "cs"
-                ? "Potřebujete strukturovaná data o závodech, sériích, kategoriích a propozicích pro vlastní portál nebo aplikaci? Přístup k /api/v1/* poskytujeme na placený API klíč."
-                : locale === "sk"
-                  ? "Potrebujete štruktúrované dáta o pretekoch, sériách a kategóriách pre vlastný portál alebo aplikáciu? Prístup k /api/v1/* poskytujeme na platený API kľúč."
-                  : locale === "de"
-                    ? "Benötigst du strukturierte Daten zu Rennen, Serien und Kategorien für dein eigenes Portal oder deine App? Der Zugriff auf /api/v1/* erfolgt über einen kostenpflichtigen API-Schlüssel."
-                    : locale === "pl"
-                      ? "Potrzebujesz ustrukturyzowanych danych o wyścigach, cyklach i kategoriach do własnego portalu lub aplikacji? Dostęp do /api/v1/* wymaga płatnego klucza API."
-                      : "Need structured race, series, category and regulation data for your own portal or app? Access to /api/v1/* is available via a paid API key."}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <pre className="overflow-x-auto rounded-lg border bg-stone-950 p-4 font-mono text-xs leading-relaxed text-stone-100">
-              <code>{`curl -H "X-API-Key: YOUR_API_KEY" \\\n  "https://letsrace.cz/api/v1/events?country=CZ&disciplines=mtb"`}</code>
-            </pre>
-            <div className="flex flex-wrap gap-2">
-              <Button asChild size="sm">
-                <a href="mailto:info@letsrace.cz?subject=Let's%20Race%20API%20key">
-                  <Mail className="size-4" aria-hidden />
-                  {locale === "cs"
-                    ? "Požádat o API klíč (info@letsrace.cz)"
-                    : locale === "sk"
-                      ? "Požiadať o API kľúč (info@letsrace.cz)"
-                      : locale === "de"
-                        ? "API-Schlüssel anfragen (info@letsrace.cz)"
-                        : locale === "pl"
-                          ? "Poproś o klucz API (info@letsrace.cz)"
-                          : "Request API key (info@letsrace.cz)"}
-                </a>
-              </Button>
-              <Button asChild size="sm" variant="outline">
-                <Link href={`/${locale}/docs/api`}>
-                  {locale === "cs"
-                    ? "Dokumentace API"
-                    : locale === "sk"
-                      ? "Dokumentácia API"
-                      : locale === "de"
-                        ? "API-Dokumentation"
-                        : locale === "pl"
-                          ? "Dokumentacja API"
-                          : "API documentation"}
-                </Link>
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </TabsContent>
     </Tabs>
   );
 }
@@ -482,7 +424,7 @@ function BadgeOptionCard({
         </Button>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <div className="flex min-h-20 items-center justify-center rounded-lg border bg-stone-50 p-4">
+        <div className="flex min-h-20 items-center justify-center rounded-lg bg-muted p-4">
           <a
             href={href}
             target="_blank"
@@ -503,7 +445,7 @@ function BadgeOptionCard({
             </span>
           </a>
         </div>
-        <pre className="overflow-x-auto rounded-lg border bg-muted/50 p-3 font-mono text-[11px] leading-relaxed text-foreground">
+        <pre className="overflow-x-auto rounded-lg bg-muted p-3 font-mono text-[11px] leading-relaxed text-foreground">
           <code>{html}</code>
         </pre>
       </CardContent>

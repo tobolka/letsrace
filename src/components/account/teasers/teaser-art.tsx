@@ -37,10 +37,9 @@ export function TeaserArt({
   return (
     <PauseOffscreen
       aria-hidden
-      className="@container relative aspect-[4/3] w-full overflow-hidden rounded-3xl bg-muted/40 select-none"
+      className="@container relative aspect-[4/3] w-full overflow-hidden rounded-3xl bg-muted select-none"
     >
-      <div className="absolute inset-0 bg-[radial-gradient(var(--border)_1px,transparent_1px)] [mask-image:radial-gradient(ellipse_at_center,black_20%,transparent_75%)] [background-size:14px_14px]" />
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,var(--background)_0%,transparent_65%)] opacity-70" />
+      <div className="absolute inset-0 bg-[radial-gradient(var(--border)_1px,transparent_1px)] [mask-image:radial-gradient(ellipse_at_center,black_25%,transparent_80%)] [background-size:14px_14px]" />
       <div className="absolute top-1/2 left-1/2 h-[300px] w-[400px] -translate-x-1/2 -translate-y-1/2 scale-[0.7] @[340px]:scale-[0.85] @[420px]:scale-100 @[520px]:scale-[1.12]">
         {kind === "plan" ? <PlanArt art={art} weekdays={weekdays} month={month} /> : null}
         {kind === "discover" ? <DiscoverArt art={art} /> : null}

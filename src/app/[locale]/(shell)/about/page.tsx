@@ -379,7 +379,7 @@ export default async function AboutPage({ params }: Props) {
             </section>
           ))}
         </div>
-        <section className="flex flex-col gap-3 rounded-xl border bg-muted/30 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <section className="flex flex-col gap-3 rounded-xl bg-muted p-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-col gap-1">
             <h2 className="text-base font-semibold">{widget.aboutSectionTitle}</h2>
             <p className="text-sm leading-relaxed text-pretty text-muted-foreground">{widget.aboutSectionBody}</p>
@@ -391,7 +391,7 @@ export default async function AboutPage({ params }: Props) {
             {widget.aboutSectionCta}
           </Link>
         </section>
-        <section className="flex flex-col gap-3 rounded-xl border bg-muted/30 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <section className="flex flex-col gap-3 rounded-xl bg-muted p-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-col gap-1">
             <h2 className="text-base font-semibold">{doc.api.h}</h2>
             <p className="text-sm leading-relaxed text-pretty text-muted-foreground">
