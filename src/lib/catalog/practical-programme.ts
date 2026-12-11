@@ -23,14 +23,14 @@ function headedProgramme(doc: PracticalDocument, context: ProgrammeContext): Pra
   const facts: Record<string, unknown> = {};
   const evidence = (value: unknown, quote: string) => ({ value, quote, source_url: doc.url, identity_quote: head, edition_quote: head, status: "current" });
   // A series document has one such line per round; only the one under this race's date is its organiser.
-  const organizerLines = lines.flatMap((line, index) => /^(?:Pořadatel|Poradatel|Organiser|Organizer|Veranstalter)\s*:\s*/i.test(line) ? [index] : []);
+  const organizerLines = lines.flatMap((line, index) => /^(?:Pořadatel|Poradatel|Organiser|Organizer|Veranstalter|Usporiadateľ|Organizator)\s*:\s*/i.test(line) ? [index] : []);
   const organizerIndex = organizerLines.length === 1 ? organizerLines[0] : organizerLines.find(index => lines.slice(Math.max(0, index - 2), index).some(line => statesRaceDay(line, context.startDate)));
   if (organizerIndex !== undefined) {
     const organizer = lines[organizerIndex]!;
     const name = organizer.replace(/^[^:]+:\s*/, "").replace(/\s+\p{L}[\p{L}-]*\s*:.*$/u, "").trim();
     if (name.length > 1 && name.length <= 200) facts.organizer = evidence({ name }, organizer);
   }
-  const venue = lines.find(line => /^(?:Místo konání|Miesto konania|Areál|Race venue|Veranstaltungsort)\s*:\s*/i.test(line));
+  const venue = lines.find(line => /^(?:Místo konání|Miesto konania|Areál|Race venue|Veranstaltungsort|Miejsce zawodów|Luogo di gara)\s*:\s*/i.test(line));
   if (venue) {
     const name = venue.replace(/^[^:]+:\s*/, "").trim();
     if (name.length > 1 && name.length <= 200) facts.venue = evidence({ name, precision: "venue" }, venue);
@@ -38,21 +38,23 @@ function headedProgramme(doc: PracticalDocument, context: ProgrammeContext): Pra
   const starts: { label: string; date: string; time: string; sourceQuote: string; sourceUrl: string }[] = [];
   let inProgramme = false, dayHeader = -1;
   for (const [index, line] of lines.entries()) {
-    if (/^(?:Program|Harmonogram|Schedule|Zeitplan)\b/i.test(line)) inProgramme = true;
+    if (/^(?:Program|Časový harmonogram|Harmonogram|Schedule|Zeitplan|Programm|Programma|Horaire)\b/i.test(line)) inProgramme = true;
     if (!inProgramme) continue;
-    const dateHeader = /^(?:Program|Harmonogram|Schedule|Zeitplan|V\s|On\s|Am\s|Saturday|Sunday|Friday|Samstag|Sonntag|Freitag)/i.test(line);
+    const dateHeader = /^(?:Program|Časový harmonogram|Harmonogram|Schedule|Zeitplan|Programm|Programma|Horaire|V\s|On\s|Am\s|Saturday|Sunday|Friday|Samstag|Sonntag|Freitag)/i.test(line);
     if (dateHeader && /20\d{2}/.test(line)) {
       dayHeader = quoteContainsDate(line, context.startDate) ? index : -1;
       continue;
     }
     if (/^(?:Podmínky|Pravidla|Ceny|Prizes|Startovné|Racing fee|Vyhlášení výsledků|Zdravotní|Antidoping)[^:]{0,35}:\s/i.test(line)) { inProgramme = false; dayHeader = -1; continue; }
     if (dayHeader < 0) continue;
-    const row = /^([01]?\d|2[0-3])[:.]([0-5]\d)\s+(.{3,200})$/.exec(line);
+    const row = /^([01]?\d|2[0-3])[:.h]([0-5]\d)(?:\s*(?:[-–—]|to|bis)\s*([01]?\d|2[0-3])[:.h]([0-5]\d))?\s+(.{3,200})$/i.exec(line);
     if (!row) continue;
-    if (/^[–-]\s*\d/.test(row[3])) continue; // A time range needs its own representation.
+    if (/^(?:[-–—]|to|bis)\s*\d/i.test(row[5])) continue;
+    if (row[3] && !/^(?:výdej čísel|pre[sz]ence|registrace|registrácia|registration|check[- ]?in|startnummernausgabe|anmeldung|odbiór numerów|ritiro pettorali)/i.test(row[5])) continue;
+    if (row[3] && Number(row[3] + row[4]) <= Number(row[1] + row[2])) continue;
     const sourceQuote = !context.endDate || context.endDate === context.startDate ? line : lines.slice(dayHeader, index + 1).join("\n");
     if (sourceQuote.length > 1500) continue;
-    starts.push({ label: row[3].split(/\s*\(/)[0].trim(), date: context.startDate, time: `${row[1].padStart(2, "0")}:${row[2]}`, sourceQuote, sourceUrl: doc.url });
+    starts.push({ label: row[5].split(/\s*\(/)[0].trim(), date: context.startDate, time: `${row[1].padStart(2, "0")}:${row[2]}`, sourceQuote, sourceUrl: doc.url });
   }
   if (starts.length) facts.schedule = evidence(starts, starts[0].sourceQuote);
   return verifyPracticalExtraction({ facts }, { ...context, documents: [doc] }).details;
@@ -122,7 +124,7 @@ function programmeRows(doc: PracticalDocument, context: ProgrammeContext): Pract
 function keyValueProgramme(doc: PracticalDocument, context: ProgrammeContext): PracticalDetails {
   const lines = doc.text.split("\n").map(line => line.trim()).filter(Boolean);
   const identityLabel = /^(?:Závod|Zavod|Race|Event|Veranstaltung)\s*[|:]/i;
-  const organizerLabel = /^(?:Pořadatel|Poradatel|Organiser|Organizer|Veranstalter)\s*[|:]\s*/i;
+  const organizerLabel = /^(?:Pořadatel|Poradatel|Organiser|Organizer|Veranstalter|Usporiadateľ|Organizator)\s*[|:]\s*/i;
   const startLabel = /^(?:Start|Štart)\s*[|:]\s*/i;
   const identityIndex = lines.findIndex(line => identityLabel.test(line));
   if (identityIndex < 0) return {};

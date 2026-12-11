@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
+import { RaceViewport } from "@/components/shell/race-viewport";
 import { EventCard } from "@/components/explore/event-rows";
 import { ColumnPicker } from "@/components/shell/column-picker";
 import { RaceTable, sortTableEvents, type ListSort } from "@/components/shell/race-table";
@@ -54,16 +55,22 @@ export function ListView({ locale }: { locale: string }) {
   const sort: EventSort = filters.sort === "distance" && origin ? "distance" : "date";
   const [tableSort, setTableSort] = useState<ListSort | null>(null);
   const activeSort: ListSort = tableSort ?? { column: sort, direction: "asc" };
-  const rows = useMemo(() => sortTableEvents(sortEvents(feed.events, "date", origin), { column: tableSort?.column ?? sort, direction: tableSort?.direction ?? "asc" }, locale, origin), [feed.events, sort, tableSort, locale, origin]);
+  const rows = useMemo(() => {
+    const ordered = sortEvents(feed.events, "date", origin);
+    const order = tableSort ?? { column: sort, direction: "asc" as const };
+    if (order.column === "date" && order.direction === "asc" && !ordered.some(event => event.ageRank != null)) return ordered;
+    return sortTableEvents(ordered, order, locale, origin);
+  }, [feed.events, sort, tableSort, locale, origin]);
   const selected = useLinkedRace(race.slug, feed.events);
   const selectedId = selected?.id ?? null;
   const bySlug = useMemo(() => new Map(feed.events.map((e) => [e.id, e.slug])), [feed.events]);
+  const { open } = race;
   const openRace = useCallback(
     (id: string) => {
       const slug = bySlug.get(id);
-      if (slug) race.open(slug);
+      if (slug) open(slug);
     },
-    [bySlug, race],
+    [bySlug, open],
   );
   const view = listViewState({ settled: feed.settled, count: rows.length });
 
@@ -74,7 +81,7 @@ export function ListView({ locale }: { locale: string }) {
   function setLayout(next: ColumnLayout | null) {
     writeLayout(next);
   }
-  const columns = layout.order.filter((c) => !layout.hidden.includes(c));
+  const columns = useMemo(() => layout.order.filter((c) => !layout.hidden.includes(c)), [layout]);
   const labels: Record<ListColumn, string> = {
     date: t.colDate,
     name: t.colName,
@@ -122,12 +129,12 @@ export function ListView({ locale }: { locale: string }) {
             state={state}
             filtersOpen={filtersOpen}
             onFiltersOpenChange={setFiltersOpen}
-            resultCount={feed.settled ? rows.length : null}
+            resultCount={feed.settled && !feed.failed ? rows.length : null}
           />
         </SectionHeader>
 
         <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b px-4 max-md:hidden">
-          <RaceCount count={feed.settled ? rows.length : null} dates={countDates} locale={locale} loading={feed.loading} />
+          <RaceCount count={feed.settled && !feed.failed ? rows.length : null} dates={countDates} locale={locale} loading={feed.loading} />
           <div className="flex items-center gap-1">
           {isMobile ? null : (
             <ColumnPicker
@@ -158,71 +165,84 @@ export function ListView({ locale }: { locale: string }) {
           />
         ) : null}
 
-        <div id="race-list" tabIndex={-1} className="scroll-fade-b min-h-0 flex-1 overflow-y-auto overscroll-contain outline-none [&>[data-slot=table-container]]:overflow-x-visible">
-          {/* On a phone the count and the order head the list and scroll away
-              with it; the filter row and active chips above stay visible. */}
-          {isMobile ? (
-            <div className="border-b border-border/50">
-              <ListMetaRow
-                locale={locale}
-                count={feed.settled ? rows.length : null}
-                dates={countDates}
-                loading={feed.loading}
-                sort={activeSort.column === "distance" ? "distance" : "date"}
-                onSort={setSort}
-              />
-            </div>
-          ) : null}
-          {view === "empty" ? (
-            <Empty className="border-0 p-8">
-              <EmptyHeader>
-                <EmptyTitle>{t.noResults}</EmptyTitle>
-              </EmptyHeader>
-              <EmptyContent>
-                <Button type="button" variant="outline" size="sm" onClick={reset}>
-                  {t.clearFilters}
-                </Button>
-              </EmptyContent>
-            </Empty>
-          ) : (
-            <>
-              {view === "skeleton" ? (
-                <ItemGroup>
-                  <ListSkeleton rows={10} />
-                </ItemGroup>
-              ) : null}
-              {view === "rows" && isMobile ? (
-                <ItemGroup data-keyboard-list className="pb-[env(safe-area-inset-bottom)]">
-                  {rows.map((event) => (
-                    <div role="listitem" key={event.id} className="border-b border-border/50 last:border-b-0">
-                      <EventCard
-                        event={event}
-                        locale={locale}
-                        distanceKm={eventDistanceKm(event, origin)}
-                        active={event.id === selectedId}
-                        onSelect={openRace}
-                        wrapName
-                      />
-                    </div>
-                  ))}
-                </ItemGroup>
-              ) : null}
-              {view === "rows" && !isMobile ? (
-                <RaceTable
-                  events={rows}
-                  columns={columns}
-                  labels={labels}
+        <RaceViewport count={feed.failed ? 0 : rows.length} mobile={isMobile} locale={locale}
+          resetKey={JSON.stringify([feed.answeredKey, activeSort.column, activeSort.direction])}>
+          {(range) => <>
+            {/* On a phone the count and the order head the list and scroll away
+                with it; the filter row and active chips above stay visible. */}
+            {isMobile ? (
+              <div className="border-b border-border/50">
+                <ListMetaRow
                   locale={locale}
-                  origin={origin}
-                  selectedId={selectedId}
-                  onSelect={openRace}
-                  sort={activeSort}
-                  onSort={sortColumn}
+                  count={feed.settled && !feed.failed ? rows.length : null}
+                  dates={countDates}
+                  loading={feed.loading}
+                  sort={activeSort.column === "distance" ? "distance" : "date"}
+                  onSort={setSort}
                 />
-              ) : null}
-            </>
-          )}
-        </div>
+              </div>
+            ) : null}
+            {feed.failed ? (
+              <Empty className="border-0 p-8" role="alert">
+                <EmptyHeader><EmptyTitle>{t.loadFailed}</EmptyTitle></EmptyHeader>
+                <Button type="button" variant="outline" disabled={feed.loading} onClick={feed.retry}>{t.retry}</Button>
+              </Empty>
+            ) : view === "empty" ? (
+              <Empty className="border-0 p-8">
+                <EmptyHeader>
+                  <EmptyTitle>{t.noResults}</EmptyTitle>
+                </EmptyHeader>
+                <EmptyContent>
+                  <Button type="button" variant="outline" size="sm" onClick={reset}>
+                    {t.clearFilters}
+                  </Button>
+                </EmptyContent>
+              </Empty>
+            ) : (
+              <>
+                {view === "skeleton" ? (
+                  <ItemGroup>
+                    <ListSkeleton rows={10} />
+                  </ItemGroup>
+                ) : null}
+                {view === "rows" && isMobile ? (
+                  <ItemGroup data-keyboard-list data-race-count={rows.length} className="pb-[env(safe-area-inset-bottom)]">
+                    {range.before > 0 && <div aria-hidden style={{ height: range.before }} />}
+                    {rows.slice(range.start, range.end).map((event, index) => (
+                      <div role="listitem" key={event.id} data-race-index={range.start + index}
+                        aria-posinset={range.start + index + 1} aria-setsize={rows.length}
+                        className="h-[4.75rem] border-b border-border/50 last:border-b-0 [&>button]:h-full">
+                        <EventCard
+                          event={event}
+                          locale={locale}
+                          distanceKm={eventDistanceKm(event, origin)}
+                          active={event.id === selectedId}
+                          onSelect={openRace}
+                          wrapName
+                        />
+                      </div>
+                    ))}
+                    {range.after > 0 && <div aria-hidden style={{ height: range.after }} />}
+                  </ItemGroup>
+                ) : null}
+                {view === "rows" && !isMobile ? (
+                  <RaceTable
+                    events={rows}
+                    range={range}
+                    columns={columns}
+                    labels={labels}
+                    locale={locale}
+                    origin={origin}
+                    selectedId={selectedId}
+                    onSelect={openRace}
+                    sort={activeSort}
+                    onSort={sortColumn}
+                  />
+                ) : null}
+              </>
+            )}
+          </>}
+        </RaceViewport>
       </section>
 
       <RacePreview

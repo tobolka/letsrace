@@ -386,6 +386,7 @@ describe("local-runner paidDetailsEnabled", () => {
       expect(isPaidDetailsEnabled({ root: dir, env: { LETSRACE_PAID_DETAILS: "1" }, ledger: {}, now })).toBe(true);
 
       writeFileSync(join(dir, ".env.local"), "ANTHROPIC_API_KEY=sk-ant-test\n");
+      expect(isPaidDetailsEnabled({ root: dir, env: { LETSRACE_PAID_DETAILS: "0" }, ledger: {}, now })).toBe(false);
       expect(
         isPaidDetailsEnabled({
           root: dir,

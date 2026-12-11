@@ -41,9 +41,9 @@ export function FactRow({
         {icon}
       </span>
       <div className="min-w-0">
-        <div className="mb-2 flex items-baseline justify-between gap-3">
+        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <h3 className="text-[13px] font-semibold text-foreground">{label}</h3>
-          {aside ? <div className="shrink-0">{aside}</div> : null}
+          {aside ? <div className="min-w-0 max-w-full">{aside}</div> : null}
         </div>
         {children}
       </div>

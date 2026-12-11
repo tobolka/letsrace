@@ -10,12 +10,13 @@ const CALENDAR_SUBPAGE = /\/(?:kalendar|kalendář|kalendarz|kalender|calendario
  * 2) Same-host calendar/race subpages on club and organiser websites so a homepage
  *    automatically leads discovery to `/kalendar`, `/zavody`, `/termine`, etc.
  */
-export function organizerLinks(html: string, sourceUrl: string): string[] {
+export function organizerLinks(html: string, sourceUrl: string, season?: number): string[] {
   const source = discoveryUrl(sourceUrl);
   if (!source) return [];
   const parsed = new URL(source);
   const sourceHost = parsed.hostname.replace(/^www\./, "").toLowerCase();
   const $ = load(html);
+  if (SOCIAL_HOST.test(sourceHost)) return [];
   const urls = new Set<string>();
 
   if (/^bikepoint\.sk$/i.test(sourceHost) && /^\/kalendar\/[^/]+\/\d{2}-\d{2}-\d{4}\/[^/]+\/?$/.test(parsed.pathname)) {
@@ -34,9 +35,9 @@ export function organizerLinks(html: string, sourceUrl: string): string[] {
     return [...urls].slice(0, 2);
   }
 
+  const ranked = new Map<string, number>();
   // On organiser / club sites, follow at most 3 same-host calendar/race subpages.
   $("a[href]").each((_, element) => {
-    if (urls.size >= 3) return;
     const href = $(element).attr("href")?.trim();
     if (!href || href.startsWith("#") || /^(?:mailto:|tel:|javascript:)/i.test(href)) return;
     let url: string | null;
@@ -45,7 +46,17 @@ export function organizerLinks(html: string, sourceUrl: string): string[] {
     const target = new URL(url);
     const host = target.hostname.replace(/^www\./, "").toLowerCase();
     if (host !== sourceHost || SOCIAL_HOST.test(host)) return;
-    if (CALENDAR_SUBPAGE.test(target.pathname)) urls.add(url);
+    let path: string;
+    try { path = decodeURIComponent(target.pathname); } catch { return; }
+    if (/\/(?:tag|tags|category|feed|wp-admin|author)\//i.test(path) || [...target.searchParams.keys()].some(key => /^(?:save|delete|action|logout|export|ical|icalendar|download|add-to-cart)$/i.test(key))) return;
+    if (/\.(?:pdf|zip|jpg|png|ics|gpx)$/i.test(path)) return;
+    const label = $(element).text().trim().replace(/\s+/g, " ");
+    const hint = path + " " + label;
+    if (/results?|v[yý]sledky|ergebnisse|wyniki|risultati|archi[vw]|soustředění|sustredenie|sústredenie|trainingslager|login|logout|odhlásit/i.test(hint)) return;
+    if (!CALENDAR_SUBPAGE.test(path) && !/^(?:kalendář|kalendár|závody|preteky|termine|rennkalender|kalendarz|calendario|race calendar|propozice|ausschreibung|regulamin|regolamento)(?=\s|[-–])/iu.test(label + " ")) return;
+    const years = hint.match(/(?<!\d)20\d{2}(?!\d)/g);
+    if (season && years && !years.includes(String(season))) return;
+    ranked.set(url, Math.max(ranked.get(url) ?? 0, season && years ? 1 : 0));
   });
-  return [...urls];
+  return [...ranked.keys()].sort((a, b) => ranked.get(b)! - ranked.get(a)!).slice(0, 3);
 }

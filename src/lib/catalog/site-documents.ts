@@ -1,3 +1,4 @@
+import { checkPublicUrl } from "@/lib/http/safe-url";
 import { distinctiveWords } from "@/lib/catalog/race-completeness";
 import { isAggregatorUrl, isCalendarPage, isDumpListingUrl } from "@/lib/watcher/public-url";
 
@@ -16,11 +17,22 @@ const MEDIA_EXT = /\.(?:png|jpe?g|gif|webp|svg|ico|css|js|mp4|mp3|zip|gpx|kml)(?
 
 const bareHost = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, "").toLowerCase(); } catch { return ""; } };
 
+function documentUrl(raw: string, base?: string): string | null {
+  try {
+    const url = checkPublicUrl(new URL(raw.replace(/&amp;/gi, "&"), base).href);
+    if (/(^|\.)(facebook\.com|instagram\.com|fb\.com)$/i.test(url.hostname)) return null;
+    url.hash = "";
+    for (const key of [...url.searchParams.keys()]) if (/^(utm_|fbclid$|gclid$)/i.test(key)) url.searchParams.delete(key);
+    return url.href;
+  } catch { return null; }
+}
+
 /** The PDFs in a page's code: links, embeds, viewers and script strings alike. */
 export function pdfsInCode(html: string, base: string): string[] {
   const found = new Set<string>();
   for (const match of html.matchAll(/(?:https?:)?(?:\\?\/){2}[^"'\s<>()]+?\.pdf(?:\?[^"'\s<>()]*)?|(?<=["'=])\/?[^"'\s<>():]+?\.pdf(?:\?[^"'\s<>()]*)?/gi)) {
-    try { found.add(new URL(match[0].replace(/\\\//g, "/"), base).toString()); } catch { /* not an address */ }
+    const url = documentUrl(match[0].replace(/\\\//g, "/"), base);
+    if (url) found.add(url);
   }
   return [...found];
 }
@@ -38,12 +50,12 @@ export function htmlRegulationsInCode(html: string, base: string): SiteDocument[
     try {
       const self = new URL(base);
       self.hash = "";
-      if (self.pathname !== "/") found.set(self.toString(), { url: self.toString(), label: "propozice" });
+      found.set(self.toString(), { url: self.toString(), label: "propozice" });
     } catch { /* ignore */ }
   }
   for (const match of html.matchAll(/<a\b[^>]*\bhref\s*=\s*(?:"([^"]+)"|'([^']+)')[^>]*>([\s\S]*?)<\/a>/gi)) {
     const rawHref = (match[1] ?? match[2] ?? "").trim();
-    if (!rawHref || /^(?:mailto:|tel:|javascript:|#)/i.test(rawHref) || /\.pdf(?:$|\?)/i.test(rawHref) || MEDIA_EXT.test(rawHref)) continue;
+    if (!rawHref || /^(?:mailto:|tel:|javascript:|#)/i.test(rawHref) || MEDIA_EXT.test(rawHref)) continue;
     let resolved: URL;
     try { resolved = new URL(rawHref, base); } catch { continue; }
     if (!/^https?:$/.test(resolved.protocol) || bareHost(resolved.toString()) !== host) continue;
@@ -53,7 +65,8 @@ export function htmlRegulationsInCode(html: string, base: string): SiteDocument[
     const labelText = folded(label);
     if (NOT_FOR_RACE.test(pathText) || NOT_FOR_RACE.test(labelText)) continue;
     if (!REGULATIONS.test(pathText) && !REGULATIONS.test(labelText)) continue;
-    const url = resolved.toString();
+    const url = documentUrl(resolved.toString());
+    if (!url) continue;
     if (!found.has(url)) found.set(url, { url, label: label || undefined });
   }
   return [...found.values()];
@@ -69,13 +82,21 @@ export function regulationsCandidates(documents: SiteDocument[], race: { name: s
     const label = folded(document.label ?? "");
     const haystack = `${path} ${label}`;
     if (NOT_FOR_RACE.test(tail) || NOT_FOR_RACE.test(label)) return -1;
-    const years: string[] = haystack.match(/(?<!\d)20\d{2}(?!\d)/g) ?? [];
-    if (years.length && !years.includes(year)) return -1;
+    // A guide uploaded in December can describe next year's race.
+    const years: string[] = (tail + " " + label).match(/(?<!\d)20\d{2}(?!\d)/g) ?? [];
+    if (years.length && years.some(value => value !== year)) return -1;
+    if (!years.length && /(?<!\d)20\d{2}(?!\d)/.test(path) && !path.includes(year) && !/\/wp-content\/uploads\//.test(path)) return -1;
     const compact = haystack.replace(/[^a-z0-9]/g, "");
     const isPdf = /\.pdf$/i.test(cleanUrl);
     return (REGULATIONS.test(haystack) ? 4 : 0) + words.filter(word => compact.includes(word)).length * 3 + (years.includes(year) ? 2 : 0) + (isPdf ? 1 : 0);
   };
-  return documents.map(document => ({ url: document.url, score: score(document) })).filter(document => document.score > 0).sort((a, b) => b.score - a.score).slice(0, max).map(document => document.url);
+  const unique = new Map<string, SiteDocument>();
+  for (const document of documents) {
+    const url = documentUrl(document.url);
+    if (url && (!unique.has(url) || document.label)) unique.set(url, { ...document, url });
+  }
+  return [...unique.values()].map(document => ({ url: document.url, score: score(document) }))
+    .filter(document => document.score > 0).sort((a, b) => b.score - a.score).slice(0, max).map(document => document.url);
 }
 
 /** A race's own site, as far as we can tell: not a calendar or entry platform. */
@@ -105,14 +126,17 @@ export function fallbackRegulationPaths(origin: string): string[] {
 /** Everything a site offers about its files and regulations pages. An error is simply fewer documents. */
 export async function siteDocuments(origin: string, pages: string[] = []): Promise<SiteDocument[]> {
   const documents = new Map<string, SiteDocument>();
-  const uniquePages = [...new Set([origin, ...pages])];
+  const uniquePages = [...new Set([origin, ...pages].map(page => documentUrl(page)).filter((page): page is string => !!page))];
   const [wpRes, ...pageRes] = await Promise.all([
     get(`${origin}/wp-json/wp/v2/media?mime_type=application/pdf&per_page=100&_fields=source_url,date`),
     ...uniquePages.map(page => get(page)),
   ]);
   if (wpRes?.ok) {
     const list = await wpRes.json().catch(() => null) as { source_url?: string; date?: string }[] | null;
-    if (Array.isArray(list)) for (const item of list) if (item.source_url) documents.set(item.source_url, { url: item.source_url, date: item.date });
+    if (Array.isArray(list)) for (const item of list) {
+      const url = item?.source_url && documentUrl(item.source_url);
+      if (url) documents.set(url, { url, date: item.date });
+    }
   }
   for (let i = 0; i < uniquePages.length; i++) {
     const res = pageRes[i];
@@ -120,7 +144,7 @@ export async function siteDocuments(origin: string, pages: string[] = []): Promi
     if (!html) continue;
     const base = res?.url || uniquePages[i]!;
     for (const url of pdfsInCode(html, base)) if (!documents.has(url)) documents.set(url, { url });
-    for (const doc of htmlRegulationsInCode(html, base)) if (!documents.has(doc.url)) documents.set(doc.url, doc);
+    for (const doc of htmlRegulationsInCode(html, base)) documents.set(doc.url, { ...documents.get(doc.url), ...doc });
   }
   if (!documents.size) {
     for (const path of fallbackRegulationPaths(origin)) {

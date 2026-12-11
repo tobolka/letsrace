@@ -62,6 +62,20 @@ export function KeyboardNavigation({ locale }: { locale: string }) {
       if (!current) return;
       const group = current.closest("[data-keyboard-list]");
       if (!group) return;
+      const position = current.closest<HTMLElement>("[data-race-index]")?.dataset.raceIndex;
+      if (position != null) {
+        const index = keyboardListIndex(event.key, Number(position), Number(group.getAttribute("data-race-count")));
+        if (index == null) return;
+        event.preventDefault();
+        const target = group.querySelector<HTMLElement>(`[data-race-index="${index}"] [data-keyboard-item]`);
+        if (target) {
+          focusKeyboardItem(target);
+          target.click();
+        } else {
+          group.dispatchEvent(new CustomEvent("race-jump", { bubbles: true, detail: index }));
+        }
+        return;
+      }
       const items = visibleKeyboardItems(group);
       const index = keyboardListIndex(event.key, items.indexOf(current), items.length);
       if (index === null) return;

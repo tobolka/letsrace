@@ -71,6 +71,7 @@ function hasAnthropicKey(root, env = process.env) {
  }
 }
 function isPaidDetailsEnabled({ root, env = process.env, ledger = {}, now = new Date(), dayCapUsd = 0.5, monthCapUsd = 5 } = {}) {
+ if (env.LETSRACE_PAID_DETAILS === '0') return false;
  if (env.LETSRACE_PAID_DETAILS === '1') return true;
  if (!hasAnthropicKey(root, env)) return false;
  const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Prague', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);

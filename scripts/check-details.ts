@@ -29,13 +29,15 @@ async function main() {
   const totals: Record<string, number> = {}; let cost = 0, checked = 0;
   const flagged: unknown[] = [];
   for (const race of due) {
-    if (Date.now() - started > seconds * 1000) break;
+    // A final download followed by a 60-second verification can outlive the parent.
+    if (Date.now() + 75_000 >= started + seconds * 1000) break;
     const current = facts(race);
     const urls = [...new Set(Object.values(current).flatMap(fact => [fact.sourceUrl, ...(Array.isArray(fact.value) ? (fact.value as { sourceUrl?: string }[]).map(item => item.sourceUrl).filter((url): url is string => Boolean(url)) : [])]))].slice(0, 4);
     const documents = (await Promise.all(urls.map(async url => { const doc = await readDocument(url, { maxBytes: 8388608 }).catch(() => null); return doc?.text?.trim() ? { url, text: doc.html ? pageAsText(doc.html, url).text : doc.text } : null; }))).filter((doc): doc is { url: string; text: string } => Boolean(doc));
     const fields: Record<string, { verdict: string; reason: string; value: string; wrong_items?: string[] }> = {};
     if (!documents.length) { for (const [field, fact] of Object.entries(current)) fields[field] = { verdict: "unreadable", reason: "source could not be read", value: hash(fact.value) }; }
     else {
+      if (Date.now() + 60_000 >= started + seconds * 1000) break;
       const { checks, costUsd } = await checkDetails({ name: race.name, start_date: race.start_date, end_date: race.end_date, municipality: race.location?.municipality }, current, documents);
       cost += costUsd;
       for (const [field, fact] of Object.entries(current)) { const check = checks.find(item => item.field === field); fields[field] = { verdict: check ? (check.verdict === "confirmed" && check.wrong_items.length ? "partly" : check.verdict) : "unsure", reason: check?.reason ?? "", value: hash(fact.value), ...(check?.wrong_items?.length ? { wrong_items: check.wrong_items } : {}) }; }
@@ -45,6 +47,7 @@ async function main() {
     for (const [field, item] of Object.entries(fields)) { totals[item.verdict] = (totals[item.verdict] ?? 0) + 1; if (item.verdict !== "confirmed") flagged.push({ race: race.name, date: race.start_date, field, ...item }); }
     await writeFile(`${gatePath}.tmp`, JSON.stringify(gate)); await rename(`${gatePath}.tmp`, gatePath);
   }
+  if (checked < due.length) process.exitCode = 2;
   if (arg("out")) await writeFile(arg("out")!, JSON.stringify({ checked, totals, cost, flagged }, null, 1));
   console.log(`check_details ${JSON.stringify({ due: due.length, checked, totals, cost: Number(cost.toFixed(4)) })}`);
 }

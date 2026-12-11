@@ -3,6 +3,7 @@ import {
   DEADLINE_BUFFER_MS,
   deadlineMsFromEnv,
   parseConcurrency,
+  readerBudget,
   runWorkerPool,
 } from "../../../scripts/pipeline2-find-documents";
 
@@ -155,4 +156,10 @@ describe("pipeline2-find-documents worker pool", () => {
     expect(result).toEqual({ claimed: 0, stoppedByDeadline: true });
     expect(claimCalls).toBe(0);
   });
+});
+
+it("reserves time to flush the child and hand proposals to the gate", () => {
+  expect(readerBudget(Infinity, 0)).toEqual({ seconds: 200, killAfterMs: 240000 });
+  expect(readerBudget(31000, 1000)).toEqual({ seconds: 5, killAfterMs: 15000 });
+  expect(readerBudget(12000, 1000)).toEqual({ seconds: 0, killAfterMs: 0 });
 });

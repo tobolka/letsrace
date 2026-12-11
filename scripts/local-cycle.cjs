@@ -19,7 +19,7 @@ const {collectionHealthQuery}=require('./local-collection-health.cjs');
 const { discoveryTarget, submissionPath } = require('./agent-discovery.cjs');
 const HOUR=3_600_000;
 const AGENT_EVERY_MS=6*HOUR;
-const PAID_DETAILS=process.env.LETSRACE_PAID_DETAILS==='1';
+const {isPaidDetailsEnabled}=require('./local-runner.cjs');
 /** Check whether a non-empty key exists in process.env or .env.local (local-cycle.sh does not source .env.local). */
 const hasLocalEnvKey=key=>{if(process.env[key])return true;try{return new RegExp(`^${key}=.+`,'m').test(fs.readFileSync(path.join(root,'.env.local'),'utf8'));}catch{return false;}};
 /** Searching with Brave is off since 20 Nov 2026 (977 queries a month found 64 links). LETSRACE_BRAVE=1 turns it back on. */
@@ -38,6 +38,11 @@ const NEW_RACES_PER_SEND=200;
 /** Reading races' own sites for details, which the server used to do once a day. */
 const SITE_DETAILS_EVERY_MS=4*HOUR;
 const REGULATIONS_EVERY_MS=HOUR;
+function structuredStep(paid,waiting){
+ if(paid&&!waiting)return null;
+ return ['structuredDetails','structuredDetailsAt',REGULATIONS_EVERY_MS,'Čtu program, startovné a tratě bez AI',
+  ['scripts/enrich-practical-details.ts','--apply','--structured-only','--max=20','--minutes=4','--tolerate-unreadable'],300];
+}
 const GEOCODE_EVERY_MS=6*HOUR;
 const SOURCE_HEALTH_EVERY_MS=7*24*HOUR;
 /** Searching for sites of races that have none. Runs every 2h when free local SearXNG is active. */
@@ -383,7 +388,7 @@ async function main(){
    if(waitForAi(name,extraEnv))return;
    stage(text);
    try{
-    const done=await launch(['scripts/bounded-pipeline-step.cjs',String(seconds),process.execPath,'scripts/with-node.cjs',tsx,...args],{allowedCodes:[0,2],timeout:(seconds+60)*1000,extraEnv:{...extraEnv,LETSRACE_STEP:name}});
+    const done=await launch(['scripts/bounded-pipeline-step.cjs',String(seconds),process.execPath,'scripts/with-node.cjs',tsx,...args],{allowedCodes:[0,2],timeout:(seconds+60)*1000,extraEnv:{...extraEnv,LETSRACE_STEP:name,...(name==='findDocuments'?{SOURCE_RUN_DEADLINE:String(Math.floor(began/1000)+seconds-10)}:{})}});
     const ended=remember(stepOutcome(done),sleptThrough(Date.now()-began,seconds*1000));
     const detail=(ended.outcome==='failed'||(ended.outcome==='timeout'&&!ended.slept))?stepError(done):null;
     (report.steps??={})[name]=detail?{...ended,error:detail}:ended;
@@ -463,10 +468,15 @@ async function main(){
   await upkeep('movedRaces','movedRacesAt',24*HOUR,'Slučuji rakouské závody přesunuté na jiný den',['scripts/merge-moved-races.ts','--apply',`--out=${path.join(directory,'moved-races.json')}`],300,{},true);
   // Fast-track newly added races on prod immediately: FCI/portal harvest, website search, regulations PDF/page discovery, and deterministic practical extraction.
   await upkeep('fastTrack','fastTrackAt',30*60_000,'Rychle doplňuji propozice a weby novým závodům',['scripts/fast-track-new-races.ts','--apply','--hours=72','--max=25','--seconds=180'],240,{BRAVE_SEARCH_LIMIT:BRAVE_ON?'20':'0',SERPER_SEARCH_LIMIT:SERPER_ON?'10':'0',SEARXNG_SEARCH_LIMIT:SEARXNG_ON?'80':'0',SEARCH_LEDGER_PATH:path.join(data,SEARXNG_ON?'searxng-search-budget.json':SERPER_ON?'serper-search-budget.json':'search-budget.json')},true);
-  // The one step allowed the AI key, and only within the shared limits the step itself enforces.
-  await upkeep('regulations','regulationsAt',REGULATIONS_EVERY_MS,'Čtu propozice a doplňuji údaje o závodech',['scripts/enrich-practical-details.ts','--apply','--max=40','--minutes=10','--tolerate-unreadable',`--search-ledger=${path.join(data,SEARXNG_ON?'searxng-search-budget.json':SERPER_ON?'serper-search-budget.json':'search-budget.json')}`],780,{LOCAL_ALLOW_AI:'1',BRAVE_SEARCH_LIMIT:BRAVE_ON?'60':'0',SERPER_SEARCH_LIMIT:SERPER_ON?'10':'0',SEARXNG_SEARCH_LIMIT:SEARXNG_ON?'80':'0',SEARCHES_A_DAY:SEARXNG_ON?'300':'40',LLM_LEDGER_PATH:path.join(data,'llm-budget.json'),LLM_EXTRACTION_CACHE_DIR:path.join(data,'extraction-cache')});
-  // Nothing found above leaves the Mac until this reader has confirmed it against its source.
-  await upkeep('checkDetails','checkDetailsAt',HOUR,'Kontroluji nalezené údaje',['scripts/check-details.ts','--max=40','--seconds=420',`--gate=${path.join(data,'details-gate.json')}`],480,{LOCAL_ALLOW_AI:'1',LLM_LEDGER_PATH:path.join(data,'llm-budget.json')});
+  // Use the same key and budget decision as the monitor. The local pass has its own probe.
+  const paidDetails=isPaidDetailsEnabled({root,ledger:json(ledgerFile,{})});
+  if(paidDetails){
+   await upkeep('regulations','regulationsAt',REGULATIONS_EVERY_MS,'Čtu propozice a doplňuji údaje o závodech',['scripts/enrich-practical-details.ts','--apply','--max=40','--minutes=10','--tolerate-unreadable',`--search-ledger=${path.join(data,SEARXNG_ON?'searxng-search-budget.json':SERPER_ON?'serper-search-budget.json':'search-budget.json')}`],780,{LOCAL_ALLOW_AI:'1',BRAVE_SEARCH_LIMIT:BRAVE_ON?'60':'0',SERPER_SEARCH_LIMIT:SERPER_ON?'10':'0',SEARXNG_SEARCH_LIMIT:SEARXNG_ON?'80':'0',SEARCHES_A_DAY:SEARXNG_ON?'300':'40',LLM_LEDGER_PATH:path.join(data,'llm-budget.json'),LLM_EXTRACTION_CACHE_DIR:path.join(data,'extraction-cache')});
+   // Nothing found above leaves the Mac until this reader has confirmed it against its source.
+   await upkeep('checkDetails','checkDetailsAt',HOUR,'Kontroluji nalezené údaje',['scripts/check-details.ts','--max=40','--seconds=420',`--gate=${path.join(data,'details-gate.json')}`],480,{LOCAL_ALLOW_AI:'1',LLM_LEDGER_PATH:path.join(data,'llm-budget.json')});
+  }
+  const fallback=structuredStep(paidDetails,aiWaiting||aiBudgetWait(json(ledgerFile,{})));
+  if(fallback)await upkeep(...fallback);
   // A venue whose document states its coordinates beside it keeps them: directions lead to the venue, not the town.
   await upkeep('venueCoordinates','venueCoordinatesAt',12*HOUR,'Doplňuji souřadnice míst konání z propozic',['scripts/fill-venue-coordinates.ts','--apply','--max=100'],420,{},true);
   // Age classes the regulations name join the guessed set, so the header never shows fewer than the document.
@@ -481,7 +491,7 @@ async function main(){
   // The agent: looks for regulations and judges possible duplicates the readers could not settle.
   // Its answers stay in the data folder; nothing of them is sent. One run a day, kept by the step itself.
   // Every six hours: prepare cases for the desk and check answers that arrived through it. The agent itself (Codex) works in its own session.
-  const detailsFallback=!PAID_DETAILS||Boolean(aiBudgetWait(json(ledgerFile,{})));
+  const detailsFallback=!paidDetails||Boolean(aiBudgetWait(json(ledgerFile,{})));
   const newestAnswer=latestAgentAnswer(data);
   const prepareCases=detailsFallback!==state.agentDetailsFallback||dueEvery(state.agentCasesAt??state.agentAt,AGENT_EVERY_MS);
   const agentInterval=prepareCases||newestAnswer>(state.agentAnswerSeenMs??0)?0:AGENT_EVERY_MS;
@@ -699,7 +709,7 @@ async function main(){
    ['structuredDetails','structuredDetailsAt',REGULATIONS_EVERY_MS],
    ['discovery','discoveryAt',0],
   ]){
-   if(name==='structuredDetails'&&PAID_DETAILS&&!aiWaiting)continue;
+   if(name==='structuredDetails'&&!fallback)continue;
    if(name==='discovery'&&(!discoveryDue||(state.discoveryDay===discoveryDay&&(!agentBatch||state.discoveryAgentDay===discoveryDay))))continue;
    const retry=state.stepHolds?.[name]?.nextTryAt;
    const previous=name==='agent'?(state.agentCasesAt??state.agentAt):state[key];
@@ -707,7 +717,7 @@ async function main(){
   }
   if(sizeNow>0&&fileTime(reviewed)>reviewedAt)moments.push(Date.now()+60_000);
   if(aiWaiting){report.aiWaitingUntil=new Date(aiWaiting.at).toISOString();report.aiBudgetPeriod=aiWaiting.period;moments.push(aiWaiting.at);}
-  else if(PAID_DETAILS&&state.regulationsAt)moments.push(state.stepHolds?.regulations?.nextTryAt?Date.parse(state.stepHolds.regulations.nextTryAt):Date.parse(state.regulationsAt)+REGULATIONS_EVERY_MS);
+  else if(paidDetails&&state.regulationsAt)moments.push(state.stepHolds?.regulations?.nextTryAt?Date.parse(state.stepHolds.regulations.nextTryAt):Date.parse(state.regulationsAt)+REGULATIONS_EVERY_MS);
   report.nextWorkAt=new Date(Math.min(...moments.filter(Number.isFinite),Date.now()+6*HOUR)).toISOString();
   if(failed)throw Error(failed);
   // The raw report stays available; a checked public race is distinct from an extracted row.
@@ -729,4 +739,4 @@ async function main(){
   console.log(`=== done ${report.finishedAt}\n=== failed steps: ${report.state==='attention'?1:0}\n=== deferred steps: 0`);
  }
 }
-module.exports={holdAfter,heldNow,sleptThrough,FAILURE_DELAYS_MS,stepOutcome,STEP_OUTCOMES,stepError,formatStepError,sanitizeError,acquireLock,appliedEventCounts,run,organiserDue,targetNeeded,targetWanted,editionSeason,coverageFrom,aiAllowanceLeft,aiBudgetWait,nextPragueDay};if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1;});
+module.exports={structuredStep,holdAfter,heldNow,sleptThrough,FAILURE_DELAYS_MS,stepOutcome,STEP_OUTCOMES,stepError,formatStepError,sanitizeError,acquireLock,appliedEventCounts,run,organiserDue,targetNeeded,targetWanted,editionSeason,coverageFrom,aiAllowanceLeft,aiBudgetWait,nextPragueDay};if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1;});

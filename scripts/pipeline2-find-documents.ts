@@ -109,8 +109,14 @@ export async function runWorkerPool<T>({
   return { claimed, stoppedByDeadline };
 }
 
+/** Leave time for the parent to validate and commit proposals before the cycle stops. */
+export function readerBudget(deadlineMs: number, now = Date.now()) {
+  const killAfterMs = Math.max(0, Math.min(KILL_AFTER_MS, deadlineMs - now - 15_000));
+  return { killAfterMs, seconds: Math.max(0, Math.min(TASK_SECONDS, Math.floor(killAfterMs / 1000) - 10)) };
+}
+
 /** Start the reader with nothing of ours in its environment, and wait for it within the limit. */
-function read(taskFile: string, outFile: string): Promise<{ code: number | null; timedOut: boolean; stderr: string }> {
+function read(taskFile: string, outFile: string, killAfterMs: number): Promise<{ code: number | null; timedOut: boolean; stderr: string }> {
   return new Promise(done => {
     const env: NodeJS.ProcessEnv = {
       NODE_ENV: "production",
@@ -121,7 +127,7 @@ function read(taskFile: string, outFile: string): Promise<{ code: number | null;
     const child = spawn(process.execPath, [join(root, "node_modules/tsx/dist/cli.mjs"), join(root, "scripts/find-documents-task.ts"), `--task=${taskFile}`, `--out=${outFile}`], { cwd: root, env, stdio: ["ignore", "ignore", "pipe"] });
     let stderr = "", timedOut = false;
     child.stderr.on("data", chunk => { stderr = (stderr + chunk).slice(-2000); });
-    const timer = setTimeout(() => { timedOut = true; child.kill("SIGKILL"); }, KILL_AFTER_MS);
+    const timer = setTimeout(() => { timedOut = true; child.kill("SIGKILL"); }, killAfterMs);
     child.once("close", code => { clearTimeout(timer); done({ code, timedOut, stderr }); });
     child.once("error", error => { clearTimeout(timer); done({ code: null, timedOut, stderr: error.message }); });
   });
@@ -186,11 +192,13 @@ async function main() {
         const entry: Record<string, unknown> = { site: task.payload.site, races: races.length };
         report.tasks.push(entry);
         let ended: Ended, proposals: object[] = [], stats: object | undefined;
-        if (!races.length) ended = { outcome: "waiting", reason: "no_document_yet" }; // filled or hidden since it was queued
+        const budget = readerBudget(deadlineMs);
+        if (!budget.seconds) ended = { outcome: "partial", reason: "partial" };
+        else if (!races.length) ended = { outcome: "waiting", reason: "no_document_yet" }; // filled or hidden since it was queued
         else {
           const taskFile = join(directory, `task-${id}.json`), outFile = join(directory, `out-${id}.json`);
-          await writeFile(taskFile, JSON.stringify({ site: task.payload.site, seconds: TASK_SECONDS, races: races.map(({ id: raceId, name, start_date, website_url, municipality }) => ({ id: raceId, name, start_date, website_url, municipality })) }));
-          const ran = await read(taskFile, outFile);
+          await writeFile(taskFile, JSON.stringify({ site: task.payload.site, seconds: budget.seconds, races: races.map(({ id: raceId, name, start_date, website_url, municipality }) => ({ id: raceId, name, start_date, website_url, municipality })) }));
+          const ran = await read(taskFile, outFile, budget.killAfterMs);
           const raw = await readFile(outFile, "utf8").then(JSON.parse).catch(() => null);
           const checked = raw ? checkReaderOutput(raw, { eventIds: races.map(race => race.id), fields: ["regulations_url"], reader: "site_documents" }) : null;
           if (ran.timedOut) ended = { outcome: "timeout", reason: "timeout" };
@@ -222,6 +230,7 @@ async function main() {
   } finally { await rm(directory, { recursive: true, force: true }); }
   if (arg("out")) await writeFile(arg("out")!, JSON.stringify(report, null, 1));
   console.log(JSON.stringify({ ...report, tasks: report.tasks.length }));
+  if (report.stoppedByDeadline || report.totals.task_partial) process.exitCode = 2;
 }
 const isMain = typeof require !== "undefined" && typeof module !== "undefined" && require.main === module;
 if (isMain) main().catch(error => { console.error(error instanceof Error ? error.message : error); process.exitCode = 1; });

@@ -21,3 +21,7 @@ it("does not confuse a registration or sponsor block with the organizer", () => 
 it("deduplicates actual links and keeps the read fan-out bounded", () => {
   expect(organizerLinks(block("https://one.test/#nav") + block("https://one.test/") + block("https://two.test/") + block("https://three.test/"), detail)).toEqual(["https://one.test/", "https://two.test/"]);
 });
+it("skips actions, archives, older seasons and repeated navigation", () => {
+  const links = ["/calendar/?save=true", "/kalendar-2026", "/kalendar/archiv", "/z%C3%A1vody/2027", "/závody/2027#list"];
+  expect(organizerLinks(links.map(url => '<a href="' + url + '">Kalendář</a>').join(""), "https://club.cz/", 2027)).toEqual(["https://club.cz/z%C3%A1vody/2027"]);
+});

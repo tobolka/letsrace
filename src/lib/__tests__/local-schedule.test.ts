@@ -244,3 +244,14 @@ describe("counting applied fill updates vs last_seen_at-only touches", () => {
     }
   });
 });
+
+it("schedules an hourly local pass without search or model access when paid reading is unavailable", () => {
+  const { structuredStep } = require("../../../scripts/local-cycle.cjs");
+  expect(structuredStep(true, null)).toBeNull();
+  for (const step of [structuredStep(false, null), structuredStep(true, { period: "day" })]) {
+    expect(step.slice(0, 3)).toEqual(["structuredDetails", "structuredDetailsAt", 3600000]);
+    expect(step[4]).toContain("--structured-only");
+    expect(step[4].join(" ")).not.toContain("search-ledger");
+    expect(step).toHaveLength(6);
+  }
+});

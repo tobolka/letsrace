@@ -42,7 +42,8 @@ export function useRaceFeed(query: FeedQuery, enabled: boolean, near: Near | nul
   // A plain string, so the effect below re-runs exactly when the query does.
   const qs = toParams(query, near);
   const nearKey = near ? `${near.origin.lat},${near.origin.lng},${near.km}` : "";
-  const requestKey = `${qs}|${nearKey}`;
+  const [attempt, setAttempt] = useState(0);
+  const requestKey = `${qs}|${nearKey}|${attempt}`;
   const isClient = useIsClient();
   const first = useRef(true);
 
@@ -103,5 +104,5 @@ export function useRaceFeed(query: FeedQuery, enabled: boolean, near: Near | nul
 
   // Not "loading" in the server's HTML: the request only starts in the browser.
   const loading = isClient && enabled && answeredKey !== requestKey;
-  return { events, settled, loading, failed };
+  return { events, settled, loading, failed, answeredKey, retry: () => setAttempt(n => n + 1) };
 }

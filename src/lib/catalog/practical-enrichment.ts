@@ -248,7 +248,7 @@ export async function enrichPracticalDetails(options: { max?: number; ids?: stri
   }).sort((a, b) => completionOrder({ ...a, practical_details: readPracticalDetails(a.practical_details), country: a.location?.country_code }, { ...b, practical_details: readPracticalDetails(b.practical_details), country: b.location?.country_code }));
   const batch = targets.slice(0, options.max ?? 12);
   const sourcePages = new Map<string, string[]>();
-  if (batch.length && !options.structuredOnly) {
+  if (batch.length) {
     const { data: links } = await db.from("event_sources").select("event_id,source_url").in("event_id", batch.map(row => row.id));
     for (const link of links ?? []) sourcePages.set(link.event_id, [...(sourcePages.get(link.event_id) ?? []), link.source_url as string]);
   }

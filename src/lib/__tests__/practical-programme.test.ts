@@ -139,3 +139,12 @@ it("keeps one complete programme when official Czech and English guides give the
   translated.schedule!.value[2].time="11:20";
   expect(combinePracticalFindings(original,translated).schedule?.value).toHaveLength(3);
 });
+
+it("keeps check-in windows distinct from starts and stops at another date", () => {
+  const text = "Alfa Grand Prix 2027\nČasový harmonogram 31.07.2027\n8:00 – 9:30 Výdej čísel\n10:00 Start juniorů\n11:00 – 08:00 Chyba\nProgram 01.08.2027\n09:00 Start kadetů";
+  const facts = practicalProgramme({ ...doc, text }, context);
+  expect(facts.schedule?.value).toMatchObject([
+    { label: "Výdej čísel", time: "08:00", endTime: "09:30" },
+    { label: "Start juniorů", time: "10:00" },
+  ]);
+});

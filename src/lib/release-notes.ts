@@ -19,6 +19,13 @@ export type ReleaseNote = {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    date: "2026-12-11",
+    items: {
+      cs: ["V dlouhém seznamu vidíš, kde právě jsi, a jedním klepnutím se vrátíš nahoru.", "Ve sloupci Propozice otevřeš dokument přímo ze seznamu.", "Na detailu závodu najdeš program seřazený podle času a u vícedenních závodů rozdělený po dnech."],
+      en: ["Long lists show your position and let you jump back to the top in one tap.", "Open race information directly from the Regulations column.", "The race schedule is in time order, with a separate heading for each day of a multi-day race."],
+    },
+  },
+  {
     date: "2026-12-10",
     items: {
       cs: [

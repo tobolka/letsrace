@@ -365,7 +365,7 @@ final class MonitorController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let stack = NSStackView()
         stack.orientation = .vertical
         stack.alignment = .leading
-        stack.spacing = 13
+        stack.spacing = 10
         stack.translatesAutoresizingMaskIntoConstraints = false
         document.addSubview(stack)
         NSLayoutConstraint.activate([
@@ -405,7 +405,7 @@ final class MonitorController: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return content
         }
         func metric(_ value: Int?, _ title: String, color: NSColor = .labelColor) -> NSStackView {
-            let number = label(value.map(String.init) ?? "—", size: 24, bold: true, color: color)
+            let number = label(value.map { $0.formatted(.number.locale(Locale(identifier: "cs_CZ"))) } ?? "—", size: 24, bold: true, color: color)
             number.font = .monospacedDigitSystemFont(ofSize: 24, weight: .semibold)
             let caption = label(title, size: 11, color: .secondaryLabelColor)
             let column = NSStackView(views: [number, caption])
@@ -424,31 +424,34 @@ final class MonitorController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let summary = overview
         let green = NSColor(srgbRed: 0.14, green: 0.37, blue: 0.25, alpha: 1)
         let secondary = NSColor.secondaryLabelColor
-        add("LetsRace  /  Sběr závodů", size: 12, bold: true, color: secondary, to: stack)
+        add("Let’s Race  /  Sběr závodů", size: 12, bold: true, color: secondary, to: stack)
         let status = section()
         add(summary.state.title, size: 19, bold: true, color: summary.state.tone == "good" ? green : stateColor, to: status)
         if summary.state.tone != "good" || snapshot?.childPid != nil {
             add(summary.state.detail, size: 12, color: secondary, to: status)
         }
         if let current = snapshot, !stale, current.childPid == nil, !current.paused, current.nextRunAt > 0 {
-            add("Další pokus od \(time(current.nextRunAt))", size: 12, color: secondary, to: status)
+            add("Další běh od \(time(current.nextRunAt))", size: 12, color: secondary, to: status)
         }
         if let doctor = snapshot?.doctor {
             let total = doctor.ok + doctor.warn + doctor.critical
             let doctorColor: NSColor
             let doctorText: String
+            let issue = doctor.headline.replacingOccurrences(
+                of: #"^(\d+) broken, (\d+) unreadable out of (\d+) active sources\.?$"#,
+                with: "Nefunkční zdroje $1 · nečitelné $2 · celkem $3", options: .regularExpression)
             switch doctor.status {
             case "critical":
                 doctorColor = .systemRed
-                let detail = doctor.headline.isEmpty ? "Kritická chyba" : doctor.headline
-                doctorText = "Doctor: \(detail) (\(doctor.ok)/\(total))"
+                let detail = doctor.headline.isEmpty ? "Kritická chyba" : issue
+                doctorText = detail
             case "warn":
-                doctorColor = NSColor.systemOrange.blended(withFraction: 0.25, of: .black) ?? .systemOrange
-                let detail = doctor.headline.isEmpty ? "Varování" : doctor.headline
-                doctorText = "Doctor: \(detail) (\(doctor.ok)/\(total))"
+                doctorColor = NSColor(srgbRed: 0.58, green: 0.30, blue: 0.04, alpha: 1)
+                let detail = doctor.headline.isEmpty ? "Varování" : issue
+                doctorText = detail
             default:
                 doctorColor = .systemGreen
-                doctorText = "Doctor: OK (\(doctor.ok)/\(total))"
+                doctorText = "Kontroly v pořádku (\(doctor.ok)/\(total))"
             }
             let dot = label("●", size: 9, color: doctorColor)
             dot.setContentHuggingPriority(.required, for: .horizontal)
@@ -463,30 +466,48 @@ final class MonitorController: NSObject, NSApplicationDelegate, NSMenuDelegate {
             doctorRow.widthAnchor.constraint(equalTo: status.widthAnchor).isActive = true
         }
 
+        let result = section()
+        let recent = stale ? nil : snapshot?.recent
+        let live = stale ? nil : snapshot?.liveDelivered
+        add("Závody za posledních 24 hodin", size: 13, bold: true, to: result)
+        row([
+            metric(recent?.created, "Nové", color: green),
+            metric(recent?.updated, "Doplněné", color: green),
+            metric(live?.withRegulations24h, "Nové s detaily", color: green)
+        ], in: result)
+        if let live {
+            add("V kalendáři je \(live.totalUpcoming.formatted(.number.locale(Locale(identifier: "cs_CZ")))) nadcházejících závodů · \(shortDate(live.at))", size: 11, color: secondary, to: result)
+        } else {
+            add(stale ? "Čekám na aktuální počty." : "Počty z Macu. Údaje z kalendáře zatím nejsou dostupné.", size: 11, color: secondary, to: result)
+        }
+
         let sources = section()
-        add("1. Mac čte weby", size: 13, bold: true, to: sources)
+        add("Sledované weby", size: 13, bold: true, to: sources)
         row([
             metric(collectionHealth?.sources.due, "Čeká na přečtení"),
             metric(collectionHealth?.sources.unreadable, "Nešlo přečíst")
         ], in: sources)
         if let health = collectionHealth {
+            if let failures = recent?.failed, failures > 0 {
+                sources.addArrangedSubview(smallButton("Chyby za 24 hodin (\(failures))", #selector(showLocalProblems)))
+            }
             let flagged = (health.brokenReaders ?? []).filter { $0.state == "broken" || $0.races > 0 }
             if let top = flagged.first {
                 let host = URL(string: top.url)?.host ?? top.url
                 let raceLabel = top.races == 1 ? "1 závod" : (2...4).contains(top.races) ? "\(top.races) závody" : "\(top.races) závodů"
                 let extraCount = flagged.count - 1
                 let extra = extraCount > 0 ? " + \(extraCount) " + (extraCount <= 4 ? "další" : "dalších") : ""
-                add("Rozbitá čtečka: \(host) (\(raceLabel))\(extra)", size: 11, bold: true, color: .systemOrange, to: sources)
+                add("Nelze načíst \(host) (\(raceLabel))\(extra)", size: 11, bold: true, color: NSColor(srgbRed: 0.58, green: 0.30, blue: 0.04, alpha: 1), to: sources)
             }
             add("\(health.sources.active) sledovaných webů · stav v \(shortDate(health.at))", size: 10, color: secondary, to: sources)
         }
 
         let review = section()
-        add("2. Codex řeší složité případy", size: 13, bold: true, to: review)
+        add("Ověřování závodů", size: 13, bold: true, to: review)
         row([
             metric(raceFinderHealth?.ready, "Pro Codex"),
-            metric(raceFinderHealth?.waitingVerification ?? raceFinderHealth?.waiting, "Čeká na ověření"),
-            metric(raceFinderHealth?.blocked, "Chybí jistota")
+            metric(raceFinderHealth?.waitingVerification ?? raceFinderHealth?.waiting, "Ověřit zdroj"),
+            metric(raceFinderHealth?.blocked, "Nejasné")
         ], in: review)
         if let agent = raceFinderHealth {
             var footer = "Stav v \(shortDate(agent.at))"
@@ -494,19 +515,6 @@ final class MonitorController: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 footer = "Zapsáno \(written) · veřejně ověřeno \(verified) · \(footer)"
             }
             add(footer, size: 10, color: secondary, to: review)
-        }
-
-        let result = section()
-        add("3. LetsRace zapisuje ověřené závody", size: 13, bold: true, to: result)
-        let recent = stale ? nil : snapshot?.recent
-        row([
-            metric(recent?.created, "Přidané závody", color: green),
-            metric(recent?.updated, "Doplněné závody", color: green)
-        ], in: result)
-        if let live = stale ? nil : snapshot?.liveDelivered {
-            add("Uloženo za posledních 24 hodin · \(live.withRegulations24h) s detaily · \(live.totalUpcoming) nadcházejících", size: 10, color: secondary, to: result)
-        } else {
-            add("Uloženo za posledních 24 hodin", size: 10, color: secondary, to: result)
         }
 
         if let coverage = snapshot?.editionCoverage, let season = coverage.season, coverage.races > 0 {
@@ -535,7 +543,7 @@ final class MonitorController: NSObject, NSApplicationDelegate, NSMenuDelegate {
             fill.layer?.cornerRadius = 3
             fill.layer?.backgroundColor = green.cgColor
             track.addSubview(fill)
-            let ratio = min(1, max(0, Double(coverage.publicRaces ?? coverage.withEdition) / Double(coverage.races)))
+            let ratio = min(1, max(0, Double(coverage.withEdition) / Double(coverage.races)))
             NSLayoutConstraint.activate([
                 fill.leadingAnchor.constraint(equalTo: track.leadingAnchor),
                 fill.topAnchor.constraint(equalTo: track.topAnchor),
@@ -655,7 +663,7 @@ final class MonitorController: NSObject, NSApplicationDelegate, NSMenuDelegate {
             stack.addArrangedSubview(funnel)
             if let waitingItems = agent.waitingItems, !waitingItems.isEmpty {
                 let top = waitingItems.prefix(3).map { "\($0.case): \($0.reason) (\(ageText($0.ageHours)))" }.joined(separator: "\n")
-                let detail = label("Čeká na ověření (nejstarší):\n\(top)", size: 10, color: .secondaryLabelColor)
+                let detail = label("K ověření (nejstarší):\n\(top)", size: 10, color: .secondaryLabelColor)
                 detail.maximumNumberOfLines = 4
                 stack.addArrangedSubview(detail)
             }

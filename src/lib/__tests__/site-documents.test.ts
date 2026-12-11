@@ -67,3 +67,10 @@ describe("a race's own site", () => {
     expect(siteOf(null)).toBeNull();
   });
 });
+
+it("ranks labelled PDFs even with opaque names and never spends two slots on their tracking variants", () => {
+  const html = '<a href="/files/123.pdf?utm_source=x#page=1">Propozice 2027</a>';
+  const docs = htmlRegulationsInCode(html, "https://club.cz/");
+  expect(regulationsCandidates([...docs, { url: "https://club.cz/files/123.pdf#info" }, { url: "https://club.cz/wp-content/uploads/2026/12/propozice-2027.pdf" }, { url: "https://club.cz/2027/propozice-2026.pdf" }, { url: "https://club.cz/2026/propozice.pdf" }], { name: "Alfa", start_date: "2027-01-01" }))
+    .toEqual(["https://club.cz/files/123.pdf", "https://club.cz/wp-content/uploads/2026/12/propozice-2027.pdf"]);
+});

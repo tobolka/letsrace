@@ -310,3 +310,20 @@ describe("CSV diagnostics", () => {
     expect(report.benchmark[0]?.catalogSuggestions?.[0]).toMatchObject({ id: "hidden", visibility: "hidden", start_date: "2027-05-02" });
   });
 });
+
+it("spends search slots on distinct sources and follows seasonal navigation only once", async () => {
+  const { store, dir } = await queue();
+  await store.enqueueSearches(discoveryPlan(2027).slice(0, 1), "cycle");
+  const urls = ["https://club.cz/", "https://club.cz/#top", "https://club.cz/?utm_source=ad", "https://other.cz/"];
+  const deps: DiscoveryDependencies = {
+    search: async () => ({ urls, hints: [], searches: 1, costUsd: 0, raw: urls }),
+    fetch: async () => ({ html: '<a href="/kalendar-2026">Archiv</a><a href="/?p=12">Kalendář 2027</a><a href="/?p=12#x">Závody</a><a href="/zavody/results">Výsledky</a>', hash: "page", status: 200, fetchedAt: new Date().toISOString() }),
+    extract: async () => ({ events: [], strategy: "test", childUrls: [], confidence: 0 }),
+  };
+  const options = { directory: dir, max: 1, maxSearchResults: 2, deadline: Date.now() + 60_000, ai: false, deps };
+  await runDiscovery(store, { ...options, mode: "search" });
+  const state = await runDiscovery(store, { ...options, mode: "read" });
+  const pages = Object.values(state.tasks).filter(t => t.kind === "read");
+  expect(pages.map(t => t.url)).toEqual(expect.arrayContaining(urls.filter(u => u.endsWith("/"))));
+  expect(pages.filter(t => t.depth === 1).map(t => new URL(t.url).search)).toEqual(["?p=12"]);
+});

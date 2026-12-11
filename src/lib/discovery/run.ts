@@ -10,7 +10,8 @@ import { combineExtractedEvents, extractEvents, type ExtractResult } from "@/lib
 import { extractWithLlm } from "@/lib/watcher/extractors/llm-calendar";
 import { askOpenAIWithSearch } from "@/lib/llm/openai-search";
 import { hostnameOf, mapPool, withHostGate } from "@/lib/watcher/pool";
-import { groundedHints, hash } from "./plan";
+import { organizerLinks } from "./organizer-links";
+import { discoveryUrl, groundedHints, hash } from "./plan";
 import { DiscoveryStore, type ReadTask, type Task } from "./store";
 import { DISCOVERY_SEARCH_SYSTEM as SYSTEM } from "./prompt";
 
@@ -201,7 +202,7 @@ export async function runDiscovery(store: DiscoveryStore, options: {
             const artifact = join(options.directory, "searches", `${task.id}-${task.attempts}.json`);
             await writeFile(artifact, JSON.stringify({ at: new Date().toISOString(), spec: task.spec, ...result }, null, 2));
             await withStoreLock(() => store.finish(task, { searches: result.searches, modelCostUsd: result.costUsd, results: result.urls.length,
-              groundedHints: result.hints.length, artifact, providerCost: task.spec.provider === "brave" ? "Not included; search API billing is separate" : "Included in model cost" }, { ...result, urls: result.urls.slice(0, options.maxSearchResults) }));
+              groundedHints: result.hints.length, artifact, providerCost: task.spec.provider === "brave" ? "Not included; search API billing is separate" : "Included in model cost" }, { ...result, urls: [...new Set(result.urls.map(discoveryUrl).filter((url): url is string => !!url))].slice(0, options.maxSearchResults) }));
           } else {
             // Serialize the whole read per host, including local rendering, not just HTTP starts.
             await withHostGate(`discovery:${host}`, 300, async () => {
@@ -227,10 +228,14 @@ export async function runDiscovery(store: DiscoveryStore, options: {
               const events = result.events.filter(e => e.startDate.slice(0, 4) === String(task.season));
               // Extraction is not official-source/identity approval. Every candidate stays in review.
               const incomplete = result.complete === false;
+              // Follow explicit navigation even when the homepage itself has no calendar rows.
+              const follow = task.depth < 2 && !/application\/pdf/i.test(document.contentType ?? "")
+                ? organizerLinks(document.html, document.finalUrl || task.url, task.season) : [];
+              const urls = [...new Set([...result.childUrls, ...follow])];
               await withStoreLock(() => store.finish(task, { strategy: result.strategy, complete: !incomplete,
                 issues: result.issues ?? [], extracted: events.length, otherSeason: result.events.length - events.length,
                 modelCostUsd: result.usage?.costUsd ?? 0, diagnostics: result.diagnostics, snapshot },
-              { urls: result.childUrls, events, snapshot }, incomplete ? (result.issues?.join("; ") || "incomplete_read") : undefined));
+              { urls, events, snapshot }, incomplete ? (result.issues?.join("; ") || "incomplete_read") : undefined));
             });
           }
         } catch (error) {

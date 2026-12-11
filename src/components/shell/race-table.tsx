@@ -1,6 +1,9 @@
 "use client";
 
+import type { RaceWindow } from "@/lib/race-window";
 import { memo } from "react";
+import { ArrowDown, ArrowUp, FileText } from "lucide-react";
+import { messagesFor } from "@/lib/i18n/messages";
 import { useSavedRaceIds } from "@/hooks/use-saved-races";
 import { PlannedRaceMarker, PLANNED_RACE_SURFACE } from "@/components/race/planned-race-marker";
 import { format, parseISO } from "date-fns";
@@ -31,7 +34,7 @@ const WIDTH: Record<ListColumn, string> = {
   updatedAt: "w-28",
   lastSeenAt: "w-28",
   registrationClosesAt: "w-28",
-  regulations: "w-24",
+  regulations: "w-32",
   source: "w-44",
 };
 
@@ -50,7 +53,7 @@ const MIN_PX: Record<ListColumn, number> = {
   updatedAt: 112,
   lastSeenAt: 112,
   registrationClosesAt: 112,
-  regulations: 96,
+  regulations: 128,
   source: 176,
 };
 
@@ -161,6 +164,7 @@ export function sortTableEvents(events: EventListItem[], sort: ListSort, locale:
  */
 export function RaceTable({
   events,
+  range,
   columns,
   labels,
   locale,
@@ -171,6 +175,7 @@ export function RaceTable({
   onSort,
 }: {
   events: EventListItem[];
+  range: RaceWindow;
   columns: ListColumn[];
   labels: Record<ListColumn, string>;
   locale: string;
@@ -181,13 +186,14 @@ export function RaceTable({
   onSort: (column: ListColumn) => void;
 }) {
   const plannedIds = useSavedRaceIds();
+  const Direction = sort.direction === "asc" ? ArrowUp : ArrowDown;
   return (
     // A fixed layout ignores a column's min-width, so the free column — the
     // race's name — shrank to nothing on a narrow window and its heading
     // drew over the next one. The table itself holds the minimum instead,
     // and scrolls sideways when the window is narrower.
-    <Table className="table-fixed" style={{ minWidth: tableMinWidth(columns) }}>
-      <TableHeader className="sticky top-0 z-10 bg-card">
+    <Table aria-rowcount={events.length + 1} className="table-fixed" style={{ minWidth: tableMinWidth(columns) }}>
+      <TableHeader className="sticky top-0 z-10 bg-card shadow-[0_1px_0_var(--border)]">
         <TableRow className="hover:bg-transparent">
           {columns.map((col, i) => (
             <TableHead
@@ -205,17 +211,19 @@ export function RaceTable({
                 onClick={() => onSort(col)}
                 className={cn("flex h-full w-full cursor-pointer items-center gap-1.5 rounded-sm text-left hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring", col === "distance" && "justify-end", sort.column === col && "text-foreground")}
               >
-                {labels[col]}
-                {sort.column === col ? <span aria-hidden="true">{sort.direction === "asc" ? "↑" : "↓"}</span> : null}
+                <span className="truncate" title={labels[col]}>{labels[col]}</span>
+                {sort.column === col ? <Direction className="size-3.5 shrink-0" aria-hidden /> : null}
               </button>
             </TableHead>
           ))}
         </TableRow>
       </TableHeader>
-      <TableBody data-keyboard-list>
-        {events.map((event) => (
+      <TableBody data-keyboard-list data-race-count={events.length}>
+        {range.before > 0 && <tr aria-hidden><td colSpan={columns.length} style={{ height: range.before, padding: 0 }} /></tr>}
+        {events.slice(range.start, range.end).map((event, index) => (
           <Row
             key={event.id}
+            index={range.start + index}
             event={event}
             columns={columns}
             locale={locale}
@@ -225,12 +233,14 @@ export function RaceTable({
             onSelect={onSelect}
           />
         ))}
+        {range.after > 0 && <tr aria-hidden><td colSpan={columns.length} style={{ height: range.after, padding: 0 }} /></tr>}
       </TableBody>
     </Table>
   );
 }
 
 const Row = memo(function Row({
+  index,
   event,
   columns,
   locale,
@@ -239,6 +249,7 @@ const Row = memo(function Row({
   planned,
   onSelect,
 }: {
+  index: number;
   event: EventListItem;
   columns: ListColumn[];
   locale: string;
@@ -249,6 +260,8 @@ const Row = memo(function Row({
 }) {
   return (
     <TableRow
+      data-race-index={index}
+      aria-rowindex={index + 2}
       data-event-id={event.id}
       data-planned={planned || undefined}
       data-state={active ? "selected" : undefined}
@@ -299,6 +312,14 @@ const Row = memo(function Row({
               >
                 {text}
               </button>
+            ) : col === "regulations" && event.regulationsUrl && /^https?:\/\//i.test(event.regulationsUrl) ? (
+              <a href={event.regulationsUrl} target="_blank" rel="noopener noreferrer"
+                aria-label={`${messagesFor(locale).regulations} · ${event.name}`}
+                onClick={e => e.stopPropagation()}
+                className="inline-flex h-8 max-w-full items-center gap-1.5 rounded-sm text-xs font-medium text-foreground underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+                <FileText className="size-3.5 shrink-0" aria-hidden />
+                <span className="truncate">{messagesFor(locale).regulations}</span>
+              </a>
             ) : text}
             {col === "name" && event.ageMatch === "possible" ? (
               <UnconfirmedAges locale={locale} className="ml-2 align-middle" />

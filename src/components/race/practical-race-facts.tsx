@@ -43,7 +43,7 @@ export function PracticalRaceFacts({ event, locale }: { event: EventListItem; lo
         target="_blank"
         rel="noopener noreferrer"
         title={fact.quote ? `${c.source}: ${host}\n„${fact.quote}“` : `${c.source}: ${host}`}
-        className="text-[11px] text-muted-foreground/80 underline-offset-2 transition-colors hover:text-foreground hover:underline"
+        className="wrap-anywhere text-xs text-muted-foreground underline-offset-2 transition-colors hover:text-foreground hover:underline"
       >
         {host}
       </a>
@@ -56,12 +56,27 @@ export function PracticalRaceFacts({ event, locale }: { event: EventListItem; lo
 
   const rows: { key: string; icon: ReactNode; label: string; aside?: ReactNode; content: ReactNode }[] = [];
   if (facts.schedule) rows.push({ key: "schedule", icon: FACT_ICONS.schedule, label: names.schedule, aside: sourceAside(facts.schedule), content: <>
-    <FactList rows={facts.schedule.value.map((item, i) => ({ key: i, lead: `${multiDay ? `${date(item.date)} ` : ""}${item.approximate ? "≈ " : ""}${item.time.slice(0, 5)}${item.endTime ? `–${item.endTime}` : ""}`, label: item.label }))} />
+    <ol className="divide-y divide-border/60">
+      {facts.schedule.value.toSorted((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time)).map((item, i, items) => (
+        <li key={i} className="py-2 first:pt-0 last:pb-0">
+          {multiDay && item.date !== items[i - 1]?.date && (
+            <time dateTime={item.date} className="mb-2 block text-xs font-semibold text-muted-foreground">{date(item.date)}</time>
+          )}
+          <div className="grid grid-cols-[minmax(6rem,auto)_1fr] items-baseline gap-2">
+            <span className="whitespace-nowrap font-medium tabular-nums">
+              {item.approximate && "≈ "}<time dateTime={`${item.date}T${item.time}`}>{item.time.replace(/^(\d\d:\d\d):00$/, "$1")}</time>
+              {item.endTime && <>–<time dateTime={item.endTime}>{item.endTime}</time></>}
+            </span>
+            <span className="min-w-0 wrap-anywhere">{item.label}</span>
+          </div>
+        </li>
+      ))}
+    </ol>
     {facts.schedule.value.some(item => item.approximate) && <p className="mt-2 text-xs text-muted-foreground">{c.approximateNote}</p>}
     {statusNote(facts.schedule)}
   </> });
   if (facts.fees) rows.push({ key: "fees", icon: FACT_ICONS.fees, label: names.fees, aside: sourceAside(facts.fees), content: <>
-    <FactList rows={facts.fees.value.map((item, i) => ({ key: i, label: <>{item.label}{item.validUntil ? <span className="text-muted-foreground"> · {c.until} {date(item.validUntil)}</span> : null}</>, value: <span className="font-medium tabular-nums text-foreground">{new Intl.NumberFormat(locale, { style: "currency", currency: item.currency, maximumFractionDigits: 2 }).format(item.amount)}</span> }))} />
+    <FactList rows={facts.fees.value.map((item, i) => ({ key: i, label: <>{item.label}{item.validUntil ? <span className="block text-xs text-muted-foreground">{c.until} {date(item.validUntil)}</span> : null}</>, value: <span className="font-medium tabular-nums text-foreground">{new Intl.NumberFormat(locale, { style: "currency", currency: item.currency, maximumFractionDigits: 2 }).format(item.amount)}</span> }))} />
     {statusNote(facts.fees)}
   </> });
   if (facts.categories) rows.push({ key: "categories", icon: FACT_ICONS.categories, label: names.categories, aside: sourceAside(facts.categories), content: <>

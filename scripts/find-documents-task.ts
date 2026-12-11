@@ -12,7 +12,7 @@ import { readDocument } from "../src/lib/catalog/regulation-ages";
 import { documentIsAboutRace } from "../src/lib/catalog/race-completeness";
 import { regulationsCandidates, siteDocuments } from "../src/lib/catalog/site-documents";
 
-export const READER = "site_documents", VERSION = "3";
+export const READER = "site_documents", VERSION = "4";
 type Race = { id: string; name: string; start_date: string; website_url: string; municipality?: string | null };
 type Task = { site: string; races: Race[]; seconds?: number };
 
@@ -37,16 +37,29 @@ async function main() {
   const task = JSON.parse(await readFile(arg("task")!, "utf8")) as Task;
   const deadline = Date.now() + (task.seconds ?? 200) * 1000;
   const stats = { races: task.races.length, documents: 0, read: 0, found: 0 };
-  const done = (result: object) => writeFile(arg("out")!, JSON.stringify({ ...result, stats }));
+  const proposals: object[] = [];
+  let finished = false;
+  const done = async (result: object) => {
+    if (finished) return;
+    finished = true;
+    clearTimeout(timer);
+    await writeFile(arg("out")!, JSON.stringify({ ...result, stats }));
+  };
+  // This isolated reader has no database connection. Save the verified prefix even
+  // if a PDF parser or remote request is still in flight at the soft deadline.
+  const timer = setTimeout(() => {
+    void done({ outcome: "partial", reason: "partial", proposals }).then(() => process.exit(0), () => process.exit(1));
+  }, Math.max(0, deadline - Date.now()));
+  timer.unref();
 
   const shut = await door(task.site);
   if (shut) return done({ ...shut, proposals: [] });
   const documents = await siteDocuments(task.site, [...new Set(task.races.map(race => race.website_url))]);
   stats.documents = documents.length;
   const texts = new Map<string, string>();
-  const proposals: object[] = [];
   let cut = false;
   for (const race of task.races) {
+    if (proposals.length >= 200) { cut = true; break; }
     for (const url of regulationsCandidates(documents, race)) {
       if (Date.now() > deadline) { cut = true; break; }
       if (!texts.has(url)) { const doc = await readDocument(url, { maxBytes: 8 * 1024 * 1024 }).catch(() => null); stats.read++; texts.set(url, doc?.text ?? ""); }
