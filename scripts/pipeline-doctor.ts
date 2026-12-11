@@ -521,21 +521,35 @@ export async function runPipelineDoctor(options: {
   let check1: DoctorCheckResult;
   try {
     const installation = readJson<{
+      source?: string;
       sourceVersion?: string;
       runtime?: string;
       installedAt?: string;
     }>(join(baseDir, "installation.json"));
-    const runnerPath = join(repoRoot, "scripts", "local-runner.cjs");
+    const gitRepoDir = existsSync(join(repoRoot, ".git"))
+      ? repoRoot
+      : installation?.source && existsSync(join(installation.source, ".git"))
+        ? installation.source
+        : null;
+    const effectiveSourceDir = gitRepoDir ?? repoRoot;
+    const runnerPath = join(effectiveSourceDir, "scripts", "local-runner.cjs");
     const repoRunnerSha256 = existsSync(runnerPath)
       ? createHash("sha256").update(readFileSync(runnerPath)).digest("hex")
       : null;
     const runtimeSrcPath = installation?.runtime ? join(installation.runtime, "src") : null;
     const runtimeSrcMtimeMs = runtimeSrcPath ? maxMtimeRecursive(runtimeSrcPath) : null;
     const installedAtMs = installation?.installedAt ? Date.parse(installation.installedAt) : null;
-    const headSec = Number(
-      execFileSync("git", ["log", "-1", "--format=%ct"], { cwd: repoRoot, encoding: "utf8" }).trim(),
-    );
-    const repoHeadCommitMs = Number.isFinite(headSec) ? headSec * 1000 : null;
+    let repoHeadCommitMs: number | null = null;
+    if (gitRepoDir) {
+      try {
+        const headSec = Number(
+          execFileSync("git", ["log", "-1", "--format=%ct"], { cwd: gitRepoDir, encoding: "utf8" }).trim(),
+        );
+        if (Number.isFinite(headSec)) repoHeadCommitMs = headSec * 1000;
+      } catch {
+        // Git metadata unavailable (e.g. non-git runtime copy); rely on SHA256 check.
+      }
+    }
     check1 = evaluateRuntimeFreshness({
       installedSourceVersion: installation?.sourceVersion ?? null,
       repoRunnerSha256,
