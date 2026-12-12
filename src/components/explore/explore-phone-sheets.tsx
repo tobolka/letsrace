@@ -1,5 +1,7 @@
 "use client";
 
+import { ChevronDown, ChevronUp } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Suspense, type ComponentProps, type RefObject } from "react";
 import { EventDetailPanel } from "@/components/explore/event-detail-lazy";
 import { ExploreRaceRows, type ExploreRaceRowsProps } from "@/components/explore/explore-race-rows";
@@ -98,14 +100,26 @@ export function ExplorePhoneSheets({
 
         <ActiveFilterChips locale={locale} className="shrink-0 border-b border-border/50 pt-0 pb-2" {...chips} />
 
+        <div className="flex shrink-0 items-center border-b border-border/60 pr-2">
+          <ListMetaRow locale={locale} {...meta} className="min-w-0 flex-1 pr-0" />
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            className="size-10"
+            aria-label={listSnap === FULL ? messages.sheetCollapse : messages.sheetExpand}
+            aria-controls="race-list-mobile"
+            aria-expanded={listSnap === FULL}
+            onClick={() => onListSnap(listSnap === FULL ? COMPACT : FULL)}
+          >
+            {listSnap === FULL ? <ChevronDown /> : <ChevronUp />}
+          </Button>
+        </div>
         <div
           id="race-list-mobile"
           ref={listRef}
           className="scroll-fade-y min-h-0 flex-1 overflow-y-auto overscroll-contain md:hidden"
         >
-          <div className="border-b border-border/50">
-            <ListMetaRow locale={locale} {...meta} />
-          </div>
           {/* Room under the last race for the "Map" pill the full sheet
               floats over it, so the end of the list can be read. */}
           <ExploreRaceRows

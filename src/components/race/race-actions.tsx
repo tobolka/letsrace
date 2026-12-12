@@ -132,13 +132,13 @@ export function RaceActions({
       case "map":
         if (!hasMap) return null;
         return tiles ? (
-          <Link key={action} href={mapHref} aria-label={t.viewOnMap} title={t.viewOnMap} onClick={onMapClick} className={TILE}>
+          <Link key={action} href={mapHref} aria-label={`${t.navMap} · ${t.viewOnMap}`} title={t.viewOnMap} onClick={onMapClick} className={TILE}>
             <MapPinned aria-hidden />
             <span>{t.navMap}</span>
           </Link>
         ) : (
           <Button key={action} asChild variant="outline" size={rowSize} className={rowBtnClass}>
-            <Link href={mapHref} aria-label={t.viewOnMap} title={t.viewOnMap} onClick={onMapClick}>
+            <Link href={mapHref} aria-label={`${t.navMap} · ${t.viewOnMap}`} title={t.viewOnMap} onClick={onMapClick}>
               <MapPinned data-icon="inline-start" />
               <span className={layout === "row" ? "max-sm:hidden" : undefined}>{layout === "row" ? t.navMap : t.viewOnMap}</span>
             </Link>

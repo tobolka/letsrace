@@ -7,7 +7,12 @@ import { BrandMark } from "@/components/brand-mark";
 export function BrandBar({ href, sticky = false, children }: { href: string; sticky?: boolean; children?: React.ReactNode }) {
   return (
     <div className={`${sticky ? "sticky top-0" : "relative"} z-30 flex h-12 shrink-0 items-center border-b bg-background px-4`}>
-      <BrandMark href={href} size="xs" />
+      {sticky && children ? (
+        <>
+          <span className="flex sm:hidden"><BrandMark href={href} size="xs" mark="lr" /></span>
+          <span className="hidden sm:flex"><BrandMark href={href} size="xs" /></span>
+        </>
+      ) : <BrandMark href={href} size="xs" />}
       {children}
     </div>
   );

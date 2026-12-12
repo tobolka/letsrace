@@ -1,4 +1,5 @@
-import Image from "next/image";
+import { BrowseHeader } from "@/components/browse/browse-ui";
+import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight, Braces } from "lucide-react";
 import { CodeExample } from "@/components/docs/code-example";
@@ -115,27 +116,25 @@ function JsonResponse({ value, sample = false }: { value: unknown; sample?: bool
   return <CodeExample title={sample ? "200 OK · selected JSON fields" : "200 OK · example JSON"} snippets={[{ label: "JSON", code: asJson(value) }]} />;
 }
 
-export function ApiReference() {
+export function ApiReference({ locale }: { locale: string }) {
   const base = agentSiteUrl();
   const quickstartUrl = `${base}${quickstartPath}`;
   return (
     <article className="min-h-full bg-white text-stone-900">
       <a href="#api-reference" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-white focus:p-3">Skip to API reference</a>
-      <header className="sticky top-0 z-30 border-b border-stone-200 bg-white">
-        <div className="mx-auto flex h-15 max-w-360 items-center justify-between gap-3 px-4 sm:px-7">
-          <div className="flex min-w-0 items-center gap-3 sm:gap-4">
-            <Link href="/en" aria-label="Let's Race home" className="shrink-0">
-              <Image src="/brand/lets-race.svg" width={104} height={16} alt="Let's Race" unoptimized />
-            </Link>
-            <span className="border-l border-stone-200 pl-3 text-sm font-medium text-stone-600 sm:pl-4">API reference</span>
-          </div>
-          <a href="/openapi.json" className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-stone-200 px-2.5 py-1.5 text-xs font-medium hover:bg-stone-50 sm:px-3 sm:text-sm">
-            <Braces size={15} aria-hidden /> OpenAPI <ArrowUpRight size={13} aria-hidden />
-          </a>
-        </div>
-      </header>
+      <BrowseHeader
+        locale={locale}
+        crumbs={[]}
+        actions={
+          <Button asChild size="sm" variant="outline">
+            <a href="/openapi.json">
+              <Braces aria-hidden /> OpenAPI <ArrowUpRight aria-hidden />
+            </a>
+          </Button>
+        }
+      />
       <div className="mx-auto grid max-w-360 lg:grid-cols-[14rem_minmax(0,1fr)]">
-        <nav aria-label="API reference sections" className="border-b border-stone-200 bg-stone-50/60 px-4 py-4 sm:px-7 lg:sticky lg:top-15 lg:max-h-[calc(100dvh-3.75rem)] lg:self-start lg:overflow-y-auto lg:border-r lg:border-b-0 lg:bg-white lg:py-9">
+        <nav aria-label="API reference sections" className="border-b border-stone-200 bg-stone-50/60 px-4 py-4 sm:px-7 lg:sticky lg:top-12 lg:max-h-[calc(100dvh-3rem)] lg:self-start lg:overflow-y-auto lg:border-r lg:border-b-0 lg:bg-white lg:py-9">
           <details className="lg:hidden">
             <summary className="cursor-pointer text-sm font-medium">On this page</summary>
             <div className="mt-4"><NavLinks /></div>
@@ -146,7 +145,7 @@ export function ApiReference() {
         <div id="api-reference" className="min-w-0 px-4 sm:px-8 lg:px-10 xl:px-12">
           <div id="quickstart" className="grid scroll-mt-24 items-start gap-7 py-10 sm:py-14 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] xl:gap-10">
             <div className="min-w-0 space-y-4">
-              <h1 className="text-4xl font-semibold tracking-[-0.045em] sm:text-5xl">Let&apos;s Race API</h1>
+              <h1 data-page-title className="text-4xl font-semibold tracking-[-0.045em] sm:text-5xl">Let&apos;s Race API</h1>
               <p className="max-w-md text-base leading-7 text-stone-700">Find cycling races, explore series and bring filtered race calendars into your app.</p>
               <dl className="grid gap-3 border-y border-stone-200 py-4 text-sm sm:grid-cols-2">
                 <div><dt className="mb-1.5 text-xs font-medium text-stone-600">Base URL</dt><dd><Code>{base}</Code></dd></div>

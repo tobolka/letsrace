@@ -154,7 +154,7 @@ export function ActiveFilterChips({
 
 /**
  * The count of what matched and how it is ordered: the head of every race
- * list on a phone, scrolling away with the races under it.
+ * list on a phone, kept in view while the races scroll.
  */
 export function ListMetaRow({
   locale,
@@ -175,7 +175,7 @@ export function ListMetaRow({
   className?: string;
 }) {
   return (
-    <div className={cn("flex h-10 shrink-0 items-center justify-between gap-2 pl-4 pr-2", className)}>
+    <div className={cn("flex min-h-11 shrink-0 items-center justify-between gap-2 pl-4 pr-2", className)}>
       <RaceCount count={count} dates={dates} locale={locale} loading={loading} />
       <SortMenu locale={locale} sort={sort} onSort={onSort} />
     </div>
@@ -211,7 +211,7 @@ export function SortMenu({
           type="button"
           variant="ghost"
           className={cn("h-8 gap-1.5 px-2.5 text-xs font-medium text-muted-foreground touch-manipulation max-md:h-10", className)}
-          aria-label={`${t.sortBy}: ${sort === "distance" ? t.sortByDistance : sort === "date" ? t.sortByDate : label}`}
+          aria-label={`${label} · ${t.sortBy}`}
         >
           <ArrowDownUp className="size-3.5" aria-hidden />
           {label}

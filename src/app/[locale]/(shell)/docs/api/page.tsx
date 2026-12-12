@@ -74,5 +74,5 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function LocalizedApiDocsPage({ params }: Props) {
   const { locale: raw } = await params;
   if (!locales.includes(raw as Locale)) notFound();
-  return <ApiReference />;
+  return <ApiReference locale={raw} />;
 }

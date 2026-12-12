@@ -32,7 +32,7 @@ import { Drawer, DrawerContent, DrawerHandle, DrawerTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-export const LIST_PEEK = "112px";
+export const LIST_PEEK = "120px";
 export const COMPACT = 0.5;
 export const FULL = 0.92;
 /**

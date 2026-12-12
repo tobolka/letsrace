@@ -1,5 +1,6 @@
 "use client";
 
+import { RaceAccent } from "@/components/race/race-accent";
 import type { RaceWindow } from "@/lib/race-window";
 import { memo } from "react";
 import { ArrowDown, ArrowUp, FileText } from "lucide-react";
@@ -267,7 +268,7 @@ const Row = memo(function Row({
       data-state={active ? "selected" : undefined}
       onClick={() => onSelect(event.id)}
       className={cn(
-        "cursor-pointer border-border/60 outline-none focus-visible:bg-muted",
+        "cursor-pointer border-border/60 focus-within:bg-accent/70 outline-none focus-visible:bg-muted",
         // Already ridden: still there to look back at, but not one to plan.
         raceIsPast(event) && "opacity-60",
         planned && PLANNED_RACE_SURFACE,
@@ -275,7 +276,11 @@ const Row = memo(function Row({
       )}
     >
       {columns.map((col, i) => {
-        const text = cellText(col, event, locale, origin);
+        const value = cellText(col, event, locale, origin);
+        const country = event.location?.countryCode;
+        const text = col === "place" && country && !columns.includes("country")
+          ? value === "—" ? country : `${value} · ${country}`
+          : value;
         return (
           <TableCell
             key={col}
@@ -292,11 +297,7 @@ const Row = memo(function Row({
             )}
           >
             {i === 0 ? (
-              <span
-                aria-hidden
-                className="absolute inset-y-2 left-1.5 w-[3px] rounded-full"
-                style={{ background: disciplineColor(event.disciplines) }}
-              />
+              <RaceAccent color={disciplineColor(event.disciplines)} />
             ) : null}
             {col === "name" && planned ? <PlannedRaceMarker locale={locale} iconClassName="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" /> : null}
             {col === "name" || (!columns.includes("name") && i === 0) ? (

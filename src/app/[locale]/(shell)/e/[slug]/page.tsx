@@ -25,7 +25,7 @@ import { hubPath, localePath } from "@/lib/localized-paths";
 import { fill, raceCopy, raceDescription, raceSummary, raceTitle, unshout } from "@/lib/seo-race-copy";
 import { RaceLinkList } from "@/components/seo/race-link-list";
 import { BrowseHeader } from "@/components/browse/browse-ui";
-import { disciplineColor } from "@/lib/map-visuals";
+import { disciplineColor, disciplineIcon, DISCIPLINE_FAMILY_ICONS } from "@/lib/map-visuals";
 import { browseCrumbs, browsePlace } from "@/lib/browse-trail";
 import { disciplineLeaves as disciplineLeavesOf, isHubDiscipline, listQualifyingHubs, type HubDiscipline } from "@/lib/discipline-hubs";
 import { dateFnsLocale } from "@/lib/i18n/dates";
@@ -39,6 +39,7 @@ import { buildRaceLinks, raceDestination } from "@/lib/race-links";
 import { RacePageView } from "@/components/analytics/race-page-view";
 import { Button } from "@/components/ui/button";
 import { eventMapPath } from "@/lib/event-url";
+import { RaceTimePlace } from "@/components/race/race-time-place";
 import { RaceDetailMap } from "@/components/race/race-detail-map";
 import { RaceActions } from "@/components/race/race-actions";
 import { RiderCategoryLine } from "@/components/race/rider-category-line";
@@ -163,16 +164,14 @@ async function Race({ locale, event }: { locale: Locale; event: EventListItem })
     return [ageCategoryHelp(id, locale), years ? fill(rc.bornIn, { years }) : null].filter(Boolean).join(" · ");
   };
   const discChips = event.disciplines.slice(0, 4).map((d) => disciplineLabel(d, locale)).filter(Boolean);
-  // The same links, in the same order and under the same names, as the map's race card: the first
-  // is the big button; the rest, with the regulations' other documents, the series and the forecast,
-  // are the list of links under it.
   const spot = raceDestination(event);
   const upcoming = !isPast && event.status !== "cancelled";
-  const pageLinks: RaceLink[] = buildRaceLinks(event, locale, {
+  const links: RaceLink[] = buildRaceLinks(event, locale, {
     documents: event.practicalDetails?.documents,
     forecast: upcoming && spot ? { href: windyUrl(spot.lat, spot.lng), label: windyLabel(locale) } : null,
   });
-  const actionLinks = pageLinks.filter((l) => l.kind !== "series" && l.kind !== "weather");
+  // The series already has its own row next to the round number.
+  const pageLinks = links.filter(link => link.kind !== "series");
 
   // What links this page into the rest of the site: its series' other rounds,
   // similar races nearby, and the hub for its kind of racing.
@@ -243,30 +242,27 @@ async function Race({ locale, event }: { locale: Locale; event: EventListItem })
             locale={locale}
             layout="row"
             location="race_page"
-            show={isPast ? ["directions", "share", "map"] : ["directions", "plan", "share", "map"]}
-            primary={actionLinks[0] ?? null}
+            show={!upcoming ? ["directions", "share", "map"] : ["directions", "plan", "share", "map"]}
             directionsUrl={googleDirectionsUrl(spot, "")}
-            mapHref={mapHref}
+            mapHref={spot ? mapHref : ""}
           />
         }
       />
       <div className="bg-surface">
-        <div className="relative mx-auto max-w-3xl px-4 pb-8 pt-4 sm:px-6">
+        <div className="relative mx-auto max-w-3xl px-4 pb-6 pt-1 sm:px-6 sm:pt-4">
           {(() => {
             const accent = disciplineColor(event.disciplines);
+            const glyph = DISCIPLINE_FAMILY_ICONS[disciplineIcon(event.disciplines)];
             return (
               <ProfileHero
                 coverUrl={event.ogImageUrl}
                 coverAlt={unshout(event.name)}
-                coverBadge={
-                  <Badge className="gap-1.5 bg-background/90 px-2.5 py-1 text-xs font-medium text-foreground shadow-xs backdrop-blur-sm">
-                    <Bike className="size-3.5 text-muted-foreground" aria-hidden />
-                    {t.colName}
-                  </Badge>
-                }
+                coverBadge={<><Bike aria-hidden />{t.colName}</>}
                 iconUrl={event.iconUrl}
                 accentColor={accent}
-                fallbackIcon={<Bike className="size-7" style={{ color: accent }} aria-hidden />}
+                fallbackIcon={glyph ? (
+                  <span aria-hidden className="size-7 sm:size-9" style={{ backgroundColor: accent, mask: `url(${glyph}) center / contain no-repeat` }} />
+                ) : <Bike className="size-7" style={{ color: accent }} aria-hidden />}
                 title={unshout(event.name)}
                 badge={
                   event.organizerVerified ? (
@@ -277,15 +273,14 @@ async function Race({ locale, event }: { locale: Locale; event: EventListItem })
                 }
                 subtitle={
                   <>
-                    <p className="text-sm leading-relaxed">
-                      <time className="font-medium tabular-nums" dateTime={event.startDate}>
-                        {dateLabel}
-                      </time>
-                      <span className="text-muted-foreground">
-                        {" · "}
-                        {[place, discChips.join(", "), event.series?.name].filter(Boolean).join(" · ")}
-                      </span>
-                    </p>
+                    <RaceTimePlace
+                      startDate={event.startDate}
+                      dateLabel={dateLabel}
+                      placeLabel={place}
+                      placeUrl={spot && place !== "—" ? `https://www.google.com/maps/search/?api=1&query=${spot.lat},${spot.lng}` : null}
+                      discChips={discChips}
+                      formatLabel={t.formatLabel}
+                    />
                     {isPast ? <p className="mt-1.5 text-sm font-medium">{rc.taken}</p> : null}
                   </>
                 }
@@ -314,23 +309,14 @@ async function Race({ locale, event }: { locale: Locale; event: EventListItem })
                         <span className="text-sm text-muted-foreground">{t.whoUnknown}</span>
                       )}
                     </MetaRow>
-                    <MetaRow icon={<Bike />} label={t.formatLabel}>
-                      {discChips.length > 0 ? (
-                        discChips.map((chip) => (
-                          <Badge key={chip} variant="outline">
-                            {chip}
-                          </Badge>
-                        ))
-                      ) : (
-                        <span className="text-sm text-muted-foreground">{t.formatUnknown}</span>
-                      )}
-                    </MetaRow>
-                    <MetaRow icon={<ChartNoAxesColumnIncreasing />} label={t.levelFilter}>
-                      {levelLabel ? <Badge variant="outline">{levelLabel}</Badge> : null}
-                      {event.uciClass ? (
-                        <ExplainedBadge explanation={uciClassHelp(event.uciClass, locale)}>UCI {UCI_CLASS_LABELS[event.uciClass as UciClass] ?? event.uciClass.toUpperCase()}</ExplainedBadge>
-                      ) : null}
-                    </MetaRow>
+                    {levelLabel || event.uciClass ? (
+                      <MetaRow icon={<ChartNoAxesColumnIncreasing />} label={t.levelFilter}>
+                        {levelLabel ? <Badge variant="outline">{levelLabel}</Badge> : null}
+                        {event.uciClass ? (
+                          <ExplainedBadge explanation={uciClassHelp(event.uciClass, locale)}>UCI {UCI_CLASS_LABELS[event.uciClass as UciClass] ?? event.uciClass.toUpperCase()}</ExplainedBadge>
+                        ) : null}
+                      </MetaRow>
+                    ) : null}
                     {event.series ? (
                       <MetaRow icon={<Trophy />} label={t.seriesFilter}>
                         <Button asChild variant="outline" size="xs" className="max-w-full min-w-0 shrink justify-start overflow-hidden bg-background">
@@ -380,7 +366,7 @@ async function Race({ locale, event }: { locale: Locale; event: EventListItem })
           <SameDayNote className="mt-3" locale={locale} race={{ id: event.id, startDate: event.startDate, endDate: event.endDate }} />
         )}
         {/* The organiser's other pages and documents: one list, the same rows as the map's race card. */}
-        {pageLinks.length ? <h2 className="mt-6 mb-2 text-[13px] font-semibold">{FACT_COPY[asLocale(locale)].links}</h2> : null}
+        {pageLinks.length ? <h2 className="mt-5 mb-3 text-lg font-semibold">{FACT_COPY[asLocale(locale)].links}</h2> : null}
         <RaceLinkRows
           links={pageLinks}
           websiteIconUrl={event.iconUrl}

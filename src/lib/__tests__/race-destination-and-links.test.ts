@@ -82,6 +82,10 @@ describe("buildRaceLinks", () => {
     expect(names(links)).toEqual(["Race website", "Registration", "Regulations", "Results", "Facebook", "TBC série", "Weather forecast"]);
     expect(links.find((l) => l.kind === "series")).toMatchObject({ external: false, href: "/en/series/tbc" });
   });
+  it("does not repeat the website as regulations when a cached link adds www", () => {
+    const links = buildRaceLinks({ ...race, regulationsUrl: "https://www.series.test/r" }, "cs");
+    expect(links.map(link => link.kind)).toEqual(["website", "register", "results", "facebook", "series"]);
+  });
   it("names the regulations alike in every language the page does", () => {
     expect(names(buildRaceLinks(race, "cs"))).toContain("Propozice");
   });

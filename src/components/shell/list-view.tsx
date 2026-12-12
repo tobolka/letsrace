@@ -168,10 +168,9 @@ export function ListView({ locale }: { locale: string }) {
         <RaceViewport count={feed.failed ? 0 : rows.length} mobile={isMobile} locale={locale}
           resetKey={JSON.stringify([feed.answeredKey, activeSort.column, activeSort.direction])}>
           {(range) => <>
-            {/* On a phone the count and the order head the list and scroll away
-                with it; the filter row and active chips above stay visible. */}
+            {/* Keep sorting within reach even far down the virtual list. */}
             {isMobile ? (
-              <div className="border-b border-border/50">
+              <div className="sticky top-0 z-10 border-b border-border/50 bg-background">
                 <ListMetaRow
                   locale={locale}
                   count={feed.settled && !feed.failed ? rows.length : null}

@@ -167,12 +167,7 @@ async function Series({ locale, slug }: { locale: Locale; slug: string }) {
           <ProfileHero
             coverUrl={data.series.ogImageUrl}
             coverAlt={data.series.name}
-            coverBadge={
-              <Badge className="gap-1.5 bg-background/90 px-2.5 py-1 text-xs font-medium text-foreground shadow-xs backdrop-blur-sm">
-                <Trophy className="size-3.5 text-muted-foreground" aria-hidden />
-                {t.seriesFilter}
-              </Badge>
-            }
+            coverBadge={<><Trophy aria-hidden />{t.seriesFilter}</>}
             iconUrl={data.series.iconUrl}
             accentColor={disciplineColor(data.series.disciplines.length ? data.series.disciplines : (data.events[0]?.disciplines ?? []))}
             fallbackIcon={<Trophy className="size-7 text-muted-foreground" aria-hidden />}

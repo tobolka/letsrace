@@ -1,3 +1,4 @@
+import { raceLinkKey } from "@/lib/race-link-key";
 import { isNonRegulationDocument } from "@/lib/catalog/non-regulations";
 import {
   pickRegistrationUrl,
@@ -305,8 +306,9 @@ export function resolveEventOutboundUrls(input: {
     if (websiteUrl && regulationsUrl && websiteUrl === regulationsUrl) websiteUrl = null;
   }
 
-  if (regulationsUrl && (regulationsUrl === registrationUrl || regulationsUrl === websiteUrl)) {
-    if (regulationsUrl === registrationUrl) regulationsUrl = null;
+  if (regulationsUrl) {
+    const key = raceLinkKey(regulationsUrl);
+    if ([registrationUrl, websiteUrl].some(url => url && raceLinkKey(url) === key)) regulationsUrl = null;
   }
 
   const websiteClean = websiteUrl;

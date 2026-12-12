@@ -165,3 +165,11 @@ describe("publicRegulationsUrl", () => {
     }
   });
 });
+
+it("keeps the Sobotka website once while preserving a separate regulations section", () => {
+  const websiteUrl = "https://detskymtbcup.cz/sobotka-p2/";
+  const regulationsUrl = "https://www.detskymtbcup.cz/sobotka-p2/";
+  expect(resolveEventOutboundUrls({ websiteUrl, regulationsUrl })).toMatchObject({ websiteUrl, regulationsUrl: null });
+  const section = regulationsUrl + "#propozice";
+  expect(resolveEventOutboundUrls({ websiteUrl, regulationsUrl: section }).regulationsUrl).toBe(section);
+});

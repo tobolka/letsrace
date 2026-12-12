@@ -44,6 +44,7 @@ export function RaceLinkRows({
   onLink,
   analytics,
   websiteIconUrl,
+  compact = false,
   className,
 }: {
   links: RaceLink[];
@@ -54,6 +55,8 @@ export function RaceLinkRows({
   websiteIconUrl?: string | null;
   /** Kept so callers need not change: the rows are buttons inside the gutter now. */
   bleed?: boolean;
+  /** Keep links stacked in narrow previews, even on a desktop. */
+  compact?: boolean;
   className?: string;
 }) {
   if (!links.length) return null;
@@ -72,7 +75,7 @@ export function RaceLinkRows({
   const row =
     "grid min-h-11 grid-cols-[1rem_minmax(0,1fr)_1rem] items-center gap-x-3 rounded-lg bg-secondary px-3 text-sm font-medium [-webkit-tap-highlight-color:transparent] transition-transform duration-100 ease-out active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-secondary/70 active:bg-secondary/70 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none";
   return (
-    <ul className={cn("flex flex-col gap-1.5", className)}>
+    <ul className={cn("grid grid-cols-1 gap-1.5 [&>li]:min-w-0", !compact && "sm:grid-cols-2 sm:gap-2", className)}>
       {links.map((link) => {
         const inner = (
           <>

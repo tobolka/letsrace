@@ -30,19 +30,17 @@ export function RaceViewport({ count, mobile, locale, resetKey, children }: {
   useLayoutEffect(() => {
     const el = root.current!;
     let height = mobile ? 76 : 40;
-    let offset = 0;
     let viewport = el.clientHeight;
     let frame = 0;
     function update() {
       frame = 0;
-      const top = Math.max(0, el.scrollTop - offset);
+      const top = el.scrollTop;
       setPosition(old => old.height === height && old.viewport === viewport && Math.floor(old.top / height) === Math.floor(top / height)
         ? old : { top, viewport, height });
     }
     function measure() {
       const row = el.querySelector<HTMLElement>("[data-race-index]");
       height = row?.getBoundingClientRect().height || height;
-      offset = mobile ? el.firstElementChild?.getBoundingClientRect().height ?? 0 : 0;
       viewport = el.clientHeight;
       update();
     }
@@ -53,7 +51,7 @@ export function RaceViewport({ count, mobile, locale, resetKey, children }: {
       const index = (event as CustomEvent<number>).detail;
       if (index < 0 || index >= count) return;
       pending.current = index;
-      el.scrollTop = index === 0 ? 0 : index * height + offset;
+      el.scrollTop = index === 0 ? 0 : index * height;
       update();
     }
     const observer = new ResizeObserver(measure);
@@ -82,7 +80,7 @@ export function RaceViewport({ count, mobile, locale, resetKey, children }: {
   return (
     <div className="relative min-h-0 flex-1">
       <div id="race-list" ref={root} tabIndex={-1}
-        className="scroll-fade-b h-full overflow-y-auto overscroll-contain outline-none [overflow-anchor:none] scroll-pb-16 md:scroll-pt-10 [&>[data-slot=table-container]]:overflow-x-visible">
+        className="scroll-fade-b h-full overflow-y-auto overscroll-contain outline-none [overflow-anchor:none] scroll-pb-16 scroll-pt-11 md:scroll-pt-10 [&>[data-slot=table-container]]:overflow-x-visible">
         {children(range)}
         {count > 12 && <div aria-hidden className="h-16" />}
       </div>

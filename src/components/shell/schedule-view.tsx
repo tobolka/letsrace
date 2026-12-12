@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { format, parseISO } from "date-fns";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { parseAsString, useQueryState } from "nuqs";
@@ -56,6 +56,7 @@ export function ScheduleView({ locale }: { locale: string }) {
   const [monthRaw, setMonthRaw] = useQueryState("month", parseAsString.withDefault(""));
   const [dayRaw, setDayRaw] = useQueryState("day", parseAsString.withDefault(""));
   const month = parseMonth(monthRaw);
+  const viewport = useRef<HTMLDivElement>(null);
   const race = useRaceParam();
 
   const weeks = useMemo(() => monthGrid(month), [month]);
@@ -89,9 +90,17 @@ export function ScheduleView({ locale }: { locale: string }) {
   useResultsAnalytics({ query: { ...filters, dateFrom: first, dateTo: last }, count: feed.events.length, ready: ready && feed.settled && !feed.loading, failed: feed.failed, scope: near ? "radius" : "global", radius: state.radius });
 
   function goMonth(next: string) {
+    viewport.current?.scrollTo({ top: 0 });
     void setMonthRaw(next === monthStart(todayIso()) ? null : next.slice(0, 7));
     void setDayRaw(null);
   }
+
+  const todayButton = (
+    <Button type="button" variant="ghost" size="sm" className="text-sm font-semibold"
+      onClick={() => goMonth(monthStart(todayIso()))}>
+      {t.scheduleToday}
+    </Button>
+  );
 
   const monthLabel = format(
     parseISO(month),
@@ -107,20 +116,21 @@ export function ScheduleView({ locale }: { locale: string }) {
         type="button"
         variant="ghost"
         size="icon"
-        className="size-9 shrink-0 rounded-full"
+        className="size-10 shrink-0 rounded-full"
         aria-label={t.previousMonth}
         onClick={() => goMonth(addMonths(month, -1))}
       >
         <ChevronLeft aria-hidden />
       </Button>
-      <h2 className="min-w-0 truncate px-0.5 text-base font-semibold first-letter:uppercase" aria-live="polite">
-        {monthLabel}
+      <h2 className="min-w-0 truncate px-0.5 text-base font-semibold first-letter:uppercase" aria-live="polite" aria-label={monthLabel}>
+        <span className="max-[360px]:hidden">{monthLabel}</span>
+        <span className="min-[360px]:hidden">{format(parseISO(month), "LLL yyyy", { locale: df })}</span>
       </h2>
       <Button
         type="button"
         variant="ghost"
         size="icon"
-        className="size-9 shrink-0 rounded-full"
+        className="size-10 shrink-0 rounded-full"
         aria-label={t.followingMonth}
         onClick={() => goMonth(addMonths(month, 1))}
       >
@@ -139,7 +149,7 @@ export function ScheduleView({ locale }: { locale: string }) {
           leading={monthNav}
           filtersOpen={filtersOpen}
           onFiltersOpenChange={setFiltersOpen}
-          resultCount={feed.settled ? inMonth : null}
+          resultCount={feed.settled && !feed.failed ? inMonth : null}
         />
       </SectionHeader>
 
@@ -154,6 +164,7 @@ export function ScheduleView({ locale }: { locale: string }) {
             </span>
           }
         >
+          {todayButton}
           <SubscribeFeed locale={locale} filters={filters} />
         </MonthToolbar>
       )}
@@ -167,18 +178,24 @@ export function ScheduleView({ locale }: { locale: string }) {
         />
       ) : null}
 
-      <div className={cn("flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-scroll overscroll-contain transition-opacity [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", feed.loading && "opacity-60")}>
+      <div ref={viewport} className={cn("flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-scroll overscroll-contain transition-opacity [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", feed.loading && "opacity-60")}>
         {isMobile ? (
           // What narrows the month, and the way to take it home — scrolling
           // away with the month under it.
           <div className="shrink-0 border-b">
-            <div className="flex h-10 items-center justify-between gap-2 pr-2 pl-4">
-              <RaceCount count={feed.settled ? inMonth : null} locale={locale} loading={feed.loading} />
+            <div className="flex min-h-11 items-center gap-2 pr-2 pl-4">
+              <RaceCount className="mr-auto" count={feed.settled && !feed.failed ? inMonth : null} locale={locale} loading={feed.loading} />
+              {todayButton}
               <SubscribeFeed locale={locale} filters={filters} />
             </div>
           </div>
         ) : null}
-        <MonthCalendar
+        {feed.failed ? (
+          <div role="alert" className="flex flex-col items-center gap-3 p-8 text-sm">
+            {t.loadFailed}
+            <Button variant="outline" disabled={feed.loading} onClick={feed.retry}>{t.retry}</Button>
+          </div>
+        ) : <MonthCalendar
           locale={locale}
           month={month}
           items={items}
@@ -208,7 +225,7 @@ export function ScheduleView({ locale }: { locale: string }) {
               </Suspense>
             );
           }}
-        />
+        />}
       </div>
 
       {/* A phone's race, and a desktop's linked one (`?e=`) — the grid's own

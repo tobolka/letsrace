@@ -1,3 +1,4 @@
+import { RaceAccent } from "@/components/race/race-accent";
 import { CircleHelp } from "lucide-react";
 import { ItemContent, ItemTitle } from "@/components/ui/item";
 import type { EventListItem } from "@/lib/events";
@@ -21,7 +22,7 @@ export type RaceRowEvent = Pick<EventListItem, "id" | "slug" | "name" | "startDa
 
 /** The row classes of a race in any list — the app's list and the browse pages alike. */
 export const EVENT_ROW_CLASS =
-  "rounded-none border-0 px-4 py-3 max-md:py-1.5 active:bg-accent [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent/50";
+  "rounded-none border-0 px-4 py-3 max-md:py-2 active:bg-accent [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent/50";
 
 /**
  * What a race row shows: the discipline's colour down the edge, the name on
@@ -75,7 +76,7 @@ export function EventRowBody({
   if (compact) {
     return (
       <>
-        <span aria-hidden className="race-row-edge" style={{ background: disciplineColor(event.disciplines) }} />
+        <RaceAccent color={disciplineColor(event.disciplines)} />
         <span className={cn("race-row-body", past && "opacity-60")}>
           <span className="race-row-name" data-series-race={seriesRound ? event.slug : undefined}>{event.name}</span>
           <span className="race-row-meta" data-series-race={seriesRound ? event.slug : undefined}>
@@ -109,19 +110,7 @@ export function EventRowBody({
 
   return (
     <>
-      {/*
-        The discipline used to be a coloured dot beside the date, which on a
-        white list reads as an unread badge — something to clear rather than
-        something to tell races apart by. The same colour runs down the edge
-        of both lines instead, saying as much without asking to be dismissed.
-      */}
-      <span
-        aria-hidden
-        // Inset from the screen's edge: flush against it, the colour was lost
-        // in the bezel. The text keeps the 16px gutter the rows above it use.
-        className="absolute inset-y-2.5 left-1.5 w-[3px] rounded-full max-md:inset-y-2"
-        style={{ background: disciplineColor(event.disciplines) }}
-      />
+      <RaceAccent color={disciplineColor(event.disciplines)} />
       {/* Without this a flex child refuses to shrink below its content, and
           \`truncate\` on the rows inside does nothing but overflow. */}
       <ItemContent className={cn("min-w-0 gap-0.5 max-md:gap-0", past && "opacity-60")}>

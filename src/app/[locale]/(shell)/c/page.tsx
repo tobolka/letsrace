@@ -67,25 +67,27 @@ async function Browse({ locale }: { locale: Locale }) {
         path={hubPath(locale)}
         events={[]}
       />
-      <BrowseHeader locale={locale} crumbBandClassName="bg-surface" crumbs={[{ label: rc.browse }]} />
+      <BrowseHeader locale={locale} crumbs={[]} />
       <div className="bg-surface">
-        <div className="mx-auto max-w-3xl px-4 pb-8 pt-6 sm:px-6">
+        <div className="mx-auto max-w-3xl px-4 pb-5 pt-5 sm:px-6">
           <BrowseIntro title={rc.browse} description={collectionCopy[locale].browseIntro} />
         </div>
       </div>
       <div className="mx-auto max-w-3xl px-4 pb-12 pt-2 sm:px-6">
         <CollectionGrid locale={locale} />
-        <TileGrid title={rc.byCountry} className="mt-8">
-          {tallies.map((c) => (
-            <CountryCard
-              key={c.countryCode}
-              href={`/${locale}/${hubPath(locale, c.countryCode)}`}
-              code={c.countryCode}
-              name={countryDisplayName(c.countryCode, locale)}
-              count={counted(c.races, "race", locale)}
-            />
-          ))}
-        </TileGrid>
+        <div id="countries" className="scroll-mt-16">
+          <TileGrid title={rc.byCountry} className="mt-8">
+            {tallies.map((c) => (
+              <CountryCard
+                key={c.countryCode}
+                href={`/${locale}/${hubPath(locale, c.countryCode)}`}
+                code={c.countryCode}
+                name={countryDisplayName(c.countryCode, locale)}
+                count={counted(c.races, "race", locale)}
+              />
+            ))}
+          </TileGrid>
+        </div>
       </div>
     </article>
   );

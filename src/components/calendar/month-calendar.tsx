@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { format, parseISO } from "date-fns";
-import { ChevronLeft } from "lucide-react";
+import { raceCountLabel } from "@/components/shell/race-count";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { RaceAccent } from "@/components/race/race-accent";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useSavedRaceIds } from "@/hooks/use-saved-races";
@@ -224,7 +226,7 @@ export function MonthCalendar({
                 data-calendar-day={day.iso}
                 aria-describedby="calendar-keyboard-help"
                 aria-pressed={picked}
-                aria-label={dayLabel}
+                aria-current={day.isToday ? "date" : undefined}
                 aria-haspopup={renderDayActions ? "dialog" : undefined}
                 aria-expanded={renderDayActions ? dayOpen : undefined}
                 onClick={() => {
@@ -247,7 +249,9 @@ export function MonthCalendar({
                   (picked || day.iso === selectedDay) && hasPlannedRace && PLANNED_RACE_SELECTED,
                 )}
               >
+                <span className="sr-only">{dayLabel}, {raceCountLabel(list.length, locale)}</span>
                 <span
+                  aria-hidden
                   className={cn(
                     "flex size-6 items-center justify-center rounded-full text-xs tabular-nums",
                     !day.inMonth && "text-muted-foreground",
@@ -258,11 +262,11 @@ export function MonthCalendar({
                   {day.day}
                 </span>
                 {list.length > 0 ? (
-                  <span className="flex items-center gap-1 text-[10px] leading-none font-medium tabular-nums text-muted-foreground">
-                    {list.length}
-                    {hasPlannedRace ? <PlannedRaceMarker locale={locale} /> : null}
+                  <span className="flex items-center gap-1 text-[11px] leading-none font-medium tabular-nums text-foreground/75">
+                    <span aria-hidden>{list.length}</span>
+                    {hasPlannedRace ? <PlannedRaceMarker locale={locale} iconClassName="size-3" /> : null}
                   </span>
-                ) : null}
+                ) : <span aria-hidden className="h-[11px]" />}
               </button>
             );
             if (!renderDayActions) return dayButton;
@@ -289,7 +293,8 @@ export function MonthCalendar({
                   data-calendar-date={day.iso}
                   onClick={() => {
                     if (renderDayActions) togglePlanDay();
-                    else onPickDay?.(day.iso);
+                    else if (onPickDay) onPickDay(day.iso);
+                    else if (list.length) openDay();
                   }}
                   className={cn(
                     "flex min-w-0 flex-col gap-0.5 overflow-hidden border-r border-b p-1 transition-colors",
@@ -299,7 +304,7 @@ export function MonthCalendar({
                     !day.inMonth && "bg-muted/40",
                     day.isWeekend && day.inMonth && "bg-muted/25",
                     info?.muted && "bg-muted/60",
-                    (onPickDay || isMobile) && "cursor-pointer hover:bg-accent/40",
+                    (onPickDay || list.length > 0) && "cursor-pointer [@media(hover:hover)]:hover:bg-accent/40",
                     (day.iso === selectedDay || dayOpen) && "bg-accent/60",
                   )}
                 >
@@ -313,8 +318,9 @@ export function MonthCalendar({
                       else if (onPickDay) onPickDay(day.iso);
                       else if (list.length > 0) openDay();
                     }}
-                    aria-label={dayLabel}
-                    aria-haspopup={renderDayActions ? "dialog" : undefined}
+                    aria-label={`${dayLabel}, ${raceCountLabel(list.length, locale)}`}
+                    aria-disabled={!renderDayActions && !onPickDay && !list.length || undefined}
+                    aria-haspopup={renderDayActions || (!onPickDay && list.length) ? "dialog" : undefined}
                     aria-expanded={renderDayActions ? dayOpen : undefined}
                     aria-current={day.isToday ? "date" : undefined}
                     aria-pressed={onPickDay ? selectedDay === day.iso : undefined}
@@ -472,12 +478,12 @@ export function MonthCalendar({
                         type="button"
                         data-keyboard-item
                         onClick={() => (onOpenItem ? onOpenItem(item.id) : setPhoneDetail(item.id))}
-                        className={cn("relative flex min-h-12 w-full min-w-0 items-center gap-2 px-4 py-1.5 text-left transition-colors active:bg-accent", plannedIds.has(item.id) && PLANNED_RACE_SURFACE)}
+                        className={cn("relative flex min-h-14 w-full min-w-0 items-center gap-2 px-4 py-2 text-left transition-colors active:bg-accent", plannedIds.has(item.id) && PLANNED_RACE_SURFACE)}
                       >
                         {/* The list's own rule, so a race reads the same here and there. */}
-                        <span aria-hidden className="absolute inset-y-2 left-1.5 w-[3px] rounded-full" style={{ background: item.color }} />
+                        <RaceAccent color={item.color} />
                         <span className="min-w-0 flex-1">
-                          <span className="line-clamp-2 block text-sm leading-snug font-medium break-words">{item.name}</span>
+                          <span className="line-clamp-2 text-sm leading-snug font-medium break-words">{item.name}</span>
                           {item.meta ? <span className="block truncate text-xs text-muted-foreground">{item.meta}</span> : null}
                         </span>
                         {plannedIds.has(item.id) ? <PlannedRaceMarker locale={locale} /> : null}
@@ -529,7 +535,7 @@ function DayList({
             >
               <span aria-hidden className="mt-1.5 size-2 shrink-0 rounded-full" style={{ background: item.color }} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium">{item.name}</span>
+                <span className="line-clamp-2 text-sm font-medium wrap-anywhere">{item.name}</span>
                 {item.meta ? <span className="block truncate text-xs text-muted-foreground">{item.meta}</span> : null}
               </span>
               {plannedIds.has(item.id) ? <PlannedRaceMarker locale={locale} /> : null}
@@ -574,14 +580,14 @@ export function MonthToolbar({
   const rowRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = rowRef.current?.querySelector<HTMLElement>('[aria-current="true"]');
-    el?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+    el?.scrollIntoView({ block: "nearest", inline: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   }, [selected]);
 
   return (
     <div className="flex h-11 shrink-0 items-center gap-2 border-b">
       <div
         ref={rowRef}
-        role="tablist"
+        role="group"
         aria-label={t.navSchedule}
         className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto overscroll-x-contain px-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         // Both edges fade, so a pill under the edge reads as "more this way",
@@ -599,14 +605,12 @@ export function MonthToolbar({
             <button
               key={m}
               type="button"
-              role="tab"
-              aria-selected={active}
+              aria-pressed={active}
               aria-current={active ? "true" : undefined}
               onClick={() => onMonth(m)}
               className={cn(
-                "h-8 shrink-0 rounded-full border px-3.5 text-sm font-medium whitespace-nowrap first-letter:uppercase transition-colors touch-manipulation",
-                active ? "border-foreground bg-foreground text-background" : "border-border/80 bg-background hover:bg-muted/80",
-                m === current && !active && "border-foreground/40",
+                "h-7 shrink-0 rounded-md px-2.5 text-[13px] font-medium whitespace-nowrap first-letter:uppercase transition-colors touch-manipulation",
+                active ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-muted/80 hover:text-foreground",
               )}
             >
               {label}
@@ -615,6 +619,14 @@ export function MonthToolbar({
         })}
       </div>
       {busy}
+      <div className="hidden items-center md:flex">
+        <Button type="button" variant="ghost" size="icon-sm" aria-label={t.previousMonth} onClick={() => onMonth(addMonths(selected, -1))}>
+          <ChevronLeft />
+        </Button>
+        <Button type="button" variant="ghost" size="icon-sm" aria-label={t.followingMonth} onClick={() => onMonth(addMonths(selected, 1))}>
+          <ChevronRight />
+        </Button>
+      </div>
       {children ? <div className="flex items-center gap-2">{children}</div> : null}
     </div>
   );

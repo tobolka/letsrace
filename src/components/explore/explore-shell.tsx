@@ -480,7 +480,7 @@ export function ExploreShell({ initialEvents, messages, locale }: Props) {
           // browser can draw one, and Apple's 22–24 % radius where it cannot.
           className="pointer-events-auto rounded-[24%] bg-brand shadow-md hover:bg-brand/90 supports-[corner-shape:squircle]:rounded-[45%] supports-[corner-shape:squircle]:[corner-shape:squircle] md:hidden"
         >
-          <Link href={`/${locale}`} aria-label={SITE_NAME}>
+          <Link href={`/${locale}`} aria-label={`LR · ${SITE_NAME}`}>
             <BrandMark mark="lr" size="sm" tone="inverse" className="px-0" />
           </Link>
         </Button>
@@ -571,7 +571,6 @@ export function ExploreShell({ initialEvents, messages, locale }: Props) {
           }}
           meta={{
             count: listSettled ? visibleEvents.length : null,
-            dates: countDates,
             loading: listLoading,
             sort: listSort,
             onSort: setListSort,

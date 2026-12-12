@@ -23,9 +23,13 @@ export const RELEASE_NOTES: ReleaseNote[] = [
     items: {
       cs: [
         "Na detailu závodu se změny termínu, registrace a propozic zobrazují rychleji.",
+        "Na mobilu rozbalíš seznam závodů na mapě jedním klepnutím a řazení zůstává po ruce i při posouvání.",
+        "V kalendáři se tlačítkem Dnes vrátíš k aktuálnímu měsíci a na počítači můžeš listovat i šipkami.",
       ],
       en: [
         "Race pages show changes to dates, registration and race guides sooner.",
+        "On mobile, you can expand the race list on the map with one tap and change the sort order as you scroll.",
+        "Today takes you back to the current month in the calendar, and desktop arrows let you move one month at a time.",
       ],
     },
   },

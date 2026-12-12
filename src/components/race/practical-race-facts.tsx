@@ -111,9 +111,9 @@ export function PracticalRaceFacts({ event, locale }: { event: EventListItem; lo
   if (!rows.length) return null;
 
   return (
-    <section className="mt-10" aria-labelledby="practical-facts">
+    <section className="mt-7" aria-labelledby="practical-facts">
       <h2 id="practical-facts" className="mb-3 text-lg font-semibold">{c.title}</h2>
-      <div className="divide-y divide-border/60 rounded-xl border px-4">
+      <div className="divide-y divide-border/60 rounded-xl border px-4 wrap-anywhere">
         {rows.map((row) => (
           <FactRow key={row.key} icon={row.icon} label={row.label} aside={row.aside} className="py-4">
             {row.content}

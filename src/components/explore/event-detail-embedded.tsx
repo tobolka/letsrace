@@ -1,6 +1,7 @@
 "use client";
 
-import { Calendar, ChartNoAxesColumnIncreasing, MapPin, Trophy, UserRound } from "lucide-react";
+import { RaceTimePlace } from "@/components/race/race-time-place";
+import { ChartNoAxesColumnIncreasing, Trophy, UserRound } from "lucide-react";
 import { googleDirectionsUrl, type DetailLink } from "@/components/explore/event-detail-model";
 import { ExplainedBadge, ExplainedHint } from "@/components/explore/explained-badge";
 import { MetaRow } from "@/components/explore/meta-row";
@@ -186,47 +187,16 @@ export function EmbeddedBody({
     <div className="flex flex-col">
       {/* When and where, then what you can do with it. */}
       <div className="-mx-4 -mt-3 flex flex-col gap-4 px-4 pt-4 pb-5">
-      <div className="flex flex-col gap-1.5">
-        <p className="flex items-center gap-2 text-sm font-semibold">
-          <Calendar className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-          <span className="min-w-0">
-            <time className="tabular-nums first-letter:uppercase" dateTime={event.startDate}>
-              {dateLabel}
-            </time>
-            {countdown ? (
-              <span className="font-normal text-brand" suppressHydrationWarning>
-                <span aria-hidden> · </span>
-                {countdown}
-              </span>
-            ) : null}
-          </span>
-        </p>
-        <p className="flex items-start gap-2 text-sm">
-          <MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
-          <span className="min-w-0 flex-1 break-words">
-            {placeUrl ? (
-              <a
-                href={placeUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline-offset-4 [@media(hover:hover)_and_(pointer:fine)]:hover:underline"
-                onClick={() => trackEnter("place")}
-              >
-                {placeLabel}
-              </a>
-            ) : (
-              <span>{placeLabel || "—"}</span>
-            )}
-            {discChips.length > 0 ? (
-              <span className="text-muted-foreground">
-                <span aria-hidden> · </span>
-                <span className="sr-only">{t.formatLabel}: </span>
-                {discChips.join(", ")}
-              </span>
-            ) : null}
-          </span>
-        </p>
-      </div>
+        <RaceTimePlace
+          startDate={event.startDate}
+          dateLabel={dateLabel}
+          countdown={countdown}
+          placeLabel={placeLabel}
+          placeUrl={placeUrl}
+          onPlace={() => trackEnter("place")}
+          discChips={discChips}
+          formatLabel={t.formatLabel}
+        />
 
       <RaceActions
         event={event}

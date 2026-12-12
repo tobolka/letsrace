@@ -1,3 +1,4 @@
+import { raceLinkKey } from "@/lib/race-link-key";
 import type { EventListItem } from "@/lib/events";
 import { asLocale, messagesFor } from "@/lib/i18n/messages";
 import { DOCUMENT_KINDS } from "@/lib/race-fact-copy";
@@ -58,5 +59,11 @@ export function buildRaceLinks(
     ...(event.series ? link(localePath(locale, `series/${event.series.slug}`), event.series.name, "series", false) : []),
     ...(options.forecast ? link(options.forecast.href, options.forecast.label, "weather") : []),
   ];
-  return all.filter((l, i) => all.findIndex((x) => x.href === l.href) === i);
+  const seen = new Set<string>();
+  return all.filter(({ href }) => {
+    const key = raceLinkKey(href);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }

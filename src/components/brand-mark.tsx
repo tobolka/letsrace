@@ -65,7 +65,7 @@ export function BrandMark({
   return (
     <Link
       href={href}
-      aria-label={SITE_NAME}
+      aria-label={mark === "lr" ? `LR · ${SITE_NAME}` : SITE_NAME}
       className={cn(
         "inline-flex shrink-0 items-center rounded-sm outline-offset-4 focus-visible:outline-2",
         tone === "inverse" && "focus-visible:outline-white",
