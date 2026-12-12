@@ -390,6 +390,21 @@ export function currentRegulationText(
   return isOwnDocument(document, race) || rules && isSeriesDocumentOfRound(document, race) ? text : null;
 }
 
+/** Bound DNS, download and extraction together. A timed-out document is a
+ * failed probe, never evidence that this race has no categories. */
+export async function withinAgeBudget<T>(read: () => Promise<T>, remainingMs: number): Promise<T> {
+  if (remainingMs <= 0) throw new Error("age_document_timeout");
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("age_document_timeout")), remainingMs);
+      }),
+      read(),
+    ]);
+  } finally { clearTimeout(timer); }
+}
+
 /**
  * Read the categories a race's own regulations state.
  *
@@ -488,6 +503,7 @@ export async function fillRegulationAgeCategories(opts?: {
   ): Promise<{ ages: AgeCategory[]; quote: string; from: string } | null> => {
     const year = Number(target.startDate.slice(0, 4));
     const hints = hintsFor(target.name, target.startDate, target.municipality);
+    const stop = Date.now() + (rendered ? 15_000 : 40_000);
     const queue = [target.websiteUrl, target.regulationsUrl].filter((u): u is string => Boolean(u)).map(directDocumentUrl);
     const seen = new Set<string>();
     const ages = new Set<AgeCategory>();
@@ -500,7 +516,7 @@ export async function fillRegulationAgeCategories(opts?: {
       let doc: ReadDoc | null;
       const html = rendered?.get(url);
       if (html) doc = { url, text: htmlText(html), html, thin: false };
-      else doc = await readDocument(url).catch(() => null);
+      else doc = await withinAgeBudget(() => readDocument(url).catch(() => null), stop - Date.now());
       if (!doc) continue;
       if (doc.thin && !rendered) thinPages.push({ target, url });
       const currentText = currentRegulationText(doc, {
@@ -581,14 +597,17 @@ export async function fillRegulationAgeCategories(opts?: {
   if (waiting.size) {
     const { renderPagesHtml } = await import("@/lib/watcher/extractors/csc-render");
     const urls = [...new Set(thinPages.filter((p) => waiting.has(p.target.id)).map((p) => p.url))];
-    const rendered = await renderPagesHtml(urls);
-    for (const target of targets.filter((t) => waiting.has(t.id))) {
+    const rendered = await withinAgeBudget(() => renderPagesHtml(urls, { budgetMs: 65_000 }), 75_000)
+      .catch(() => new Map<string, string>());
+    await mapPool(targets.filter((t) => waiting.has(t.id)), 4, async target => {
       try {
-        await write(target, rendered.size ? await readTarget(target, rendered) : null);
+        if (!thinPages.some(p => p.target.id === target.id && rendered.has(p.url))) throw Error("missing_render");
+        await write(target, await readTarget(target, rendered));
       } catch {
         result.failed += 1;
+        if (!opts?.dryRun) await recordProbe(supabase, target.id, "regs_ages", "failed");
       }
-    }
+    });
   }
   return result;
 }

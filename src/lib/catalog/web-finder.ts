@@ -24,8 +24,12 @@ export function looksLikeArticleOrListing(url: string): boolean {
   } catch {
     return true;
   }
-  const path = decodeURIComponent(u.pathname).toLowerCase();
+  let path: string;
+  try { path = decodeURIComponent(u.pathname).toLowerCase(); } catch { return true; }
   const host = u.hostname.toLowerCase();
+  // Broadcast schedules copy the name, place and date but do not organise the race.
+  if (/(?:^|\.)crazybadman\.com$/.test(host) ||
+      /(?:^|\/)(?:watch[-_]?part(?:y|ies)|live[-_]?streams?|live[-_]?ticker|live[-_]?schedules?)(?:[-_./]|$)/.test(path)) return true;
   return (
     /\/20\d\d\/\d{1,2}(\/|$)/.test(path) ||
     // A report or results page on last year's race, not its home.
@@ -347,7 +351,8 @@ async function inspectCandidates(
           await page.body?.cancel().catch(() => {});
           return null;
         }
-        const text = `${hit.title} ${htmlText(await page.text())}`;
+        // Search snippets and titles may describe an earlier page or a different edition.
+        const text = htmlText(await page.text());
         // The page must be about this race (its text) and be the race's own
         // (its name or address says so), not a calendar that lists it.
         if (!pageIsAbout(text, target.name, target.municipality, target.startDate) || !namedByThePage(page.url || hit.url, hit.title, target.name)) {
@@ -356,6 +361,11 @@ async function inspectCandidates(
         const finalUrl = (page.url || hit.url)
           .replace(/\/\(X\(\d\)S\([^)]*\)\)\//, "/")
           .replace(/[?&]AspxAutoDetectCookieSupport=1/, "");
+        const finalPlatform = isRegistrationPlatformUrl(finalUrl);
+        if (platform !== finalPlatform || (!finalPlatform && (
+          looksLikeArticleOrListing(finalUrl) || namesAnotherEdition(finalUrl, target.name, target.startDate) ||
+          NOT_THE_RACE.test(new URL(finalUrl).hostname.toLowerCase() + ".")
+        ))) return null;
         return {
           url: finalUrl,
           kind: platform ? ("registration" as const) : ("website" as const),

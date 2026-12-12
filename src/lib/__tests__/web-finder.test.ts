@@ -353,3 +353,10 @@ describe("findWebsites", () => {
     expect(mocks.recordProbe).not.toHaveBeenCalled();
   });
 });
+
+it("excludes broadcast schedules even when the slug, city and season all match", () => {
+  expect(looksLikeArticleOrListing("https://app.crazybadman.com/watchparty/national-championships-austria-2027")).toBe(true);
+  expect(looksLikeArticleOrListing("https://example.org/de/live-stream/rennen-2027")).toBe(true);
+  expect(looksLikeArticleOrListing("https://example.org/de/rennen-2027")).toBe(false);
+  expect(looksLikeArticleOrListing("https://example.org/%zz")).toBe(true);
+});

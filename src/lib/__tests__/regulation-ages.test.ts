@@ -44,3 +44,12 @@ describe("regulation category edition evidence", () => {
     expect(currentRegulationText({ url: "https://svaz.test/kalendar", text: "2027\nPražská 50 18. 9. 2027\nJiný závod: kategorie U13, U15" }, race)).toBeNull();
   });
 });
+
+it("bounds a stalled document and never starts another after a race deadline", async () => {
+  const { withinAgeBudget } = await import("@/lib/catalog/regulation-ages");
+  await expect(withinAgeBudget(() => new Promise<never>(() => {}), 8)).rejects.toThrow("age_document_timeout");
+  let called = false;
+  await expect(withinAgeBudget(async () => { called = true; }, 0)).rejects.toThrow("age_document_timeout");
+  expect(called).toBe(false);
+  await expect(withinAgeBudget(async () => 1, 200)).resolves.toBe(1);
+});
