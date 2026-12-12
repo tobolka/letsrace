@@ -17,7 +17,7 @@ export function RaceViewport({ count, mobile, locale, resetKey, children }: {
   children: (range: RaceWindow) => ReactNode;
 }) {
   const root = useRef<HTMLDivElement>(null);
-  const [position, setPosition] = useState({ top: 0, viewport: 900, height: mobile ? 76 : 40 });
+  const [position, setPosition] = useState({ top: 0, viewport: 900, height: mobile ? 61 : 40 });
   const pending = useRef<number | null>(null);
   const range = raceWindow(count, position.top, position.viewport, position.height);
 
@@ -29,7 +29,7 @@ export function RaceViewport({ count, mobile, locale, resetKey, children }: {
 
   useLayoutEffect(() => {
     const el = root.current!;
-    let height = mobile ? 76 : 40;
+    let height = mobile ? 61 : 40;
     let viewport = el.clientHeight;
     let frame = 0;
     function update() {

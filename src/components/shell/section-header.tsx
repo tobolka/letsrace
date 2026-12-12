@@ -1,13 +1,36 @@
+import Link from "next/link";
+import { ChevronLeft } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
 
 /**
  * The logo bar at the top of the race views — map, list, calendar, browse —
  * the same height, padding and mark in each, so it does not move between them.
  */
-export function BrandBar({ href, sticky = false, children }: { href: string; sticky?: boolean; children?: React.ReactNode }) {
+export function BrandBar({ href, sticky = false, back, children }: {
+  href: string;
+  sticky?: boolean;
+  /**
+   * On a phone, the way up in place of the logo: the tab bar already says
+   * where you are, and the thumb wants the way back, the way every phone app
+   * puts it in the top left corner.
+   */
+  back?: { href: string; label: string };
+  children?: React.ReactNode;
+}) {
   return (
-    <div className={`${sticky ? "sticky top-0" : "relative"} z-30 flex h-12 shrink-0 items-center border-b bg-background px-4`}>
-      {sticky && children ? (
+    <div className={`${sticky ? "sticky top-0" : "relative"} z-30 flex h-12 shrink-0 items-center border-b bg-background/95 px-4 backdrop-blur-md supports-[backdrop-filter]:bg-background/80`}>
+      {back ? (
+        <>
+          <Link
+            href={back.href}
+            className="-ml-2 inline-flex min-h-11 min-w-0 max-w-[70%] items-center gap-0.5 rounded-md pr-2 text-[15px] font-medium text-foreground [-webkit-tap-highlight-color:transparent] active:opacity-60 sm:hidden"
+          >
+            <ChevronLeft className="size-6 shrink-0" strokeWidth={2.25} aria-hidden />
+            <span className="truncate">{back.label}</span>
+          </Link>
+          <span className="hidden sm:flex"><BrandMark href={href} size="xs" /></span>
+        </>
+      ) : sticky && children ? (
         <>
           <span className="flex sm:hidden"><BrandMark href={href} size="xs" mark="lr" /></span>
           <span className="hidden sm:flex"><BrandMark href={href} size="xs" /></span>

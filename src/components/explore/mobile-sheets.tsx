@@ -26,7 +26,7 @@
  * full screen every time a race was tapped. Two siblings with a z-index
  * between them get the stacking without the fight.
  */
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { Map as MapIcon } from "lucide-react";
 import { Drawer, DrawerContent, DrawerHandle, DrawerTitle } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
@@ -40,6 +40,89 @@ export const FULL = 0.92;
  * enough to see where it came from and to tap away.
  */
 export const DETAIL_FULL = 0.94;
+
+/** What stays between the top of a full sheet and the top of the screen. */
+const TOP_GAP = 12;
+
+function subscribeResize(onChange: () => void) {
+  window.addEventListener("resize", onChange);
+  window.addEventListener("orientationchange", onChange);
+  return () => {
+    window.removeEventListener("resize", onChange);
+    window.removeEventListener("orientationchange", onChange);
+  };
+}
+
+function cssPx(expr: string): number {
+  const probe = document.createElement("div");
+  probe.style.cssText = `position:fixed;top:0;left:0;width:0;visibility:hidden;pointer-events:none;height:${expr}`;
+  document.body.appendChild(probe);
+  const px = probe.getBoundingClientRect().height;
+  probe.remove();
+  return Math.round(px);
+}
+
+/**
+ * The status bar and the tab bar, in pixels.
+ *
+ * In Safari the page starts under the status bar, so a sheet at 92% of the
+ * window still left a strip of map above it. Added to the home screen the page
+ * runs under the clock as well, and the same 92% put the sheet's grabber and
+ * filters behind the status bar, where nothing could be tapped. The tallest
+ * stop is measured from what the screen really leaves free.
+ */
+function useScreenChrome(): { top: number; tabbar: number } {
+  const key = useSyncExternalStore(
+    subscribeResize,
+    () => `${cssPx("env(safe-area-inset-top)")},${cssPx("var(--mobile-tabbar)")}`,
+    () => "0,0",
+  );
+  const [top, tabbar] = key.split(",").map(Number);
+  return { top: top ?? 0, tabbar: tabbar ?? 0 };
+}
+
+/**
+ * The tallest stop, as vaul takes it, so the sheet ends `TOP_GAP` under the
+ * status bar. `statusBar` is the screen's top inset (zero when the browser
+ * keeps the page under its own bar), `under` whatever the sheet stands on.
+ */
+export function cappedStop<T extends number | string>(
+  tallest: T,
+  viewportH: number,
+  statusBar: number,
+  under: number,
+): T | string {
+  if (statusBar <= 0) return tallest;
+  const room = viewportH - statusBar - TOP_GAP - under;
+  const shown = typeof tallest === "number" ? tallest * viewportH : Number.parseFloat(tallest);
+  return room > 0 && room < shown ? `${Math.round(room)}px` : tallest;
+}
+
+/**
+ * The snap points as vaul takes them: the tallest stop capped so it ends a
+ * little under the status bar, whatever the browser does with the top of the
+ * screen. The shell keeps talking in the named stops (`FULL`, `DETAIL_FULL`);
+ * only vaul sees pixels.
+ */
+function useSnapPoints<T extends number | string>(
+  stops: readonly T[],
+  tallest: T,
+  viewportH: number,
+  below: "tabbar" | "screen",
+) {
+  const { top, tabbar } = useScreenChrome();
+  const capped = cappedStop(tallest, viewportH, top, below === "tabbar" ? tabbar : 0);
+  // One array per distinct set of stops: vaul re-measures whenever the array
+  // it is handed is a new one.
+  const signature = stops.map((stop) => (stop === tallest ? capped : stop)).join("|");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const points = useMemo(() => stops.map((stop) => (stop === tallest ? capped : stop)), [signature]);
+  return {
+    points,
+    toVaul: (stop: T) => points[stops.indexOf(stop)] ?? stop,
+    fromVaul: (point: number | string) => stops[points.indexOf(point as T)] ?? (point as T),
+  };
+}
 
 /**
  * The sheet vaul moves is an invisible frame; the card you see is drawn
@@ -208,6 +291,8 @@ export function MobileListSheet({
   children: ReactNode;
 }) {
   useUnlockBody(true);
+  const snaps = useSnapPoints<number | string>([LIST_PEEK, COMPACT, FULL], FULL, viewportH, "tabbar");
+  const point = snaps.toVaul(snap);
   return (
     <Drawer
       open
@@ -231,16 +316,16 @@ export function MobileListSheet({
        * the pill resizes, everything else scrolls and taps.
        */
       handleOnly
-      snapPoints={[LIST_PEEK, COMPACT, FULL]}
-      activeSnapPoint={snap}
-      setActiveSnapPoint={(point) => {
-        if (point != null) onSnap(point);
+      snapPoints={snaps.points}
+      activeSnapPoint={point}
+      setActiveSnapPoint={(next) => {
+        if (next != null) onSnap(snaps.fromVaul(next));
       }}
     >
       <DrawerContent showOverlay={false} style={FRAME_STYLE} className={cn(FRAME, LIST_FRAME, "z-20")}>
         <DrawerTitle className="sr-only">{title}</DrawerTitle>
         <Visible
-          snap={snap}
+          snap={point}
           viewportH={viewportH}
           handleLabel={handleLabel}
           inert={covered}
@@ -297,6 +382,8 @@ export function MobileDetailSheet({
   children: ReactNode;
 }) {
   useUnlockBody(open);
+  const snaps = useSnapPoints<number | string>([COMPACT, DETAIL_FULL], DETAIL_FULL, viewportH, "screen");
+  const point = snaps.toVaul(snap);
   return (
     <Drawer
       open={open}
@@ -315,16 +402,18 @@ export function MobileDetailSheet({
       // Same rule as the list, for the same reason: the card's content
       // scrolls, the pill resizes or closes.
       handleOnly
-      snapPoints={[COMPACT, DETAIL_FULL]}
-      activeSnapPoint={snap}
-      setActiveSnapPoint={(point) => {
-        if (typeof point === "number") onSnap(point);
+      snapPoints={snaps.points}
+      activeSnapPoint={point}
+      setActiveSnapPoint={(next) => {
+        if (next == null) return;
+        const stop = snaps.fromVaul(next);
+        if (typeof stop === "number") onSnap(stop);
       }}
     >
       {/* Above the tab bar (z-40): the card is a sheet of its own. */}
       <DrawerContent showOverlay={false} style={FRAME_STYLE} className={cn(FRAME, DETAIL_FRAME, "z-50")}>
         <DrawerTitle className="sr-only">{title}</DrawerTitle>
-        <Visible snap={snap} viewportH={viewportH} handleLabel={handleLabel} compactHandle>
+        <Visible snap={point} viewportH={viewportH} handleLabel={handleLabel} compactHandle>
           {children}
         </Visible>
       </DrawerContent>

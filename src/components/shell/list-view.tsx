@@ -210,14 +210,13 @@ export function ListView({ locale }: { locale: string }) {
                     {rows.slice(range.start, range.end).map((event, index) => (
                       <div role="listitem" key={event.id} data-race-index={range.start + index}
                         aria-posinset={range.start + index + 1} aria-setsize={rows.length}
-                        className="h-[4.75rem] border-b border-border/50 last:border-b-0 [&>button]:h-full">
+                        className="h-[61px] border-b border-border/50 last:border-b-0 [&>button]:h-full">
                         <EventCard
                           event={event}
                           locale={locale}
                           distanceKm={eventDistanceKm(event, origin)}
                           active={event.id === selectedId}
                           onSelect={openRace}
-                          wrapName
                         />
                       </div>
                     ))}

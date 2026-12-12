@@ -59,22 +59,16 @@ export function BrowseHeader({
   crumbBandClassName?: string;
   maxWidthClass?: string;
 }) {
+  const parent = crumbs.length > 1 ? crumbs[crumbs.length - 2] : undefined;
+  const back = parent?.href ? { href: parent.href, label: parent.label } : undefined;
   return (
     <>
-      <BrandBar href={`/${locale}`} sticky>
+      <BrandBar href={`/${locale}`} sticky back={back}>
         <StickyPageTitle hasActions={Boolean(actions)} />
         {actions ? <div className="ml-auto flex shrink-0 items-center gap-1.5">{actions}</div> : null}
       </BrandBar>
       {crumbs.length > 0 ? (
         <div className={crumbBandClassName}>
-          <div className="px-4 pt-2 sm:hidden">
-            {crumbs.slice(-2, -1).map(parent => parent.href ? (
-              <Link key={parent.href} href={parent.href} className="inline-flex min-h-10 max-w-full items-center gap-1 text-sm font-medium text-muted-foreground">
-                <ChevronRight className="size-4 shrink-0 rotate-180" aria-hidden />
-                <span className="truncate">{parent.label}</span>
-              </Link>
-            ) : null)}
-          </div>
           <Breadcrumb className={cn("mx-auto hidden w-full px-4 pt-4 sm:block sm:px-6", maxWidthClass)}>
             <BreadcrumbList className="flex-nowrap overflow-hidden">
               {crumbs.map((c, i) => {
@@ -114,13 +108,16 @@ export function TileGrid({ title, children, className }: { title?: string; child
   return (
     <section className={className}>
       {title ? <h2 className="mb-3 text-base font-semibold tracking-tight">{title}</h2> : null}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">{children}</div>
+      <div className="browse-grid grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">{children}</div>
     </section>
   );
 }
 
 export const TILE =
   "browse-tile group flex min-w-0 items-center gap-3 rounded-xl border bg-card p-4 [-webkit-tap-highlight-color:transparent] transition-transform duration-100 ease-out active:scale-[0.985] [@media(hover:hover)_and_(pointer:fine)]:hover:border-foreground/20 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent/40 focus-visible:outline-2 focus-visible:outline-foreground focus-visible:outline-offset-2 motion-reduce:transition-none motion-reduce:active:scale-100";
+
+/** The one size every browse tile's picture comes in, flag, glyph or logo. */
+export const TILE_ICON = "flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-muted";
 
 export function TileText({ name, count }: { name: string; count: string }) {
   return (
@@ -138,7 +135,7 @@ export function TileText({ name, count }: { name: string; count: string }) {
 export function CountryCard({ href, code, name, count }: { href: string; code: string; name: string; count: string }) {
   return (
     <Link href={href} className={TILE}>
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted sm:size-10">
+      <span className={TILE_ICON}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={`/flags/${code.toLowerCase()}.svg`}
@@ -159,7 +156,7 @@ export function DisciplineTile({ href, family, name, count }: { href: string; fa
   const color = familyColor(family);
   return (
     <Link href={href} className={TILE}>
-      <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-lg" style={{ backgroundColor: color }}>
+      <span aria-hidden className={TILE_ICON} style={{ backgroundColor: color }}>
         {icon ? (
           // The pin glyphs are black on transparent; inverted they read on the colour.
           // eslint-disable-next-line @next/next/no-img-element
@@ -188,7 +185,7 @@ export function SeriesCard({ href, name, meta, iconUrl, size = "default" }: {
         aria-hidden
         className={cn(
           "flex shrink-0 items-center justify-center overflow-hidden border border-border bg-background shadow-2xs",
-          compact ? "size-8 rounded-lg" : "size-10 rounded-lg",
+          compact ? "size-8 rounded-lg" : "size-10 rounded-[10px]",
         )}
       >
         <SiteIcon
@@ -246,7 +243,7 @@ export function PageIntroSkeleton({ button = true, branded = false }: { button?:
 
 export function TileGridSkeleton({ count = 6, icon = true, className }: { count?: number; icon?: boolean; className?: string }) {
   return (
-    <div className={cn("grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3", className)}>
+    <div className={cn("browse-grid grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3", className)}>
       {Array.from({ length: count }).map((_, i) => (
         <div key={i} className="browse-tile flex items-center gap-3 rounded-xl border bg-card p-4">
           {icon ? <Skeleton className="size-10 shrink-0 rounded-lg" /> : null}

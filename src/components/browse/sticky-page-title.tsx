@@ -35,7 +35,10 @@ export function StickyPageTitle({ hasActions = false }: { hasActions?: boolean }
       aria-hidden={!shown}
       onClick={() => document.getElementById("shell-stage")?.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" })}
       className={cn(
-        "ml-3 mr-3 min-w-0 flex-1 truncate text-left text-sm font-semibold tracking-tight transition-[opacity,translate] duration-200 ease-out motion-reduce:transition-none",
+        // Desktop only. On a phone the bar holds the way back, and the tab bar
+        // already names the section: a third copy of the title in small type
+        // next to them said nothing the screen did not.
+        "ml-3 mr-3 hidden min-w-0 flex-1 truncate text-left text-sm font-semibold tracking-tight transition-[opacity,translate] duration-200 ease-out motion-reduce:transition-none sm:block",
         !hasActions && "sm:absolute sm:left-1/2 sm:top-1/2 sm:ml-0 sm:mr-0 sm:max-w-[min(40rem,calc(100%-16rem))] sm:flex-none sm:-translate-x-1/2 sm:text-center",
         shown
           ? cn("translate-y-0 opacity-100", !hasActions && "sm:-translate-y-1/2")

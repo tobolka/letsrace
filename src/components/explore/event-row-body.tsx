@@ -22,7 +22,7 @@ export type RaceRowEvent = Pick<EventListItem, "id" | "slug" | "name" | "startDa
 
 /** The row classes of a race in any list — the app's list and the browse pages alike. */
 export const EVENT_ROW_CLASS =
-  "rounded-none border-0 px-4 py-3 max-md:py-2 active:bg-accent [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent/50";
+  "rounded-none border-0 px-4 py-3 max-md:py-2.5 active:bg-accent [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent/50";
 
 /**
  * What a race row shows: the discipline's colour down the edge, the name on
@@ -113,7 +113,7 @@ export function EventRowBody({
       <RaceAccent color={disciplineColor(event.disciplines)} />
       {/* Without this a flex child refuses to shrink below its content, and
           \`truncate\` on the rows inside does nothing but overflow. */}
-      <ItemContent className={cn("min-w-0 gap-0.5 max-md:gap-0", past && "opacity-60")}>
+      <ItemContent className={cn("min-w-0 gap-0.5", past && "opacity-60")}>
         {/*
           One line, cut with an ellipsis. The list is rebuilt when the map
           settles on its real bounds, and cards that change height as their
@@ -123,11 +123,11 @@ export function EventRowBody({
         <ItemTitle
           // ItemTitle ships \`w-fit\`, which sizes it to its text and defeats
           // any truncation inside it.
-          className="w-full min-w-0 text-sm leading-snug"
+          className="w-full min-w-0 text-sm leading-snug max-md:text-[15px] max-md:leading-5"
         >
           <span className={cn("block min-w-0", wrapName ? "line-clamp-2 break-words" : "truncate")}>{event.name}</span>
         </ItemTitle>
-        <span className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-xs leading-snug">
+        <span className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-xs leading-snug max-md:text-[13px] max-md:leading-[18px]">
           <time dateTime={event.startDate} className="shrink-0 font-medium tabular-nums">{dateLabel}</time>
           {past ? (
             <>

@@ -1,4 +1,4 @@
-import { TILE, TileText, TileGrid } from "./browse-ui";
+import { TILE, TILE_ICON, TileText, TileGrid } from "./browse-ui";
 import Link from "next/link";
 import { Baby, Bike, CalendarDays, CalendarHeart, Users } from "lucide-react";
 import type { Locale } from "@/lib/i18n/messages";
@@ -21,7 +21,7 @@ export async function CollectionGrid({ locale, countryCode }: { locale: Locale; 
         const summary = summaries.find((s) => s.slug === slug && s.countryCode === (fixed ? null : countryCode ?? null));
         return (
           <Link key={slug} href={`/${locale}/${collectionPath(locale, slug, countryCode)}`} className={TILE}>
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground/75 sm:size-10"><Icon className="size-[18px]" aria-hidden /></span>
+            <span className={`${TILE_ICON} text-foreground/75`}><Icon className="size-5" aria-hidden /></span>
             <TileText name={copy.collections[slug].label} count={summary ? counted(summary.count, "race", locale) : ""} />
           </Link>
         );
