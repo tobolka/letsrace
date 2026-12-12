@@ -6,6 +6,7 @@
  * specific round's official detail page on the same official host and verifies
  * that the page actually matches this race, place and edition/date.
  */
+import { isNonRegulationDocument } from "@/lib/catalog/non-regulations";
 import { editionYearSupported, fileStatesEdition, quoteContainsDate } from "@/lib/catalog/practical-extraction";
 import { fold } from "@/lib/text-match";
 
@@ -139,6 +140,7 @@ const NON_SPECIFIC_QUERY_PARAMS = new Set(["lang", "locale", "hl", "fbclid", "gc
 export function isGenericSeriesRegulationsUrl(url: string | null | undefined): boolean {
   const parsed = parseHttpUrl(url);
   if (!parsed) return false;
+  if (isNonRegulationDocument(url)) return true;
   for (const key of parsed.searchParams.keys()) {
     const lower = key.toLowerCase();
     if (!NON_SPECIFIC_QUERY_PARAMS.has(lower) && !lower.startsWith("utm_")) {
@@ -189,7 +191,7 @@ export function needsRoundRegulationsOrDetails(race: {
   const details = race.practical_details && typeof race.practical_details === "object" ? race.practical_details : {};
   const missingCoreFields = CORE_PRACTICAL_FIELDS.filter((field) => !hasPracticalFieldValue(details[field]));
   const genericSeriesRules = isGenericSeriesRegulationsUrl(race.regulations_url);
-  const needsRegulations = !race.regulations_url || (genericSeriesRules && missingCoreFields.length >= 3);
+  const needsRegulations = !race.regulations_url || isNonRegulationDocument(race.regulations_url) || (genericSeriesRules && missingCoreFields.length >= 3);
   const needsDetails =
     missingCoreFields.length > 0 && Boolean(race.regulations_url || race.website_url || race.registration_url);
   return {

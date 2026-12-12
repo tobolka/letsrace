@@ -1,3 +1,4 @@
+import { radsportEventId } from "@/lib/catalog/radsport-page";
 import type { Discipline, ParsedEvent } from "@/lib/domain";
 import { isRegistrationPlatformUrl } from "@/lib/watcher/registration-url";
 import { isDistancePlaceholder, positiveCategoryDistance } from "@/lib/category-distance";
@@ -217,8 +218,8 @@ export function radsportEventToParsed(ev: ApiEvent): ParsedEvent | null {
   };
 }
 
-async function fetchPage(page: number, size: number): Promise<ApiPage | null> {
-  const url = `https://api.radsport-events.de/api/v1/events?page=${page}&size=${size}`;
+async function fetchRadsport<T>(suffix: string): Promise<T | null> {
+  const url = `https://api.radsport-events.de/api/v1/events${suffix}`;
   const res = await fetch(url, {
     headers: {
       Accept: "application/json",
@@ -227,7 +228,11 @@ async function fetchPage(page: number, size: number): Promise<ApiPage | null> {
     signal: AbortSignal.timeout(25000),
   });
   if (!res.ok) return null;
-  return (await res.json()) as ApiPage;
+  return (await res.json()) as T;
+}
+
+function fetchPage(page: number, size: number) {
+  return fetchRadsport<ApiPage>(`?page=${page}&size=${size}`);
 }
 
 /**
@@ -239,7 +244,18 @@ async function fetchPage(page: number, size: number): Promise<ApiPage | null> {
  */
 const MAX_API_PAGES = 40;
 
-export async function parseRadsportEvents(_url: string, _html?: string): Promise<ParsedEvent[]> {
+export async function parseRadsportEvents(url: string, _html?: string): Promise<ParsedEvent[]> {
+  // A detail page can only attest to its own event. Never use the full feed as a fallback.
+  const source = new URL(url);
+  const id = radsportEventId(source.origin + source.pathname);
+  if (id) {
+    const row = await fetchRadsport<ApiEvent>(`/${id}`);
+    if (!row || String(row.id) !== id) return [];
+    const event = radsportEventToParsed(row);
+    return event && event.startDate >= new Date().toISOString().slice(0, 10) ? [event] : [];
+  }
+  if (!/^(?:www\.)?radsport-events\.de$/i.test(source.hostname) ||
+      !/^\/(?:(?:events|kalender|calendar)\/?)?$/i.test(source.pathname)) return [];
   const byId = new Map<string, ParsedEvent>();
   const size = 100;
   const first = await fetchPage(0, size);

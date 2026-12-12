@@ -78,6 +78,7 @@ describe("what may speak for a race", () => {
     expect(statesRaceDay("7 dicembre 2026", "2026-11-07")).toBe(false);
   });
   it("recognises the day however it is written", () => {
+    expect(statesRaceDay("7.11. 10:00", "2026-11-07")).toBe(true);
     expect(statesRaceDay("Sobota 7.11.2026", "2026-11-07")).toBe(true);
     expect(statesRaceDay("07. 11. 2026", "2026-11-07")).toBe(true);
     expect(statesRaceDay("17.11.2026", "2026-11-07")).toBe(false);
@@ -176,5 +177,18 @@ describe("documents worth a link of their own", () => {
     const soon = "2026-11-12";
     expect(daysBeforeNextLook({ name: "A", start_date: soon, practical_details: {} }, false, now)).toBe(2);
     expect(daysBeforeNextLook({ name: "A", start_date: soon, practical_details: { organizer: {}, schedule: {}, fees: {}, categories: {}, documents: { value: [{ kind: "instructions" }] } } }, false, now)).toBe(30);
+  });
+});
+
+describe("edition evidence for a regulation link", () => {
+  const race = { name: "Hůrecký krpál", start_date: "2027-11-07", municipality: "Hůrka" };
+  it.each(["7.11.2026", "07. 11. 26", "07/11/2026", "7. listopadu 2026", "7 novembre 2026"])("keeps the previous edition's year bound to %s even with a newer footer", day => {
+    const text = `Hůrecký krpál cyklokros MTB Hůrka ${day}. Copyright © 2027`;
+    expect(statesRaceDay(text, race.start_date)).toBe(false);
+    expect(documentIsAboutRace(text, race)).toBe(false);
+  });
+  it("uses the same ISO date for day and near-name checks", () => {
+    expect(documentIsAboutRace("Hůrecký krpál MTB Hůrka 2027-11-07", race)).toBe(true);
+    expect(documentIsAboutRace(`Hůrecký krpál MTB Hůrka 7.11.2026 ${"x ".repeat(600)} 2027-11-07`, race)).toBe(false);
   });
 });

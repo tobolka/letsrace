@@ -32,7 +32,7 @@ const SEARCH_ON=SERPER_ON||SEARXNG_ON||BRAVE_ON;
 const SEARCH_PROVIDER=SEARXNG_ON?'searxng':SERPER_ON?'serper':'brave';
 /** How stale the target copy may get while nothing here needs it: held races and operator locks. */
 const TARGET_MAX_AGE_MS=12*HOUR;
-/** New work may want the target sooner, but never a copy more than this often. */
+/** Normal sync cadence. A verified backlog can drain hourly within the same daily budget. */
 const TARGET_MIN_GAP_MS=3*HOUR;
 const NEW_RACES_PER_SEND=200;
 /** Reading races' own sites for details, which the server used to do once a day. */
@@ -219,6 +219,10 @@ function organiserDue(coverage,now=Date.now(),lastPass=null){
  return Boolean(coverage.nextDueAt)&&Date.parse(coverage.nextDueAt)<=now;
 }
 /** Is a look at the target needed now? Each reason is one that sending could actually act on. */
+function targetGap(state,now=Date.now()){
+ const allowance=state.fillDay?.date!==new Date(now).toISOString().slice(0,10)||state.fillDay.races<FILLED_RACES_PER_DAY;
+ return !state.sendFailed&&(state.deferredNewRaces>0||(state.fillsWaiting>0&&allowance&&!state.detailsHeld))?HOUR:TARGET_MIN_GAP_MS;
+}
 function targetWanted(state,eventsNow,now=Date.now()){
  if(!state.targetCheckedAt||state.sendFailed||state.deferredNewRaces>0||state.fillsWaiting>0)return true;
  if(state.eventsAtLastPlan!==eventsNow)return true;
@@ -227,7 +231,7 @@ function targetWanted(state,eventsNow,now=Date.now()){
 function targetNeeded(state,eventsNow,now=Date.now()){
  if(!targetWanted(state,eventsNow,now))return false;
  const last=Math.max(Date.parse(state.targetAttemptedAt)||0,Date.parse(state.targetCheckedAt)||0);
- return now-last>=TARGET_MIN_GAP_MS;
+ return now-last>=targetGap(state,now);
 }
 const dueEvery=(at,every,now=Date.now())=>!at||now-Date.parse(at)>=every;
 function syncPauses(state){
@@ -388,7 +392,7 @@ async function main(){
    if(waitForAi(name,extraEnv))return;
    stage(text);
    try{
-    const done=await launch(['scripts/bounded-pipeline-step.cjs',String(seconds),process.execPath,'scripts/with-node.cjs',tsx,...args],{allowedCodes:[0,2],timeout:(seconds+60)*1000,extraEnv:{...extraEnv,LETSRACE_STEP:name,...(name==='findDocuments'?{SOURCE_RUN_DEADLINE:String(Math.floor(began/1000)+seconds-10)}:{})}});
+    const done=await launch(['scripts/bounded-pipeline-step.cjs',String(seconds),process.execPath,'scripts/with-node.cjs',tsx,...args],{allowedCodes:[0,2],timeout:(seconds+60)*1000,extraEnv:{...extraEnv,...(SEARXNG_ON?{SEARCHES_A_DAY:'300',SEARCHES_A_MONTH:'9300'}:{}),SERPER_LEDGER_PATH:path.join(data,'serper-provider-budget.json'),LETSRACE_STEP:name,...(name==='findDocuments'?{SOURCE_RUN_DEADLINE:String(Math.floor(began/1000)+seconds-10)}:{})}});
     const ended=remember(stepOutcome(done),sleptThrough(Date.now()-began,seconds*1000));
     const detail=(ended.outcome==='failed'||(ended.outcome==='timeout'&&!ended.slept))?stepError(done):null;
     (report.steps??={})[name]=detail?{...ended,error:detail}:ended;
@@ -423,6 +427,13 @@ async function main(){
   const gapUrls=path.join(data,'source-yield-urls.json');
   const discoveryArgs=['scripts/discover-races.ts',`--country=${target.country}`,`--season=${target.season}`,`--out=${path.join(data,'discovery',discoveryName)}`,...(fs.existsSync(gapUrls)?[`--sources=${gapUrls}`]:[])];
   const agentBatch=(()=>{try{const parsed=JSON.parse(fs.readFileSync(submissionPath(data,discoveryDay,target),'utf8'));return Array.isArray(parsed)&&parsed.length>0;}catch{return false;}})();
+  if(state.discoveryDay&&state.discoveryHandoffDay!==state.discoveryDay){
+   const prev=discoveryTarget(state.discoveryDay);
+   (state.pendingHandoffs??={})[`${prev.country}-${prev.season}`]=state.discoveryDay;
+   // Replace the former shared retry with the country-specific queue above.
+   if(state.stepHolds)delete state.stepHolds.discoveryHandoff;
+   saveState();
+  }
   const discoveryDue=state.discoveryDay!==discoveryDay||(agentBatch&&state.discoveryAgentDay!==discoveryDay);
   if(discoveryDue){
    await upkeep('discovery','discoveryAt',0,`Hledám nové weby pořadatelů (${discoveryName})`,[...discoveryArgs,`--mode=${SEARCH_ON?'all':'read'}`,`--providers=${SEARCH_PROVIDER}`,'--no-ai','--scheduled',`--max=${SEARXNG_ON?100:60}`,`--minutes=${SEARXNG_ON?12:8}`,`--cycle=${discoveryDay}`,...(agentBatch?[`--agent-inbox=${path.join(data,'agent','discovery',discoveryName)}`]:[])],SEARXNG_ON?780:540,{BRAVE_SEARCH_LIMIT:BRAVE_ON?'16':'0',SERPER_SEARCH_LIMIT:SERPER_ON?'10':'0',SEARXNG_SEARCH_LIMIT:SEARXNG_ON?'100':'0'});
@@ -433,10 +444,19 @@ async function main(){
     saveState();
    }
   }
-  if(state.discoveryDay===discoveryDay&&state.discoveryHandoffDay!==discoveryDay){
-   await upkeep('discoveryHandoff','discoveryHandoffAt',0,'Předávám nové zdroje a kandidáty ke kontrole',[...discoveryArgs,'--mode=report','--queue-leads','--queue-candidates'],120,{},true);
-   if(report.steps?.discoveryHandoff?.outcome==='done'){
-    state.discoveryHandoffDay=discoveryDay;
+  // Keep failed handoffs across midnight. A slow calendar must not block other countries.
+  const pending=state.pendingHandoffs??={};
+  if(state.discoveryDay===discoveryDay&&state.discoveryHandoffDay!==discoveryDay)pending[discoveryName]=discoveryDay;
+  saveState();
+  for(const [name,day] of Object.entries(pending)){
+   if(!/^(CZ|SK|AT|DE|PL|CH|IT)-20\d\d$/.test(name))continue;
+   const [country,year]=name.split('-');
+   const step='discoveryHandoff_'+name;
+   await upkeep(step,step+'At',0,`Předávám nové zdroje a kandidáty ke kontrole (${name})`,['scripts/discover-races.ts',`--country=${country}`,`--season=${year}`,`--out=${path.join(data,'discovery',name)}`,'--mode=report','--queue-leads','--queue-candidates'],120,{},true);
+   if(report.steps?.[step]?.outcome==='done'){
+    state.discoveryHandoffAt=state[step+'At'];
+    if(day===discoveryDay)state.discoveryHandoffDay=day;
+    delete pending[name];
     saveState();
    }
   }
@@ -471,7 +491,7 @@ async function main(){
   // Use the same key and budget decision as the monitor. The local pass has its own probe.
   const paidDetails=isPaidDetailsEnabled({root,ledger:json(ledgerFile,{})});
   if(paidDetails){
-   await upkeep('regulations','regulationsAt',REGULATIONS_EVERY_MS,'Čtu propozice a doplňuji údaje o závodech',['scripts/enrich-practical-details.ts','--apply','--max=40','--minutes=10','--tolerate-unreadable',`--search-ledger=${path.join(data,SEARXNG_ON?'searxng-search-budget.json':SERPER_ON?'serper-search-budget.json':'search-budget.json')}`],780,{LOCAL_ALLOW_AI:'1',BRAVE_SEARCH_LIMIT:BRAVE_ON?'60':'0',SERPER_SEARCH_LIMIT:SERPER_ON?'10':'0',SEARXNG_SEARCH_LIMIT:SEARXNG_ON?'80':'0',SEARCHES_A_DAY:SEARXNG_ON?'300':'40',LLM_LEDGER_PATH:path.join(data,'llm-budget.json'),LLM_EXTRACTION_CACHE_DIR:path.join(data,'extraction-cache')});
+   await upkeep('regulations','regulationsAt',REGULATIONS_EVERY_MS,'Čtu propozice a doplňuji údaje o závodech',['scripts/enrich-practical-details.ts','--apply','--max=40','--minutes=10','--tolerate-unreadable',...(SEARXNG_ON?['--searches-a-day=300','--searches-a-month=9300']:[]),`--search-ledger=${path.join(data,SEARXNG_ON?'searxng-search-budget.json':SERPER_ON?'serper-search-budget.json':'search-budget.json')}`],780,{LOCAL_ALLOW_AI:'1',BRAVE_SEARCH_LIMIT:BRAVE_ON?'60':'0',SERPER_SEARCH_LIMIT:SERPER_ON?'10':'0',SEARXNG_SEARCH_LIMIT:SEARXNG_ON?'80':'0',SEARCHES_A_DAY:SEARXNG_ON?'300':'40',LLM_LEDGER_PATH:path.join(data,'llm-budget.json'),LLM_EXTRACTION_CACHE_DIR:path.join(data,'extraction-cache')});
    // Nothing found above leaves the Mac until this reader has confirmed it against its source.
    await upkeep('checkDetails','checkDetailsAt',HOUR,'Kontroluji nalezené údaje',['scripts/check-details.ts','--max=40','--seconds=420',`--gate=${path.join(data,'details-gate.json')}`],480,{LOCAL_ALLOW_AI:'1',LLM_LEDGER_PATH:path.join(data,'llm-budget.json')});
   }
@@ -487,7 +507,10 @@ async function main(){
   await upkeep('internationalKids','internationalKidsAt',24*HOUR,'Hlídám dětské kategorie u mezinárodních závodů',['scripts/fix-international-kids.ts','--apply'],180,{},true);
   // The UCI calendar for our countries: class, website, categories and e-mail; new UCI races through the review gates.
   await upkeep('uciDirectory','uciDirectoryAt',24*HOUR,'Čtu kalendář UCI',['scripts/harvest-uci-directory.ts','--apply',`--out=${path.join(data,'uci-directory-latest.json')}`],900,{},true);
-  if(SEARCH_ON)await upkeep('websiteSearch','websiteSearchAt',WEBSITE_SEARCH_EVERY_MS,'Hledám weby závodů, které žádný nemají',['scripts/find-websites.ts','--apply',`--max=${SEARXNG_ON?40:12}`,'--prefer=CZ,SK',`--countries=${COUNTRIES}`,`--from=${season}-01-01`],600,{BRAVE_SEARCH_LIMIT:BRAVE_ON?'40':'0',SERPER_SEARCH_LIMIT:SERPER_ON?'6':'0',SEARXNG_SEARCH_LIMIT:SEARXNG_ON?'100':'0',SEARCHES_A_DAY:SEARXNG_ON?'400':SERPER_ON?'14':'40',SEARCH_LEDGER_PATH:path.join(data,SEARXNG_ON?'searxng-search-budget.json':SERPER_ON?'serper-search-budget.json':'search-budget.json')});
+  // Optional links and images get independent clocks, so a slow image never blocks race details.
+  await upkeep('siteSocial','siteSocialAt',2*HOUR,'Čtu odkazy na sociální sítě z webů závodů',['scripts/local-catalog-fills.ts','--social'],180);
+  await upkeep('siteMedia','siteMediaAt',2*HOUR,'Ověřuji náhledy webů závodů',['scripts/local-catalog-fills.ts','--media'],240);
+  if(SEARCH_ON)await upkeep('websiteSearch','websiteSearchAt',WEBSITE_SEARCH_EVERY_MS,'Hledám weby závodů, které žádný nemají',['scripts/find-websites.ts','--apply',`--max=${SEARXNG_ON?40:12}`,'--prefer=CZ,SK',`--countries=${COUNTRIES}`,`--from=${season}-01-01`],600,{BRAVE_SEARCH_LIMIT:BRAVE_ON?'40':'0',SERPER_SEARCH_LIMIT:SERPER_ON?'6':'0',SEARXNG_SEARCH_LIMIT:SEARXNG_ON?'100':'0',SEARCHES_A_DAY:SEARXNG_ON?'300':SERPER_ON?'14':'40',SEARCH_LEDGER_PATH:path.join(data,SEARXNG_ON?'searxng-search-budget.json':SERPER_ON?'serper-search-budget.json':'search-budget.json')});
   // The agent: looks for regulations and judges possible duplicates the readers could not settle.
   // Its answers stay in the data folder; nothing of them is sent. One run a day, kept by the step itself.
   // Every six hours: prepare cases for the desk and check answers that arrived through it. The agent itself (Codex) works in its own session.
@@ -531,7 +554,7 @@ async function main(){
   // Auto-pause permanently dead/past-year/fruitless unreadable sources daily so real broken readers stand out.
   await upkeep('triageUnreadable','triageUnreadableAt',24*HOUR,'Čistím nefunkční a loňské zdroje',['scripts/triage-unreadable-sources.ts','--apply'],180,{},true);
   // Continuous invariant checks (runtime freshness, split-brain, 72h regulations SLA, metric parity, search health, cancelled leaks).
-  await upkeep('pipelineDoctor','pipelineDoctorAt',6*HOUR,'Kontroluji zdraví a invarianty pipeline',['scripts/pipeline-doctor.ts','--json'],120,{},true);
+  await upkeep('pipelineDoctor','pipelineDoctorAt',2*HOUR,'Kontroluji zdraví a invarianty pipeline',['scripts/pipeline-doctor.ts','--json'],120,{},true);
   // A readable account of what this Mac did and changed, race by race, for the owner (reports/mac-activity/latest.html). Reads only.
   await upkeep('activityReport','activityReportAt',30*60_000,'Skládám přehled, co Mac dělal',['scripts/mac-activity-report.ts','--hours=24'],240,{},true);
   save();
@@ -615,7 +638,7 @@ async function main(){
     const fills=fillPlan(path.join(directory,'fills'),{target:remote,maxRaces:Math.max(0,allowance),gate:json(path.join(data,'details-gate.json'),{})});
     report.fills={races:fills.races,seenRaces:fills.seenRaces,places:fills.places,waiting:fills.waiting};state.fillsWaiting=allowance>0?fills.waiting:0;
     // While this file exists, details found here wait for a quality check and nothing of them is sent.
-    report.detailsHeld=fs.existsSync(path.join(data,'hold-details.json'));
+    report.detailsHeld=fs.existsSync(path.join(data,'hold-details.json'));state.detailsHeld=report.detailsHeld;
     if(fills.rows&&!report.rehearsal&&!report.detailsHeld){
      stage('Odesílám doplněné údaje');
      const sentFills=await run(process.execPath,['scripts/local-sync.cjs','send',`--changes=${fills.file}`,`--confirm=${fills.sha256}`,`--problems=${path.join(directory,'fills','problems.json')}`]);
@@ -623,7 +646,7 @@ async function main(){
      const appliedEvents=result.byTable['public.events']?.applied||0;
      const counts=appliedEventCounts(`${fills.file}.journal`,appliedEvents,fills.races);
      report.updatedRaces=counts.updatedRaces;report.seenRaces=counts.seenRaces;report.filledPlaces=result.byTable['public.locations']?.applied||0;report.fills.conflicts=result.totals.conflict+result.totals.failed;
-     state.fillDay.races+=report.updatedRaces;save();
+     state.fillDay.races+=report.updatedRaces;saveState();save();
     }
     if(!report.rehearsal){state.targetCheckedAt=new Date().toISOString();state.eventsAtLastPlan=eventsNow;state.deferredNewRaces=report.deferredNewRaces;state.sendFailed=false;saveState();}
    }catch(e){if(interrupted)throw e;state.sendFailed=true;saveState();note(e);}
@@ -698,10 +721,12 @@ async function main(){
   report.moreWork=moreWorkLeft({readAttempts:report.readAttempts,dueAfter,organiserRead:organiser.read,organiserPublished:organiser.published,organiserUnread:organiser.unread,organiserDeferred:organiser.deferred});
   const nextPoll=sql('letsrace',"select coalesce(min(next_poll_at),now()+interval '6 hours') from public.watched_urls where status='active' and next_poll_at>now()").trim();
   const moments=[Date.parse(nextPoll.replace(' ','T').replace(/([+-]\d\d)$/,'$1:00'))];
+  for(const name of Object.keys(pending))moments.push(Date.parse(state.stepHolds?.['discoveryHandoff_'+name]?.nextTryAt)||Date.now()+60_000);
   if(organiser.nextDueAt)moments.push(Math.max(Date.parse(organiser.nextDueAt),state.organiserPassAt?Date.parse(state.organiserPassAt)+ORGANISER_GAP_MS:0));
   if(state.targetCheckedAt||state.targetAttemptedAt){
    const checked=Date.parse(state.targetCheckedAt)||0,attempt=Date.parse(state.targetAttemptedAt)||0;
-   moments.push(Math.max(attempt+TARGET_MIN_GAP_MS,checked+(targetWanted(state,eventsNow,checked)?TARGET_MIN_GAP_MS:TARGET_MAX_AGE_MS)));
+   const gap=targetGap(state);
+   moments.push(Math.max(attempt+gap,checked+(targetWanted(state,eventsNow,checked)?gap:TARGET_MAX_AGE_MS)));
   }
   for(const [name,key,every] of [
    ['siteDetails','siteDetailsAt',SITE_DETAILS_EVERY_MS],

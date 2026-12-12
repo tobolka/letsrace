@@ -207,6 +207,7 @@ describe("findWebsites", () => {
     const logs: string[] = [];
     const res = await findWebsites({ log: (l) => logs.push(l) });
 
+    expect(mocks.runWebSearch).toHaveBeenCalledWith(expect.stringContaining("Perlcross"), { country: "DE", count: 10 });
     expect(res).toEqual({ attempted: 1, found: 1, reviewed: 0, registration: 0, silent: 0, failed: 0 });
     expect(mocks.updates).toHaveLength(1);
     expect(mocks.updates[0]!.payload.website_url).toBe("https://www.perlcross.de/");

@@ -3,6 +3,8 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parse } from "dotenv";
+import { differentInstalment, isSeparateRace } from "../../src/lib/catalog/merge-duplicates";
+import { assessDuplicate, isGarbagePlace, isWeakRaceName, nameSimilarity, sharesDisciplineFamily } from "../../src/lib/dedup";
 import type { ParsedEvent } from "../../src/lib/domain";
 import type { PracticalDetails } from "../../src/lib/practical-details";
 
@@ -12,6 +14,7 @@ export type CatalogueRow = {
   start_date: string;
   end_date: string | null;
   visibility: string;
+  disciplines?: string[] | null;
   merged_into_id: string | null;
   public_revision: string;
   website_url: string | null;
@@ -89,7 +92,7 @@ export async function loadCatalogue(sinceDate: string, options: LoadCatalogueOpt
         now - cached.cachedAt >= 0 &&
         now - cached.cachedAt < ttlMs &&
         cached.sinceDate === sinceDate &&
-        Array.isArray(cached.rows)
+        Array.isArray(cached.rows) && cached.rows.every(row => "disciplines" in row)
       ) {
         return cached.rows;
       }
@@ -104,9 +107,9 @@ export async function loadCatalogue(sinceDate: string, options: LoadCatalogueOpt
   const rows = (await readAllRows((from, to) =>
     db
       .from("events")
-      .select("id,name,start_date,end_date,visibility,merged_into_id,public_revision,website_url,regulations_url,registration_url,registration_closes_at,location:locations(municipality,country_code)")
+      .select("id,name,start_date,end_date,disciplines,visibility,merged_into_id,public_revision,website_url,regulations_url,registration_url,registration_closes_at,location:locations(municipality,country_code)")
       .gte("start_date", sinceDate)
-      .order("start_date")
+      .order("start_date").order("id")
       .range(from, to),
   )) as unknown as CatalogueRow[];
 
@@ -127,32 +130,50 @@ export async function loadCatalogue(sinceDate: string, options: LoadCatalogueOpt
 /** Finds an existing catalogue record matching this race (public, hidden, or merged). */
 export function findCatalogueMatch(
   catalogue: CatalogueRow[],
-  incoming: { name: string; startDate: string; endDate?: string | null; place: string; countryCode?: string | null; radNetId?: string | null },
+  incoming: { name: string; startDate: string; endDate?: string | null; place: string; disciplines?: string[] | null; countryCode?: string | null; radNetId?: string | null },
 ): CatalogueRow | null {
   const inEnd = incoming.endDate ?? incoming.startDate;
-  const inWords = distinctiveWords(`${incoming.name} ${incoming.place}`);
-  const inCountry = incoming.countryCode?.toUpperCase() || null;
-
+  // A match lets portal readers write fees, regulations and links directly to
+  // this id. A shared town or a sponsor alone must never authorise that write.
+  // Leave weak/tied pairs to the regular publication and identity gates.
+  const key = (s: string) => foldText(s).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const title = key(incoming.name);
+  const a = { ...incoming, placeText: incoming.place };
   let best: { row: CatalogueRow; score: number } | null = null;
+  let tied = false;
   for (const row of catalogue) {
-    const rowEnd = row.end_date ?? row.start_date;
-    if (row.start_date > inEnd || rowEnd < incoming.startDate) continue;
-    if (incoming.radNetId) {
-      const urls = `${row.website_url ?? ""} ${row.regulations_url ?? ""}`;
-      if (urls.includes(`ID_Veranstaltung%3D${incoming.radNetId}`) || urls.includes(`ID_Veranstaltung=${incoming.radNetId}`)) {
-        return row;
+    if (row.start_date > inEnd || (row.end_date ?? row.start_date) < incoming.startDate) continue;
+    const country = row.location?.country_code;
+    if (country && incoming.countryCode && country.toUpperCase() !== incoming.countryCode.toUpperCase()) continue;
+    if (incoming.disciplines?.length && row.disciplines?.length && !sharesDisciplineFamily(incoming.disciplines, row.disciplines)) continue;
+    const ids = [row.website_url, row.regulations_url]
+      .map(url => url?.match(/ID_Veranstaltung(?:%3D|=)(\d+)/i)?.[1]).filter(Boolean);
+    if (differentInstalment(incoming.name, row.name) || isSeparateRace(incoming.name, row.name)) continue;
+    let score: number;
+    if (incoming.radNetId && ids.length) {
+      if (!ids.every(id => id === incoming.radNetId)) continue;
+      score = 200;
+    } else {
+      const town = row.location?.municipality;
+      if (!town || isGarbagePlace(town) || !incoming.place || isGarbagePlace(incoming.place)) continue;
+      if (!title || isWeakRaceName(incoming.name) || isWeakRaceName(row.name)) continue;
+      const match = assessDuplicate(a, { name: row.name, startDate: row.start_date, endDate: row.end_date,
+        countryCode: country, placeText: town, disciplines: row.disciplines });
+      const exact = title === key(row.name);
+      const first = key(town), second = key(incoming.place);
+      if (!first || !second || !(` ${first} `.includes(` ${second} `) || ` ${second} `.includes(` ${first} `))) continue;
+      if (exact) score = 100;
+      else {
+        if (match.decision !== "match" || nameSimilarity(incoming.name, row.name) < 0.8) continue;
+        score = Math.min(99, match.score);
       }
     }
-    const rowCountry = row.location?.country_code?.toUpperCase() || null;
-    if (inCountry && rowCountry && inCountry !== rowCountry) continue;
-    const rowWords = distinctiveWords(`${row.name} ${row.location?.municipality ?? ""}`);
-    let shared = 0;
-    for (const w of inWords) if (rowWords.has(w)) shared++;
-    if (shared > 0 && (!best || shared > best.score)) {
-      best = { row, score: shared };
-    }
+    if (!best || score > best.score) {
+      best = { row, score };
+      tied = false;
+    } else if (score === best.score && row.id !== best.row.id) tied = true;
   }
-  return best?.row ?? null;
+  return tied ? null : best?.row ?? null;
 }
 
 export async function publishAndEnrich(

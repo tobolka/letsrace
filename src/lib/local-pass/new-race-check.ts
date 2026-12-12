@@ -4,7 +4,7 @@
  * a wrong race on the public map is worse than a right one arriving a little later.
  * A held race is not rejected: it waits with its reason and the next read can clear it.
  */
-import { assessDuplicate, datesCompatible, isGarbagePlace, isWeakRaceName, type DedupEvent } from "@/lib/dedup";
+import { needsSameTitleReview, assessDuplicate, datesCompatible, isGarbagePlace, isWeakRaceName, type DedupEvent } from "@/lib/dedup";
 import { isNonRaceEventName } from "@/lib/event-visibility";
 import { isNonCyclingEventName } from "@/lib/sport-gate";
 import { normalizeName } from "@/lib/domain";
@@ -65,7 +65,9 @@ export function newRaceProblems(race: NewRace, place: Place | null | undefined, 
         shorter.length >= 12 && shorter.split(" ").length >= 3 && (` ${longer} `).includes(` ${shorter} `)) {
       problems.push("may_already_be_listed"); break;
     }
-    const match = assessDuplicate(incoming, asDedup(known, known.place));
+    const candidate = asDedup(known, known.place);
+    if (needsSameTitleReview(incoming, candidate)) { problems.push("may_already_be_listed"); break; }
+    const match = assessDuplicate(incoming, candidate);
     // "review" includes date-only scores: a shared weekend is not an identity
     // signal. Keep uncertain name/URL matches for review, not every race that day.
     const identity = match.reasons.some(reason => /^(?:fingerprint|same_url|same_canonical_name|name_sim_high|name_sim_mid|name_substring|series_alias|same_round|weak_name_absorbed|venue_format_mirror|national_championship_mirror)$/.test(reason));

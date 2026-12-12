@@ -1,3 +1,6 @@
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { resetSerperProcessCounter, serperSearch } from "@/lib/catalog/serper";
 import { checkSearxngHealth, resetSearxngProcessCounter, searxngSearch, SearxngUnavailable } from "@/lib/catalog/searxng";
@@ -6,6 +9,7 @@ import { organizerLinks } from "@/lib/discovery/organizer-links";
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
   resetSerperProcessCounter();
   resetSearxngProcessCounter();
@@ -35,6 +39,50 @@ describe("Serper & SearXNG search providers", () => {
     expect(body.gl).toBe("cz");
     expect(body.hl).toBe("cs");
     expect(body.q).toContain("-site:facebook.com");
+  });
+
+  it("uses a plain Google query on operator rejection, retains filtering and counts both requests", async () => {
+    vi.stubEnv("SERPER_API_KEY", "k");
+    vi.stubEnv("SERPER_SEARCH_LIMIT", "3");
+    const mock = vi.fn()
+      .mockResolvedValueOnce({ ok: false, status: 400, text: async () => "Query pattern not allowed for free accounts." })
+      .mockResolvedValue({ ok: true, json: async () => ({ organic: [
+        { link: "https://m.facebook.com/club" }, { link: "https://club.sk/" }, { link: "https://instagram.com/club" },
+      ] }) });
+    vi.stubGlobal("fetch", mock);
+    const hits = await serperSearch("preteky", { country: "SK" });
+    expect(hits.map(hit => hit.url)).toEqual(["https://club.sk/"]);
+    expect(JSON.parse(mock.mock.calls[1]![1].body)).toMatchObject({ q: "preteky", gl: "sk", hl: "sk" });
+    await serperSearch("rozpis");
+    expect(JSON.parse(mock.mock.calls[2]![1].body).q).toBe("rozpis");
+    await expect(serperSearch("štart")).rejects.toThrow("limit");
+    expect(mock).toHaveBeenCalledTimes(3);
+  });
+
+  it("caps Google fallbacks across processes independently of local searches", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "serper-ledger-"));
+    try {
+      const ledger = join(dir, "budget.json");
+      vi.stubEnv("SERPER_LEDGER_PATH", ledger);
+      vi.stubEnv("SERPER_API_KEY", "k");
+      vi.stubEnv("SEARXNG_URL", "http://127.0.0.1:8888");
+      vi.stubEnv("BRAVE_SEARCH_LIMIT", "0");
+      const mock = vi.fn()
+        .mockResolvedValueOnce({ ok: true, json: async () => ({ results: [] }) })
+        .mockResolvedValue({ ok: true, json: async () => ({ organic: [] }) });
+      vi.stubGlobal("fetch", mock);
+      const day = new Date().toISOString().slice(0, 10), month = day.slice(0, 7);
+      writeFileSync(ledger, JSON.stringify({ days: { [day]: 13 }, months: { [month]: 30 } }));
+      await runWebSearch("race");
+      expect(JSON.parse(readFileSync(ledger, "utf8"))).toEqual({ days: { [day]: 14 }, months: { [month]: 31 } });
+      resetSerperProcessCounter();
+      await expect(serperSearch("another")).rejects.toThrow("shared search limit");
+      writeFileSync(ledger, JSON.stringify({ days: {}, months: { [month]: 500 } }));
+      await expect(serperSearch("another")).rejects.toThrow("shared search limit");
+      writeFileSync(ledger, "{");
+      await expect(serperSearch("another")).rejects.toThrow("cannot be verified");
+      expect(mock).toHaveBeenCalledTimes(2);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
   it("queries local SearXNG JSON endpoint", async () => {

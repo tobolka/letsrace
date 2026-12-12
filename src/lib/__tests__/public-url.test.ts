@@ -114,6 +114,12 @@ describe("aggregator and dump hosts", () => {
 });
 
 describe("publicRegulationsUrl", () => {
+  it("discards leaked navigation links at the public and fast-track boundary", () => {
+    const directory = "https://www.dsergebnis.de/ausschreibungen-rad-net/";
+    const correct = "https://club.de/ausschreibung-neuss.pdf";
+    expect(publicRegulationsUrl(directory, correct)).toBe(correct);
+    expect(resolveEventOutboundUrls({ websiteUrl: "https://club.de/", regulationsUrl: directory }).regulationsUrl).toBeNull();
+  });
   it("allows FCI race detail URLs as regulationsUrl while keeping them out of websiteUrl", () => {
     const fciUrl = "https://members.federciclismo.it/race/detail/183524";
     expect(publicRaceUrl(fciUrl)).toBeNull();

@@ -43,6 +43,7 @@ async function main() {
       const radId = radNetEventId(detail.radNetUrl ?? row.radNetUrl);
 
       const match = findCatalogueMatch(catalogue, {
+        disciplines: [row.discipline],
         name: detail.title || row.title,
         startDate: detail.startDate,
         endDate: detail.endDate,

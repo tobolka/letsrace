@@ -48,12 +48,9 @@ import { lastCheckedLabel } from "@/lib/trust";
 import { RaceSkeleton } from "./race-skeleton";
 import { racePlace } from "@/lib/race-place";
 
-/**
- * Held on the CDN for a week. A cancelled race or new entry link still lands
- * after an admin edit (`refreshPublicCatalogue`); watch polls alone must not
- * rewrite every detail page or Hobby Origin Transfer / ISR writes blow up.
- */
-export const revalidate = 604800;
+// Race HTML is cached by the Worker. On a miss use the current detail
+// instead of serving a second, independently stale HTML snapshot.
+export const revalidate = 0;
 
 const findMissing = cache((slug: string) =>
   findRacesForMissingSlug(slug).catch(() => ({ match: null })),

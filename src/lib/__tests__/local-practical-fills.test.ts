@@ -181,3 +181,10 @@ describe("fillPlan", () => {
     }
   });
 });
+
+it("holds false source documents and their facts without blocking other evidence", () => {
+  const url = "https://www.czechcyclingfederation.com/wp-content/uploads/2021/03/CSC-manual-znacky.pdf";
+  const documents = { value: [{ kind: "regulations", url }] };
+  const work = { ...race, practical_details: { documents, fees: { ...fees, sourceUrl: url }, schedule } };
+  expect(eventFills(work, race, race).after.practical_details).toEqual({ schedule });
+});

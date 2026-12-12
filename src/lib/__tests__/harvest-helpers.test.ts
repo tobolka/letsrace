@@ -37,7 +37,7 @@ vi.mock("../../../scripts/review-discovery-candidates", () => ({
   settleCandidatePublishError: state.settleCandidatePublishError,
 }));
 
-import { loadCatalogue, publishAndEnrich } from "../../../scripts/lib/harvest-helpers";
+import { findCatalogueMatch, loadCatalogue, publishAndEnrich } from "../../../scripts/lib/harvest-helpers";
 
 const sampleRow = (id: string, start_date = "2027-06-01"): CatalogueRow => ({
   id,
@@ -45,6 +45,7 @@ const sampleRow = (id: string, start_date = "2027-06-01"): CatalogueRow => ({
   start_date,
   end_date: null,
   visibility: "public",
+  disciplines: ["road"],
   merged_into_id: null,
   public_revision: "rev-1",
   website_url: null,
@@ -207,4 +208,22 @@ it("calls settleCandidatePublishError for transient ingest errors too", async ()
   expect(state.settleCandidatePublishError).toHaveBeenCalledWith(
     expect.objectContaining({ db, token: "tok-1", error: transient }),
   );
+});
+
+it("does not enrich a different race just because it shares a venue, title fragment or sponsor", () => {
+  const race = { name: "Memoriál Jana Nováka", startDate: "2027-06-01", place: "Brno", countryCode: "CZ", disciplines: ["road"] };
+  const existing = { ...sampleRow("existing"), name: race.name };
+  expect(findCatalogueMatch([{ ...existing, name: "Memoriál Pavla Krále" }], race)).toBeNull();
+  expect(findCatalogueMatch([existing], { ...race, place: "Plzeň" })).toBeNull();
+  expect(findCatalogueMatch([existing], { ...race, disciplines: ["xco"] })).toBeNull();
+  expect(findCatalogueMatch([existing], { ...race, name: race.name + " e-bike" })).toBeNull();
+  expect(findCatalogueMatch([existing, { ...existing, id: "another" }], race)).toBeNull();
+  expect(findCatalogueMatch([existing], { ...race, name: "Memorial Jana Novaka", place: "Brno, Česko" })).toBe(existing);
+});
+
+it("requires the full federation id even when the linked id has a common prefix", () => {
+  const stored = { ...sampleRow("a"), website_url: "https://rad-net.de/path?ID_Veranstaltung%3D1234" };
+  const incoming = { name: "Anderer Name", startDate: stored.start_date, place: "Halle", radNetId: "123" };
+  expect(findCatalogueMatch([stored], incoming)).toBeNull();
+  expect(findCatalogueMatch([stored], { ...incoming, radNetId: "1234" })).toBe(stored);
 });

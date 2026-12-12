@@ -1,3 +1,4 @@
+import { isNonRegulationDocument } from "@/lib/catalog/non-regulations";
 import { checkPublicUrl } from "@/lib/http/safe-url";
 import { distinctiveWords } from "@/lib/catalog/race-completeness";
 import { isAggregatorUrl, isCalendarPage, isDumpListingUrl } from "@/lib/watcher/public-url";
@@ -81,7 +82,7 @@ export function regulationsCandidates(documents: SiteDocument[], race: { name: s
     const path = folded(cleanUrl.replace(/^https?:\/\/[^/]+/, ""));
     const label = folded(document.label ?? "");
     const haystack = `${path} ${label}`;
-    if (NOT_FOR_RACE.test(tail) || NOT_FOR_RACE.test(label)) return -1;
+    if (isNonRegulationDocument(document.url) || NOT_FOR_RACE.test(tail) || NOT_FOR_RACE.test(label)) return -1;
     // A guide uploaded in December can describe next year's race.
     const years: string[] = (tail + " " + label).match(/(?<!\d)20\d{2}(?!\d)/g) ?? [];
     if (years.length && years.some(value => value !== year)) return -1;

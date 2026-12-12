@@ -715,3 +715,21 @@ describe("series slug collision resolution", () => {
     expect(out.held.filter(c => c.owner === "ev-orphan").map(c => c.heldBecause)).toEqual([["source_not_in_target_catalogue"], ["source_not_in_target_catalogue"]]);
   });
 });
+
+it("holds same-title mirrors when two calendars disagree on discipline, without merging or blocking reviewed pairs", () => {
+  const event = { id: "new", name: "Bike Days im Schnabelholz", start_date: "2027-06-26", disciplines: ["road"] };
+  const place = { municipality: "Altach, Österreich", country_code: "AT" };
+  const stored = { ...event, id: "old", disciplines: ["mtb"], place: { municipality: "Altach", country_code: "AT" } };
+  expect(newRaceProblems(event, place, [stored], "2026-12-12")).toContain("may_already_be_listed");
+  expect(newRaceProblems(event, place, [stored], "2026-12-12", new Set(["new|old"]))).toEqual([]);
+  expect(newRaceProblems({ ...event, name: event.name + " XCO" }, place, [stored], "2026-12-12")).toEqual([]);
+  expect(newRaceProblems({ ...event, start_date: "2027-06-27" }, place, [stored], "2026-12-12")).toEqual([]);
+  expect(newRaceProblems(event, { ...place, municipality: "Bregenz" }, [stored], "2026-12-12")).toEqual([]);
+});
+
+
+it("holds an identical title on a shared organiser domain when a tour's start towns conflict", () => {
+  const race = { id: "new", name: "Tour de Mur", start_date: "2027-05-27", disciplines: ["road"], website_url: "https://tour-de-mur.at/" };
+  const existing = { ...race, id: "old", disciplines: ["xco"], website_url: "http://www.tour-de-mur.at/de/", place: { municipality: "St. Martin", country_code: "AT" } };
+  expect(newRaceProblems(race, { municipality: "St. Michael im Lungau", country_code: "AT" }, [existing], "2026-12-12")).toContain("may_already_be_listed");
+});

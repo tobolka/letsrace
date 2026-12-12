@@ -681,10 +681,20 @@ async function loadPublicEventBySlug(slug: string, prepared?: EventListItem): Pr
 // Next hashes the callback's source as well as these key parts. A bound
 // function has the same native source in the API and page bundles, even when
 // the bundler gives the loader different names. Keep the slug in the key.
-const publicEventDetailCache = (slug: string, prepared?: EventListItem) => unstable_cache(
-  loadPublicEventBySlug.bind(null, slug, prepared), ["public-event-by-slug-v10", slug],
-  { revalidate: 7 * 24 * 60 * 60, tags: [PUBLIC_CATALOGUE_TAG, publicEventTag(slug)] },
-)();
+// One shared data key per slug. Next can return stale data while it refreshes
+// in the background. Never pin that stale value in the outer HTML cache.
+async function timedPublicDetail(slug: string, prepared?: EventListItem) {
+  return { readAt: Date.now(), event: await loadPublicEventBySlug(slug, prepared) };
+}
+
+async function publicEventDetailCache(slug: string, prepared?: EventListItem) {
+  const snapshot = await unstable_cache(
+    timedPublicDetail.bind(null, slug, prepared), ["public-event-by-slug-v11", slug],
+    { revalidate: 900, tags: [PUBLIC_CATALOGUE_TAG, publicEventTag(slug)] },
+  )();
+  if (Date.now() - snapshot.readAt >= 900_000) return loadPublicEventBySlug(slug, prepared);
+  return snapshot.event;
+}
 
 export const getPublicEventBySlug = cache((slug: string) => publicEventDetailCache(slug));
 

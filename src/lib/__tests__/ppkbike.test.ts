@@ -76,3 +76,14 @@ describe("PPKBIKE from the rules page and the race cards", () => {
     expect(weekdayMismatch({ weekday: "neděle", date: "2027-04-18" })).toBeNull();
   });
 });
+
+it("reads the December 2026 list without shifting the cards after partner races", () => {
+  const page = `<p>Pohár se skládá z těchto sedmi závodů:</p><div><ul>
+    <li><b>4. </b><span>neděle</span> 30. května 2027 - Litohlavy<br>MTB LITOHLAVY</li>
+    <li><span>sobota</span> 12. června 2027 - Přeštice<br>Mistrovství PLK 3-člených družstev<br>(partnerský závod mimo bodování PPKBIKE)</li>
+    <li><b>5. </b><span>neděle</span> 13. června 2027 - Přeštice<br>MEMORIÁL VÍTKA PŘEROSTA</li>
+  </ul></div>`;
+  expect(readPpkRules(page).map(r => [r.round,r.date,r.partner])).toEqual([
+    [1,"2027-05-30",false],[2,"2027-06-12",true],[3,"2027-06-13",false]
+  ]);
+});

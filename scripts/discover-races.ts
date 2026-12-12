@@ -16,7 +16,7 @@ async function main() {
   } catch (e) { if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e; }
   const arg = (key: string) => process.argv.find(a => a.startsWith(`--${key}=`))?.slice(key.length + 3);
   if (process.argv.includes("--help")) {
-    console.log("discover-races.ts --country=CZ|SK|AT|DE|PL|CH|IT --season=2027 --mode=search|read|all|benchmark|report [--providers=ai,brave,openai] [--max=20] [--minutes=5] [--concurrency=3] [--no-ai] [--retry-credit] [--catalog] [--queue-leads] [--queue-candidates] [--sources=urls.json] [--agent-inbox=directory] [--scheduled] [--out=tmp/discovery/CZ-2027] [--benchmark=path.csv] [--cycle=YYYY-MM-DD]");
+    console.log("discover-races.ts --country=CZ|SK|AT|DE|PL|CH|IT --season=2027 --mode=search|read|all|benchmark|report [--providers=ai,brave,openai,serper,searxng] [--max=20] [--minutes=5] [--concurrency=3] [--no-ai] [--retry-credit] [--catalog] [--queue-leads] [--queue-candidates] [--sources=urls.json] [--agent-inbox=directory] [--scheduled] [--out=tmp/discovery/CZ-2027] [--benchmark=path.csv] [--cycle=YYYY-MM-DD]");
     return;
   }
   const mode = arg("mode") ?? "all";
@@ -76,6 +76,7 @@ async function main() {
     }
   }
   if (mode === "benchmark") await store.enqueueSources(benchmark.map(r => r.url), season, "benchmark", "csv-diagnostic");
+  let searchIds: ReadonlySet<string> | undefined;
   const wantsSearch = mode === "search" || mode === "all";
   const hasSearchProvider = Boolean(
     (providers.includes("serper") && process.env.SERPER_API_KEY) ||
@@ -87,8 +88,12 @@ async function main() {
   if (scheduled && wantsSearch && !hasSearchProvider) console.log("Discovery search waiting for search credentials (SERPER_API_KEY / SEARXNG_URL / BRAVE_API_KEY); reading queued URLs.");
   if (wantsSearch && (!scheduled || hasSearchProvider)) {
     const cycle = arg("cycle") ?? new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Prague", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-    await store.enqueueSearches(plan, cycle);
-    await runDiscovery(store, { directory, mode: "search", max: scheduled ? 8 : max, maxSearchResults: scheduled ? 3 : undefined, concurrency, deadline, ai: !process.argv.includes("--no-ai"), log: console.log });
+    // A previous cycle may belong to a disabled provider. Do not spend today’s slots on it.
+    searchIds = await store.enqueueSearches(plan, cycle);
+    // Eight topics share at most half the normal read budget, leaving room for child pages and retries.
+    const maxSearchResults = scheduled ? Math.min(6, Math.max(1, Math.floor(max / 16))) : undefined;
+    await runDiscovery(store, { directory, mode: "search", searchIds, max: scheduled ? 8 : max, maxSearchResults,
+      concurrency, deadline, ai: !process.argv.includes("--no-ai"), log: console.log });
   }
   if (["read", "all", "benchmark"].includes(mode)) {
     await runDiscovery(store, { directory, mode: "read", max, concurrency, deadline, ai: !process.argv.includes("--no-ai"), lane: mode === "benchmark" ? "benchmark" : "blind", log: console.log });
@@ -131,7 +136,10 @@ async function main() {
   await writeFile(join(directory, "report.json"), JSON.stringify(report, null, 2));
   console.log(report.metrics);
   console.log(`Report: ${join(directory, "report.json")}`);
-  const unfinished = Object.values(state.tasks).some(t => t.status !== "done");
+  // Historical search cycles and the separate benchmark lane remain in the audit report.
+  const unfinished = Object.values(state.tasks).some(t => t.status !== "done" && (
+    t.kind === "search" ? searchIds?.has(t.id) : mode !== "search" && t.lane === (mode === "benchmark" ? "benchmark" : "blind")
+  ));
   if (unfinished && mode !== "report") process.exitCode = 2;
 }
 

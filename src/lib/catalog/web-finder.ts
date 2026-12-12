@@ -85,7 +85,7 @@ export type SearchHit = { url: string; title: string };
  * its "unusual traffic" page after one or two queries, so it cannot be asked
  * from a script; this one can, if asked politely — a few seconds apart.
  */
-export async function searchWeb(query: string): Promise<SearchHit[]> {
+export async function searchWeb(query: string, country?: string | null): Promise<SearchHit[]> {
   // DuckDuckGo stopped answering scripts: prefer Serper (Google index), local SearXNG, or Brave.
   const ledger = process.env.SEARCH_LEDGER_PATH;
   if (webSearchAvailable()) {
@@ -95,7 +95,7 @@ export async function searchWeb(query: string): Promise<SearchHit[]> {
         throw new Error("search allowance used up");
       }
     }
-    const { hits } = await runWebSearch(query, { count: 10 });
+    const { hits } = await runWebSearch(query, { count: 10, country });
     return hits.map(hit => ({ url: hit.url, title: hit.title }));
   }
   const res = await fetch(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`, {
@@ -439,7 +439,7 @@ export async function findWebsites(opts?: {
   const max = opts?.max ?? 300;
   const today = new Date().toISOString().slice(0, 10);
   const skip = await recentlyProbed(supabase, "web_search");
-  type Target = { id: string; name: string; startDate: string; municipality: string | null };
+  type Target = { id: string; name: string; startDate: string; municipality: string | null; country: string | null };
   const targets: Target[] = [];
   for (let from = 0; targets.length < max; from += PAGE) {
     const { data } = await supabase
@@ -459,7 +459,7 @@ export async function findWebsites(opts?: {
     for (const row of rows) {
       if (skip.has(row.id)) continue;
       if (opts?.countries?.length && !opts.countries.includes(row.location?.country_code ?? "")) continue;
-      targets.push({ id: row.id, name: row.name, startDate: row.start_date, municipality: row.location?.municipality ?? null });
+      targets.push({ id: row.id, name: row.name, startDate: row.start_date, municipality: row.location?.municipality ?? null, country: row.location?.country_code ?? null });
       if (targets.length >= max) break;
     }
     if (rows.length < PAGE) break;
@@ -505,7 +505,7 @@ export async function findWebsites(opts?: {
         continue;
       }
       try {
-        const hits = await searchWeb(searchQuery(t.name, t.municipality, t.startDate.slice(0, 4)));
+        const hits = await searchWeb(searchQuery(t.name, t.municipality, t.startDate.slice(0, 4)), t.country);
         const inspected = await inspectCandidates(hits, t, hostLimiter, deadlineMs);
         let chosen = inspected.chosen;
         let likely = inspected.likely;

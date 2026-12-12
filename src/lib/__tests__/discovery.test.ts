@@ -327,3 +327,38 @@ it("spends search slots on distinct sources and follows seasonal navigation only
   expect(pages.map(t => t.url)).toEqual(expect.arrayContaining(urls.filter(u => u.endsWith("/"))));
   expect(pages.filter(t => t.depth === 1).map(t => new URL(t.url).search)).toEqual(["?p=12"]);
 });
+
+it("reserves scheduled search slots for the current plan and selects new URLs across queries", async () => {
+  const { store, dir } = await queue();
+  await store.configureCountry("SK");
+  await store.enqueueSearches(discoveryPlan(2027, ["brave"], "SK"), "old");
+  await store.enqueueSearches(discoveryPlan(2027, ["searxng"], "SK"), "previous");
+  const searchIds = await store.enqueueSearches(discoveryPlan(2027, ["searxng"], "SK"), "today");
+  const calls: string[] = [];
+  const deps: DiscoveryDependencies = {
+    search: async task => {
+      calls.push(task.id);
+      const urls = ["https://facebook.com/club", "https://race.sk/", "https://club.sk/" + calls.length];
+      return { urls, hints: [], searches: 1, costUsd: 0, raw: urls };
+    },
+    fetch: async () => { throw Error("not reading"); },
+    extract: async () => { throw Error("not reading"); },
+  };
+  const options = { directory: dir, max: 8, maxSearchResults: 1, searchIds, deadline: Date.now() + 60_000, ai: false, deps, mode: "search" as const };
+  const state = await runDiscovery(store, options);
+  expect(new Set(calls)).toEqual(searchIds);
+  const pages = Object.values(state.tasks).filter(t => t.kind === "read");
+  expect(pages).toHaveLength(8);
+  expect(pages.find(t => t.url === "https://race.sk/")?.origins).toHaveLength(8);
+  await runDiscovery(store, options);
+  expect(calls).toHaveLength(8);
+});
+
+it("uses local vocabulary in country-specific calendar searches", () => {
+  for (const [country, keyword] of [["PL", "wyścigów"], ["IT", "giovanissimi"], ["DE", "Kinderradrennen"], ["AT", "Österreich"], ["CH", "Schweiz"]] as const) {
+    const queries = discoveryPlan(2027, ["searxng"], country);
+    expect(queries).toHaveLength(8);
+    expect(queries.some(q => q.query.includes(keyword))).toBe(true);
+    expect(queries.every(q => q.query.includes("2027"))).toBe(true);
+  }
+});

@@ -40,6 +40,45 @@ function hasReviewedAt(decision: Json | null | undefined): boolean {
   );
 }
 
+type Assertion = ReturnType<typeof candidateAssertion>;
+
+/** Replays can contain thousands of assertions for the same few calendars.
+ * Compare by exact evidence first and respect earlier decisions on unchanged facts. */
+export async function saveDiscoveryBatch(db: SupabaseClient<Database>, assertions: Assertion[]) {
+  const unique = new Map(assertions.map(row => [row.candidate_key + row.evidence_hash, row]));
+  const keys = [...new Set(assertions.map(row => row.candidate_key))];
+  let submitted = 0;
+  // Bound the URL length as well as the response. A key can have many revisions.
+  for (let start = 0; start < keys.length; start += 60) {
+    const batch = keys.slice(start, start + 60);
+    const pending = [...unique.values()].filter(row => batch.includes(row.candidate_key));
+    const known = new Set<string>();
+    for (let offset = 0; ; ) {
+      const { data, error } = await db.from("pipeline_candidates")
+        .select("id,candidate_key,evidence_hash,payload,status,decision")
+        .in("candidate_key", batch).order("id").range(offset, offset + 199);
+      if (error) throw new Error(`Reading candidate decisions: ${error.message}`);
+      for (const previous of data ?? []) {
+        known.add(previous.candidate_key + previous.evidence_hash);
+        if (previous.status === "waiting" || (["published","rejected"].includes(previous.status) && hasReviewedAt(previous.decision))) {
+          for (const row of pending) if (row.candidate_key === previous.candidate_key && sameCandidateFacts(previous.payload, row.payload))
+            known.add(row.candidate_key + row.evidence_hash);
+        }
+      }
+      if (!data || data.length < 200) break;
+      offset += data.length;
+    }
+    const missing = pending.filter(row => !known.has(row.candidate_key + row.evidence_hash));
+    for (let at = 0; at < missing.length; at += 60) {
+      const rows = missing.slice(at, at + 60);
+      const { error } = await db.from("pipeline_candidates").upsert(rows, { onConflict: "candidate_key,evidence_hash", ignoreDuplicates: true });
+      if (error) throw new Error(`Saving candidate reviews: ${error.message}`);
+      submitted += rows.length;
+    }
+  }
+  return submitted;
+}
+
 export async function saveCandidate(db: SupabaseClient<Database>, event: ParsedEvent, opts: Parameters<typeof candidateAssertion>[1]) {
   const row = candidateAssertion(event, opts);
   // A fresh document hash is not a fresh factual assertion. Keep explicit

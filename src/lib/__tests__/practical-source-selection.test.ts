@@ -79,3 +79,12 @@ it("does not expand the supplied entry platform or federation calendar into othe
   expect(practicalChildLinks("https://zpn-timing.de/events/", links, { registration_url: "https://zpn-timing.de/events/" })).toEqual([]);
   expect(practicalChildLinks("https://www.cyklistikaszc.sk/sk/cyklokros/kalendar", links, {})).toEqual([]);
 });
+
+it("skips a regulation directory and allows a round document to replace it", async () => {
+  const { regulationsMayBeReplaced } = await import("@/lib/catalog/practical-enrichment");
+  const directory = "https://www.dsergebnis.de/ausschreibungen-rad-net/";
+  const guide = "https://club.de/ausschreibung-neuss.pdf";
+  expect(practicalSeedUrls({ regulations_url: directory, website_url: "https://club.de/" })).toEqual(["https://club.de/"]);
+  expect(regulationsMayBeReplaced(directory, guide)).toBe(true);
+  expect(regulationsMayBeReplaced(null, directory)).toBe(false);
+});

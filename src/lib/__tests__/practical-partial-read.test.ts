@@ -2,9 +2,9 @@ import { expect, it, vi } from "vitest";
 import { enrichPracticalDetails, regulationsMayBeReplaced, saveFoundLinks } from "@/lib/catalog/practical-enrichment";
 import { LlmUnavailable } from "@/lib/llm/anthropic";
 
-const mocks = vi.hoisted(() => ({ from: vi.fn(), rpc: vi.fn(), read: vi.fn(), alreadyRead: vi.fn(async () => false), mark: vi.fn(), checkpoint: vi.fn(), ask: vi.fn(), webSearchAvailable: vi.fn(() => false), runWebSearch: vi.fn(), secondRace: false, website: "https://club.test/" as string | null, regulations: null as string | null, rows: null as Record<string, unknown>[] | null, updates: [] as { table: string; payload: Record<string, unknown> }[] }));
+const mocks = vi.hoisted(() => ({ from: vi.fn(), rpc: vi.fn(), read: vi.fn(), alreadyRead: vi.fn(async () => false), mark: vi.fn(), checkpoint: vi.fn(), ask: vi.fn(), webSearchAvailable: vi.fn(() => false), runWebSearch: vi.fn(), priorAttempts: 0, secondRace: false, website: "https://club.test/" as string | null, regulations: null as string | null, rows: null as Record<string, unknown>[] | null, updates: [] as { table: string; payload: Record<string, unknown> }[] }));
 vi.mock("@/lib/supabase/server", () => ({ createServerSupabase: () => ({ from: mocks.from, rpc: mocks.rpc }) }));
-vi.mock("@/lib/supabase/read-all", () => ({ readAllRows: async (query: (from: number, to: number) => { table: string }) => query(0, 999).table === "events" ? (mocks.rows ?? (mocks.secondRace ? ["race", "second"] : ["race"]).map(id => ({ id, name: "Fixture race", start_date: "2027-05-01", public_revision: "revision", practical_details: {}, website_url: mocks.website, regulations_url: mocks.regulations, location: { country_code: "CZ" } }))) : [] }));
+vi.mock("@/lib/supabase/read-all", () => ({ readAllRows: async (query: (from: number, to: number) => { table: string }) => query(0, 999).table === "events" ? (mocks.rows ?? (mocks.secondRace ? ["race", "second"] : ["race"]).map(id => ({ id, name: "Fixture race", start_date: "2027-05-01", public_revision: "revision", practical_details: {}, website_url: mocks.website, regulations_url: mocks.regulations, location: { country_code: "CZ" } }))) : mocks.priorAttempts ? [{ event_id: "race", outcome: "failed", attempts: mocks.priorAttempts, last_attempt_at: "2020-01-01" }] : [] }));
 vi.mock("@/lib/catalog/regulation-ages", () => ({ readDocument: mocks.read }));
 vi.mock("@/lib/catalog/facts", () => ({ alreadyRead: mocks.alreadyRead, markRead: mocks.mark }));
 vi.mock("@/lib/llm/anthropic", async original => ({ ...await original<object>(), askJson: mocks.ask }));
@@ -34,6 +34,28 @@ it("saves useful work but leaves a capped document walk retryable rather than st
   expect(mocks.mark).not.toHaveBeenCalled();
   expect(mocks.ask).not.toHaveBeenCalled();
   expect(mocks.checkpoint).toHaveBeenCalledWith(expect.objectContaining({ event_id: "race", outcome: "failed", attempts: 1 }), { onConflict: "event_id,probe" });
+});
+
+it("reaches the tail of a capped walk on retries", async () => {
+  mocks.priorAttempts = 2;
+  mocks.read.mockClear();
+  mocks.read.mockImplementation(async url => ({ text: "Fixture source text", ...(url === "https://club.test/" ? { html: `<h1>Fixture race</h1>${Array.from({ length: 9 }, (_, n) => `<a href="/rules-${n}.pdf">Rules ${n}</a>`).join("")}` } : {}) }));
+  try {
+    await enrichPracticalDetails({ ids: ["race"], structuredOnly: true });
+    expect(mocks.read).toHaveBeenCalledTimes(8);
+    expect(mocks.read).toHaveBeenCalledWith("https://club.test/rules-8.pdf", expect.anything());
+  } finally { mocks.priorAttempts = 0; }
+});
+
+it("does not mark a deliberate stop at a verified race guide as a failed probe", async () => {
+  mocks.rows = [{ id: "race", name: "Fixture race", start_date: "2027-05-01", public_revision: "revision", practical_details: {}, website_url: "https://club.test/", regulations_url: "https://club.test/fixture-propozice.pdf", location: { country_code: "CZ", municipality: "Brno" } }];
+  mocks.read.mockClear();
+  mocks.read.mockResolvedValue({ text: "Fixture race MTB Brno, 1. 5. 2027, Startovné 100 Kč, start 10:00, cíl 13:30", html: null });
+  try {
+    const result = await enrichPracticalDetails({ ids: ["race"], structuredOnly: true });
+    expect(mocks.read).toHaveBeenCalledOnce();
+    expect(result).toMatchObject({ read: 1, partialReads: 0, deferred: 0, failed: 0 });
+  } finally { mocks.rows = null; }
 });
 
 it("reads a shared document once for two races while assessing their facts separately", async () => {

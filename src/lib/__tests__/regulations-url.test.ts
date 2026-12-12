@@ -84,3 +84,23 @@ describe("regulations / propozice links", () => {
     expect(preferRegulationsUrl(null, "https://volynskytriatlon.cz/propozice-zavodu/")).toBeNull();
   });
 });
+
+describe("shared navigation and unrelated files in race pages", () => {
+  it.each([
+    "https://www.dsergebnis.de/ausschreibungen-rad-net/",
+    "https://www.czechcyclingfederation.com/wp-content/uploads/2021/03/CSC-manual-znacky.pdf",
+    "https://www.sportchallenge.cz/dokumenty/ZarukaElektromobilita.pdf",
+    "https://www.roadcycling.cz/shared/clanky/42697/RoadCup_2027_kalend%C3%A1%C5%99.pdf",
+    "https://club.de/2027/Ergebnisse_2027.pdf?dl=1",
+  ])("rejects %s even with a misleading link label", url => {
+    expect(isRegulationsUrl(url)).toBe(false);
+    expect(findRegulationsUrl("https://club.de/", `<a href="${url}">Ausschreibung</a>`)).toBeNull();
+    expect(preferRegulationsUrl(url, null)).toBeNull();
+  });
+  it("requires a clue before inferring regulations from a same-host PDF", () => {
+    expect(findRegulationsUrl("https://club.cz/", '<a href="/abc.pdf">Kontakty</a>')).toBeNull();
+    expect(findRegulationsUrl("https://club.cz/", '<a href="/abc.pdf">Propozície</a>')).toBe("https://club.cz/abc.pdf");
+    expect(findRegulationsUrl("https://club.cz/", '<a href="/regulations.pdf">English</a>')).toBe("https://club.cz/regulations.pdf");
+    expect(findRegulationsUrl("https://club.cz/", '<a href="/kalendar/abc.pdf">Propozice</a>')).toBe("https://club.cz/kalendar/abc.pdf");
+  });
+});

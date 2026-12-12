@@ -1,3 +1,4 @@
+import { isNonRegulationDocument } from "@/lib/catalog/non-regulations";
 import { createHash } from "node:crypto";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { readAllRows } from "@/lib/supabase/read-all";
@@ -37,7 +38,7 @@ export function practicalWindows(text: string, max = 6000) {
  * remains usable even when its calendar host is not a race website. The usual
  * identity, edition and per-field evidence checks still apply after reading. */
 export function isPracticalDocumentUrl(url: string | null | undefined): url is string {
-  return Boolean(url && publicLink.safeParse(url).success && !isAccountOrNewsletterUrl(url) && !/\/konto\/(?:register|login)(?:[/?]|$)/i.test(url) && (!isAggregatorUrl(url) || /\.pdf$/i.test(new URL(url).pathname)));
+  return Boolean(url && publicLink.safeParse(url).success && !isNonRegulationDocument(url) && !isAccountOrNewsletterUrl(url) && !/\/konto\/(?:register|login)(?:[/?]|$)/i.test(url) && (!isAggregatorUrl(url) || /\.pdf$/i.test(new URL(url).pathname)));
 }
 
 /** Valid official website from `practical_details.organizer.value.url`, stripped of tracking params. */
@@ -84,10 +85,10 @@ export function practicalChildLinks(url: string, links: Iterable<string>, row: {
 }
 
 /** Enough to stop looking: this edition's document with what a rider needs. */
-const completeDocument = (doc: PracticalDocument, row: { name: string; start_date: string }) => {
+const completeDocument = (doc: PracticalDocument, row: { name: string; start_date: string; location?: { municipality?: string | null } | null }) => {
   if (documentKind(doc, { name: row.name, startDate: row.start_date }) !== "regulations") return false;
   const details = documentDetails(doc);
-  return details.fees && details.times >= 2;
+  return details.fees && details.times >= 2 && documentIsAboutRace(doc.text, { ...row, municipality: row.location?.municipality });
 };
 const MAX_READS_PER_RACE = 8, MAX_DOCUMENTS_FOR_MODEL = 5, MAX_BROWSER_READS_PER_RUN = 8;
 const RACE_CONCURRENCY = 3, DOCUMENT_WAVE_CONCURRENCY = 3;
@@ -184,7 +185,7 @@ export function regulationsMayBeReplaced(
   replacement: string | null | undefined,
   practicalDetails?: unknown,
 ): boolean {
-  if (!replacement) return false;
+  if (!replacement || isNonRegulationDocument(replacement)) return false;
   if (!stored) return true;
   if (sameLink(stored, replacement) || !isGenericSeriesRegulationsUrl(stored) || isGenericSeriesRegulationsUrl(replacement)) return false;
   if (practicalDetails !== undefined) {
@@ -359,9 +360,14 @@ export async function enrichPracticalDetails(options: { max?: number; ids?: stri
           if (doc.html) discoveredPosters.push(...posterImages(doc.html, url).filter(link => !seen.has(link)));
         }
         if (!documents.some(document => completeDocument(document, row)) && (discoveredPosters.length || discoveredChildren.length)) {
-          // The most promising links come first, ahead of what earlier pages left waiting.
-          queue.push(...discoveredPosters, ...discoveredChildren);
-          queue.sort((a, b) => (discoveredChildren.indexOf(a) < 0 ? 99 : discoveredChildren.indexOf(a)) - (discoveredChildren.indexOf(b) < 0 ? 99 : discoveredChildren.indexOf(b)));
+          // A capped retry must eventually reach the tail of a long organiser menu.
+          // Keep the first pass ranked, and only rotate links if they cannot all fit.
+          const previous = history.get(row.id);
+          const children = [...new Set(discoveredChildren)];
+          const attempts = previous?.outcome === "failed" && children.length > MAX_READS_PER_RACE - seen.size
+            ? previous.attempts : 0;
+          const pending = [...new Set([...rotatePracticalLinks(children, attempts ?? 0), ...queue, ...discoveredPosters])];
+          queue.splice(0, queue.length, ...pending);
         }
       }
       // What we knew about gave nothing a rider can use: look for it.
@@ -381,7 +387,7 @@ export async function enrichPracticalDetails(options: { max?: number; ids?: stri
         for (let offset = 0; offset < urls.length; offset += DOCUMENT_WAVE_CONCURRENCY) {
           if (Date.now() + 30_000 >= deadline || documents.some(document => completeDocument(document, row))) break;
           const wave = urls.slice(offset, offset + DOCUMENT_WAVE_CONCURRENCY).filter(url => {
-            if (seen.has(url)) return false;
+            if (seen.has(url) || isNonRegulationDocument(url)) return false;
             seen.add(url);
             return true;
           });
@@ -428,7 +434,9 @@ export async function enrichPracticalDetails(options: { max?: number; ids?: stri
       const rank = { regulations: 0, no_details: 1, other_edition: 2, general_terms: 3, not_about_races: 4 } as const;
       documents.splice(0, documents.length, ...documents.filter(document => kinds.get(document.url) !== "not_about_races").sort((a, b) => rank[kinds.get(a.url)!] - rank[kinds.get(b.url)!] || subpageSignalScore(b) - subpageSignalScore(a)).slice(0, MAX_DOCUMENTS_FOR_MODEL));
       if (!documents.length) { result.failed++; checkpoint = "failed"; return; }
-      const partial = unreadable > 0 || queue.some(url => !seen.has(url) && isPracticalDocumentUrl(url));
+      // Stopping deliberately at this race's verified guide is not a capped walk.
+      const partial = unreadable > 0 || (!documents.some(document => completeDocument(document, row))
+        && queue.some(url => !seen.has(url) && isPracticalDocumentUrl(url)));
       if (partial) { result.partialReads++; defer(); }
       const hash = createHash("sha256").update(JSON.stringify({ documents, name: row.name, startDate: row.start_date, endDate: row.end_date, knownVenue: row.location?.venue })).digest("hex"), reader = `${probe}:${row.id}`;
       if (await alreadyRead(db, checkpointUrl, reader, hash)) {

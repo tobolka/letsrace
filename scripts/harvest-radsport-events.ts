@@ -42,6 +42,7 @@ async function main() {
       const practical = radsportEventsPracticalDetails(item);
 
       const match = findCatalogueMatch(catalogue, {
+        disciplines: event.discipline,
         name: event.name,
         startDate: event.startDate,
         endDate: event.endDate,

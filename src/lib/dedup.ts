@@ -920,6 +920,36 @@ export function sharesDisciplineFamily(
   return famB.some((f) => famA.has(f));
 }
 
+/**
+ * Two calendars can classify the same event as different sports (Bike Days im
+ * Schnabelholz was both road and MTB). Never merge on this signal. Hold a new
+ * insertion for identity review if the normal scorer couldn't settle it.
+ * Preserve round, age and format tokens, even those canonicalisation drops.
+ */
+export function needsSameTitleReview(a: DedupEvent, b: DedupEvent): boolean {
+  if (a.startDate.slice(0, 10) !== b.startDate.slice(0, 10)) return false;
+  const title = (s: string) => fold(s).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const key = title(a.name);
+  if (key.length < 8 || key !== title(b.name) || isWeakRaceName(a.name)) return false;
+  if (urlsOverlap(a.urls, b.urls)) return true;
+  if (!a.countryCode || !b.countryCode || countriesConflict(a, b)) return false;
+  // Federation and organiser mirrors can disagree about a tour’s start
+  // town and link to different languages of its own site. This is only
+  // supporting evidence when the full title, day and country already agree.
+  if (a.urls?.[0] && b.urls?.[0]) {
+    try {
+      const host = (url: string) => new URL(url).hostname.replace(/^www\./, "");
+      const site = host(a.urls[0]);
+      if (site && site === host(b.urls[0]) && !GENERIC_HOST_PATH.test(site)
+          && !CALENDAR_URL_PATH.test(site)) return true;
+    } catch { /* malformed links give no evidence */ }
+  }
+  const first = title(a.placeText ?? ""), second = title(b.placeText ?? "");
+  if (!first || !second || isGarbagePlace(first) || isGarbagePlace(second)) return false;
+  return first === second || (first.length >= 4 && (` ${second} `).includes(` ${first} `))
+    || (second.length >= 4 && (` ${first} `).includes(` ${second} `));
+}
+
 export function isLikelyDuplicate(a: DedupEvent, b: DedupEvent): boolean {
   return scoreDuplicate(a, b).score >= DEDUP_THRESHOLD;
 }

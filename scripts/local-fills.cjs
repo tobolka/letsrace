@@ -12,9 +12,10 @@ const { join } = require('node:path');
 const { psql } = require('./local-sync.cjs');
 // The same check the site uses for media (a builder's or a platform's default image is never filled in).
 const { isGenericMediaUrl } = require('../src/lib/catalog/generic-media.ts');
+const { isNonRegulationDocument } = require('../src/lib/catalog/non-regulations.ts');
 const MEDIA_FIELDS = ['og_image_url', 'icon_url'];
 /** A field the copy may fill: empty, and not a generic builder or platform image in the Mac's copy. */
-const fillable = (field, value) => !isEmpty(value) && !(MEDIA_FIELDS.includes(field) && isGenericMediaUrl(value));
+const fillable = (field, value) => !isEmpty(value) && !(field === 'regulations_url' && isNonRegulationDocument(value)) && !(MEDIA_FIELDS.includes(field) && isGenericMediaUrl(value));
 
 // regulations_url is not carried here any more: it goes to the server as a proposal through the gate
 // (scripts/pipeline2-local-regulations.ts), with the words it rests on. LOCAL_FILL_REGULATIONS=1 brings it back.
@@ -33,6 +34,9 @@ function practicalFill(work, base, target) {
   if (locks.includes('practical_details')) return null;
   const held = target.practical_details ?? {}, known = base.practical_details ?? {}, added = {};
   for (const [field, fact] of Object.entries(work.practical_details ?? {})) {
+    // Never forward a false source or split a document list away from its original evidence.
+    if (isNonRegulationDocument(fact?.sourceUrl) || (Array.isArray(fact?.value) && fact.value.some(item =>
+      isNonRegulationDocument(item?.sourceUrl) || (field === 'documents' && isNonRegulationDocument(item?.url))))) continue;
     if (!isEmpty(fact) && isEmpty(known[field]) && isEmpty(held[field]) && !locks.includes(`practical.${field}`)) added[field] = fact;
   }
   return Object.keys(added).length ? { ...held, ...added } : null;
@@ -135,6 +139,7 @@ function fillPlan(directory, { work = 'letsrace', base = 'letsrace_baseline', ta
   let waiting = 0, races = 0, seenRaces = 0;
   const filled = new Map();
   const fields = {};
+  const candidates = [];
   for (const [id, row] of workEvents) {
     const held = targetEvents.get(id);
     const checked = gate ? { ...row, practical_details: confirmedDetails(row.practical_details, gate[id]) } : row;
@@ -149,6 +154,13 @@ function fillPlan(directory, { work = 'letsrace', base = 'letsrace_baseline', ta
       changes.push({ tab: 'public.events', pk: { id }, owner: id, op: 'update', before: fill.before, after: fill.after });
       continue;
     }
+    // A photo or icon should never consume the last slots ahead of a guide or registration.
+    const priority = keys.includes('practical_details') || keys.includes('regulations_url') || keys.includes('registration_url') ? 0
+      : keys.every(key => MEDIA_FIELDS.includes(key) || key === 'facebook_url' || key === 'last_seen_at') ? 2 : 1;
+    candidates.push({ id, keys, fill, priority, day: row.start_date });
+  }
+  candidates.sort((a,b) => a.priority-b.priority || String(a.day).localeCompare(String(b.day)) || a.id.localeCompare(b.id));
+  for (const {id,keys,fill} of candidates) {
     if (races >= maxRaces) { waiting++; continue; }
     races++;
     filled.set(id, keys);

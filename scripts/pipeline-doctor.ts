@@ -43,6 +43,23 @@ export type DoctorReport = {
   checks: DoctorCheckResult[];
 };
 
+// A fresh runner alone is not proof that its child processes read the same code.
+export function runtimeDifferences(source: string, runtime: string): string[] {
+  const files = [
+    "scripts/local-runner.cjs", "scripts/local-cycle.cjs", "scripts/local-fills.cjs",
+    "scripts/discover-races.ts", "scripts/local-catalog-fills.ts", "scripts/pipeline-doctor.ts",
+    "scripts/lib/harvest-helpers.ts", "scripts/pipeline2-local-regulations.ts",
+    "src/lib/discovery/run.ts", "src/lib/discovery/sync.ts", "src/lib/discovery/store.ts",
+    "src/lib/catalog/site-documents.ts", "src/lib/catalog/practical-enrichment.ts",
+    "src/lib/catalog/non-regulations.ts", "src/lib/catalog/serper.ts", "src/lib/dedup.ts",
+    "src/lib/watcher/extractors/radsport.ts", "src/lib/local-pass/new-race-check.ts",
+  ];
+  return files.filter(file => {
+    const a = join(source, file), b = join(runtime, file);
+    return !existsSync(a) || !existsSync(b) || !readFileSync(a).equals(readFileSync(b));
+  });
+}
+
 export type RuntimeFreshnessInput = {
   installedSourceVersion: string | null;
   repoRunnerSha256: string | null;
@@ -328,6 +345,7 @@ export function evaluateStuckSteps(input: StuckStepsInput): DoctorCheckResult {
 export type SearchProviderInput = {
   searxng: { configured: boolean; ok: boolean; error?: string };
   serperConfigured: boolean;
+  localBudget?: { today: number; month: number; dayLimit: number; monthLimit: number };
 };
 
 export function evaluateSearchProviders(input: SearchProviderInput): DoctorCheckResult {
@@ -352,12 +370,19 @@ export function evaluateSearchProviders(input: SearchProviderInput): DoctorCheck
     summary = "Serper API key is configured (SearXNG not configured).";
   }
 
+  const budget = input.localBudget;
+  if (budget && searxng.configured) {
+    const exhausted = budget.month >= budget.monthLimit || budget.today >= budget.dayLimit;
+    if (exhausted && status === "ok") status = "warn";
+    summary += ` Website and guide searches: ${budget.today}/${budget.dayLimit} today, ${budget.month}/${budget.monthLimit} this month.`;
+    if (exhausted) summary += " Local search allowance exhausted.";
+  }
   return {
     id: "search_provider_health",
     name: "Search provider health",
     status,
     summary,
-    details: { searxng, serperConfigured },
+    details: { searxng, serperConfigured, localBudget: budget },
   };
 }
 
@@ -557,6 +582,14 @@ export async function runPipelineDoctor(options: {
       repoHeadCommitMs,
       installedAtMs,
     });
+    if (gitRepoDir && installation?.runtime) {
+      const differences = runtimeDifferences(gitRepoDir, installation.runtime);
+      if (differences.length) {
+        check1.status = "critical";
+        check1.summary = `Installed pipeline differs in ${differences.length} file(s): ${differences.slice(0, 3).join(", ")}.`;
+        check1.details.differences = differences;
+      }
+    }
   } catch (error) {
     check1 = makeErrorCheck("runtime_freshness", "Runtime sync freshness", error);
   }
@@ -671,7 +704,12 @@ export async function runPipelineDoctor(options: {
   try {
     const searxng = await checkSearxngHealth(3000);
     const serperConfigured = Boolean(process.env.SERPER_API_KEY?.trim());
-    check6 = evaluateSearchProviders({ searxng, serperConfigured });
+    const day = new Date().toISOString().slice(0, 10);
+    const ledger = readJson<{ days?: Record<string, number>; months?: Record<string, number> }>(join(dataDir, "searxng-search-budget.json"));
+    check6 = evaluateSearchProviders({ searxng, serperConfigured, localBudget: {
+      today: ledger?.days?.[day] ?? 0, month: ledger?.months?.[day.slice(0, 7)] ?? 0,
+      dayLimit: 300, monthLimit: 9300,
+    } });
   } catch (error) {
     check6 = makeErrorCheck("search_provider_health", "Search provider health", error);
   }

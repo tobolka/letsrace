@@ -10,7 +10,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync, renameSync } from "node:fs";
 import { join } from "node:path";
-import { assessDuplicate, datesCompatible, type DedupEvent } from "../src/lib/dedup";
+import { assessDuplicate, needsSameTitleReview, datesCompatible, type DedupEvent } from "../src/lib/dedup";
 import { isNonRaceEventName } from "../src/lib/event-visibility";
 import { classifyEventForAgentQueue, extractSourceCategories, looksLikeRide } from "../src/lib/pipeline2/rides";
 import { groupCalendars, groupSameRace, pairKey } from "../src/lib/pipeline2/agent-case-groups";
@@ -400,9 +400,10 @@ async function main() {
       if (Date.parse(b.start_date) - Date.parse(a.start_date) > 86_400_000) break;
       const key = pairKey(a.id, b.id); if (known.has(key) || answeredPairs.has(key) || seenPairs.has(key) || answered(`pair-${short(key)}`)) continue;
       const match = assessDuplicate(asDedup(a), asDedup(b));
-      if (match.decision !== "review" || !match.reasons.some(reason => IDENTITY.test(reason))) continue;
+      const sameTitle = needsSameTitleReview(asDedup(a), asDedup(b));
+      if (!sameTitle && (match.decision !== "review" || !match.reasons.some(reason => IDENTITY.test(reason)))) continue;
       seenPairs.add(key);
-      cases.push({ case: `pair-${short(key)}`, kind: "decide_duplicate", in_catalogue: true, a: shown(a), b: shown(b), why_unsure: match.reasons }); pairs++;
+      cases.push({ case: `pair-${short(key)}`, kind: "decide_duplicate", in_catalogue: true, a: shown(a), b: shown(b), why_unsure: sameTitle ? [...match.reasons, "same_title_day_and_place_or_url"] : match.reasons }); pairs++;
     }
   }
 

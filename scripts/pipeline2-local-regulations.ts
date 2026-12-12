@@ -12,6 +12,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parse } from "dotenv";
+import { isNonRegulationDocument } from "../src/lib/catalog/non-regulations";
 import { documentIsAboutRace } from "../src/lib/catalog/race-completeness";
 import { readDocument } from "../src/lib/catalog/regulation-ages";
 
@@ -38,7 +39,8 @@ async function main() {
     if (error) throw Error(error.message);
     for (const row of data ?? []) empty.add(row.id);
   }
-  const todo = filled.filter(row => empty.has(row.id)).slice(0, max);
+  const usable = filled.filter(row => empty.has(row.id) && !isNonRegulationDocument(row.url));
+  const todo = usable.slice(0, max);
   const totals: Record<string, number> = {}; const add = (key: string) => { totals[key] = (totals[key] ?? 0) + 1; };
   for (const row of todo) {
     // Whatever reader put the link here, the document itself must be about this race in this year.
@@ -56,6 +58,6 @@ async function main() {
     const decision = decided.data as { status: string; reason: string | null };
     add(`${decision.status}${decision.reason ? `_${decision.reason}` : ""}`);
   }
-  console.log("local_regulations " + JSON.stringify({ apply, filledHere: filled.length, emptyOnServer: empty.size, considered: todo.length, ...totals }));
+  console.log("local_regulations " + JSON.stringify({ apply, filledHere: filled.length, emptyOnServer: empty.size, held_non_regulations: empty.size - usable.length, considered: todo.length, ...totals }));
 }
 main().catch(error => { console.error(error instanceof Error ? error.message : error); process.exitCode = 1; });

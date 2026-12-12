@@ -1,3 +1,4 @@
+import { isNonRegulationDocument } from "@/lib/catalog/non-regulations";
 import { isAggregatorUrl, isCalendarPage, isDumpListingUrl } from "@/lib/watcher/public-url";
 import { isRegistrationPlatformUrl } from "@/lib/watcher/registration-url";
 import { namesAnotherEdition, pageIsAbout, searchableName } from "@/lib/catalog/web-finder";
@@ -65,12 +66,21 @@ export function usableHits(urls: string[], race: { name: string; start_date: str
 /** The text gives this race's day, written as people write dates here. */
 const MONTH_WORDS = ["", "ledna|leden|januar|january|janvier|gennaio|stycznia|januára", "února|unor|februar|february|février|febbraio|lutego|februára", "března|brezna|marz|märz|march|mars|marzo|marca|marca", "dubna|april|avril|aprile|kwietnia|apríla", "května|kvetna|mai|may|maggio|maja|mája", "června|cervna|juni|june|juin|giugno|czerwca|júna", "července|cervence|juli|july|juillet|luglio|lipca|júla", "srpna|august|août|agosto|sierpnia|augusta", "září|zari|september|septembre|settembre|września|septembra", "října|rijna|oktober|october|octobre|ottobre|października|októbra", "listopadu|november|novembre|listopada|novembra", "prosince|dezember|december|décembre|dicembre|grudnia|decembra"];
 
-export function statesRaceDay(text: string, startDate: string): boolean {
+/** Keep a written year bound to its date. A stale guide often includes the new year in its footer. */
+function* raceDayMatches(clean: string, startDate: string) {
   const [year, month, day] = startDate.split("-").map(Number) as [number, number, number];
-  const clean = text.replace(/\s+/g, " ");
-  // "7 novembre 2026", "22. listopadu 2026", "Sonntag, 8. November"
-  if (new RegExp(`(?<!\\d)0?${day}\\.?\\s+(?:${MONTH_WORDS[month]})(?![\\p{L}])`, "iu").test(clean)) return true;
-  return new RegExp(`(?<![\\d.])0?${day}\\s*[./]\\s*0?${month}(?:\\s*[./]\\s*(?:20)?${String(year).slice(2)})?(?![\\d])`).test(clean) || clean.includes(startDate);
+  if (!MONTH_WORDS[month] || !day) return;
+  const numeric = String.raw`(?<![\d.])0?${day}\s*[./]\s*0?${month}(?!\d)(?:\s*[./]\s*(\d{4}|\d{2})(?!\d|:\d\d))?`;
+  const written = String.raw`(?<!\d)0?${day}\.?\s+(?:${folded(MONTH_WORDS[month]!)})(?!\p{L})(?:,?\s+(\d{4})(?!\d))?`;
+  const iso = String.raw`(?<!\d)${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}(?!\d)`;
+  for (const match of clean.matchAll(new RegExp(`${numeric}|${written}|${iso}`, "gu"))) {
+    const stated = match[1] ?? match[2];
+    if (!stated || stated === String(year) || stated === String(year).slice(-2)) yield match;
+  }
+}
+
+export function statesRaceDay(text: string, startDate: string): boolean {
+  return !raceDayMatches(folded(text).replace(/\s+/g, " "), startDate).next().done;
 }
 
 const folded = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -103,12 +113,10 @@ export function documentIsAboutRace(text: string, race: { name: string; start_da
     if (!label.length || !label.every(word => t.includes(word)) || !place.length || !place.every(word => t.includes(word))) return false;
     words = label;
   }
-  if (!statesRaceDay(text, race.start_date) || !text.includes(race.start_date.slice(0, 4))) return false;
+  if (!text.includes(race.start_date.slice(0, 4))) return false;
   if (!pageIsAbout(text, race.name, race.municipality ?? null, race.start_date) && words.length < 2 && !place.length) return false;
   // The day and the name belong together: a season's table or a news page lists many races and days.
-  const [, month, day] = race.start_date.split("-").map(Number) as [number, number, number];
-  const dated = new RegExp(`(?<![\\d.])0?${day}\\s*[./]\\s*0?${month}(?![\\d])|(?<!\\d)0?${day}\\.?\\s+(?:${folded(MONTH_WORDS[month]!)})(?![a-z])`, "g");
-  for (const match of t.matchAll(dated)) {
+  for (const match of raceDayMatches(t, race.start_date)) {
     const around = t.slice(Math.max(0, match.index - 700), match.index + 700);
     if (words.every(word => around.includes(word))) return true;
   }
@@ -139,7 +147,7 @@ export function regulationsAmong(documents: { url: string; text: string }[], rac
   const file = /\.pdf(?:$|\?)|propoz|ausschreibung|regulamin|regolamento|reglement|règlement/i;
   // A club's statutes are a PDF that names the club, not the regulations of its race.
   const notRegulations = /satzung|stanovy|bylaws|beitragsordnung|jugendordnung|vereinsordnung/i;
-  const candidates = documents.filter(document => { const url = decoded(document.url); return file.test(url) && !notRegulations.test(url); });
+  const candidates = documents.filter(document => { const url = decoded(document.url); return file.test(url) && !notRegulations.test(url) && !isNonRegulationDocument(document.url); });
   return candidates.find(document => /\.pdf(?:$|\?)/i.test(document.url) && documentIsAboutRace(document.text, race))?.url ?? candidates.find(document => documentIsAboutRace(document.text, race))?.url ?? null;
 }
 

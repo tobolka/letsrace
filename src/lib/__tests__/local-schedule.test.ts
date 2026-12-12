@@ -255,3 +255,11 @@ it("schedules an hourly local pass without search or model access when paid read
     expect(step).toHaveLength(6);
   }
 });
+
+it("drains known eligible work hourly without accelerating errors, holds or exhausted days", () => {
+  const state = { fillsWaiting: 3, targetCheckedAt: at(-3_600_000), eventsAtLastPlan: "10:x" };
+  expect(targetNeeded(state, "10:x", now)).toBe(true);
+  expect(targetNeeded({ ...state, sendFailed: true }, "10:x", now)).toBe(false);
+  expect(targetNeeded({ ...state, detailsHeld: true }, "10:x", now)).toBe(false);
+  expect(targetNeeded({ ...state, fillDay: {date: "2026-11-05", races: 300} }, "10:x", now)).toBe(false);
+});

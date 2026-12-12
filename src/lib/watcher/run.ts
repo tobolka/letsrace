@@ -1686,7 +1686,7 @@ async function upsertParsedEvent(
     lat: ev.lat,
     lng: ev.lng,
   });
-  const { pickBestDuplicate, isLikelyDuplicate, preferEventName, mergeDateSpan, preferLevel, normalizeUrlForDedup } =
+  const { pickBestDuplicate, isLikelyDuplicate, needsSameTitleReview, preferEventName, mergeDateSpan, preferLevel, normalizeUrlForDedup } =
     await import("@/lib/dedup");
   const { publicRaceUrl, preferDeeperOfficialUrl } = await import("@/lib/watcher/public-url");
   const classified = inferClassification({
@@ -1797,7 +1797,7 @@ async function upsertParsedEvent(
   // Source identity is stronger than a display name. After a reviewed merge,
   // the source belongs to the keeper and must never create its old race again.
   const { sourceEditionId, calendarRowCandidates, settledSourceRow } = await import("@/lib/watcher/source-identity");
-  let ambiguousIdentity = false;
+  let ambiguousIdentity = false, sameTitleReview = false;
   const pickIncomingDuplicate: typeof pickBestDuplicate = (incoming, candidates) => {
     const eligible = calendarRowCandidates(ev.startDate, sharedCalendar, candidates);
     let best = pickBestDuplicate(incoming, eligible);
@@ -1810,6 +1810,7 @@ async function upsertParsedEvent(
       }
     }
     if (!best && eligible.some(c => isLikelyDuplicate(incoming, c.event))) ambiguousIdentity = true;
+    if (!best && eligible.some(c => needsSameTitleReview(incoming, c.event))) sameTitleReview = true;
     return best;
   };
   const { data: knownSource, error: sourceError } = await supabase
@@ -1992,6 +1993,7 @@ async function upsertParsedEvent(
   // A reviewed identity also covers new external ids and stale calendar dates.
   if (reviewedIdentity && !reviewedIdentity.reject) existingId = reviewedIdentity.canonicalId;
 
+  if (!existingId && sameTitleReview) throw new Error("identity_review_required: same title and date at the same venue or URL; source row deferred");
   if (!existingId && ambiguousIdentity) throw new Error("identity_review_required: multiple matching races; source row deferred");
 
   if (review && (existingId ?? null) !== review.expectedEventId) throw Error(`identity_review_required: catalogue changed since the reviewed identity (expected ${review.expectedEventId ?? "new race"}, matched ${existingId ?? "none"})`);

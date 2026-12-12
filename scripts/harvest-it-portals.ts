@@ -44,6 +44,7 @@ async function main() {
     const stat = summary[key];
     stat.listed++;
     const match = findCatalogueMatch(catalogue, {
+      disciplines: event.discipline,
       name: event.name,
       startDate: event.startDate,
       endDate: event.endDate,

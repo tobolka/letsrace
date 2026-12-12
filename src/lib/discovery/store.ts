@@ -54,19 +54,23 @@ export class DiscoveryStore {
     if (!handle) throw new Error("Discovery queue busy; retry later");
     try {
       await handle.writeFile(JSON.stringify({ pid: process.pid }));
-      let state: DiscoveryState;
-      try { state = JSON.parse(await readFile(this.path, "utf8")) as DiscoveryState; }
-      catch (e) { if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e; state = emptyState(); }
-      if (state.version !== 1 || !state.tasks || !state.candidates || !Array.isArray(state.hints)) throw new Error("Invalid discovery queue; refusing to reset");
+      const state = await this.snapshot();
       const result = fn(state);
       const temp = `${this.path}.${randomUUID()}.tmp`;
-      await writeFile(temp, JSON.stringify(state, null, 2) + "\n");
+      await writeFile(temp, JSON.stringify(state) + "\n");
       await rename(temp, this.path);
       return result;
     } finally { await handle.close(); await unlink(lock); }
   }
 
-  snapshot() { return this.edit(state => structuredClone(state)); }
+  // Writers publish by atomic rename. Readers get a complete revision without rewriting the queue.
+  async snapshot() {
+    let state: DiscoveryState;
+    try { state = JSON.parse(await readFile(this.path, "utf8")) as DiscoveryState; }
+    catch (e) { if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e; state = emptyState(); }
+    if (state.version !== 1 || !state.tasks || !state.candidates || !Array.isArray(state.hints)) throw new Error("Invalid discovery queue; refusing to reset");
+    return state;
+  }
 
   retryCreditDeferred() {
     return this.edit(state => {
@@ -100,10 +104,13 @@ export class DiscoveryStore {
 
   enqueueSearches(specs: SearchSpec[], cycle: string) {
     return this.edit(state => {
+      const ids = new Set<string>();
       for (const spec of specs) {
         const id = hash(JSON.stringify({ spec, cycle, version: 1 }));
+        ids.add(id);
         state.tasks[id] ??= { kind: "search", spec, id, status: "pending", attempts: 0, availableAt: 0, origins: [] };
       }
+      return ids;
     });
   }
 
@@ -111,7 +118,7 @@ export class DiscoveryStore {
     return this.edit(state => { for (const url of urls) addSource(state, url, season, lane, origin, 0); });
   }
 
-  claim(kinds: Task["kind"][], now = Date.now(), leaseMs = 10 * 60_000, lane?: ReadTask["lane"]) {
+  claim(kinds: Task["kind"][], now = Date.now(), leaseMs = 10 * 60_000, lane?: ReadTask["lane"], searchIds?: ReadonlySet<string>) {
     return this.edit(state => {
       const hinted = new Set(state.hints.map(h => h.hint.url));
       // Finish independent search hits before descending into their link trees.
@@ -120,7 +127,7 @@ export class DiscoveryStore {
         + Number(t.origins.some(origin => origin.startsWith("agent-discovery:"))) * 100
         + (t.depth === 0 ? 100 : t.depth === 1 ? 20 : 0) + Number(hinted.has(t.url)) * 40
         + Number(new URL(t.url).hostname.endsWith(`.${(state.country ?? "CZ").toLowerCase()}`)) * 15 + Number(t.url.includes(String(t.season))) * 2 : 0;
-      const task = Object.values(state.tasks).sort((a, b) => priority(b) - priority(a)).find(t => kinds.includes(t.kind) && (!lane || t.kind !== "read" || t.lane === lane) && (
+      const task = Object.values(state.tasks).sort((a, b) => priority(b) - priority(a)).find(t => kinds.includes(t.kind) && (!searchIds || t.kind !== "search" || searchIds.has(t.id)) && (!lane || t.kind !== "read" || t.lane === lane) && (
         (t.status === "pending" || t.status === "retry") && t.availableAt <= now || t.status === "running" && (t.leaseUntil ?? 0) <= now
       ));
       if (!task) return null;

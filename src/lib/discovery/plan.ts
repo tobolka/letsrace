@@ -9,6 +9,7 @@ export const hash = (value: string) => createHash("sha256").update(value).digest
 export function discoveryUrl(raw: string): string | null {
   try {
     const url = checkPublicUrl(raw);
+    if (/(^|\.)(facebook\.com|instagram\.com|fb\.com|fb\.me|youtube\.com|youtu\.be|tiktok\.com)\.?$/i.test(url.hostname)) return null;
     if (/(^|\.)letsrace\.(cz|vercel\.app)$|^letsrace\.tobolka\.workers\.dev$/i.test(url.hostname)) return null;
     url.hash = "";
     for (const key of [...url.searchParams.keys()]) {
@@ -46,7 +47,23 @@ export function discoveryPlan(season: number, providers: SearchProvider[] = ["ai
     `bikepacking ultra cyklistika ${season} Slovensko`,
     `BMX enduro downhill preteky ${season} Slovensko`,
     `cyklokros zimná sezóna ${season}/${season + 1} ${season - 1}/${season} Slovensko`,
-  ] : ["cycling calendar federation", "MTB XCO XCM marathon", "road time trial granfondo", "gravel", "children youth cycling", "bikepacking ultra cycling", "BMX enduro downhill", `cyclocross winter ${season - 1}/${season} ${season}/${season + 1}`].map(topic => `${topic} races ${season} ${{ AT: "Österreich Radrennen", DE: "Deutschland Radrennen", PL: "Polska wyścigi rowerowe", CH: "Schweiz Suisse Radrennen courses cyclistes", IT: "Italia calendario gare ciclismo granfondo" }[country]}`);
+  ] : country === "IT" ? [
+    "calendario gare ciclismo", "gare MTB marathon cross country", "granfondo ciclismo su strada calendario",
+    "gare gravel", "gare ciclismo giovanissimi", "ultraciclismo bikepacking", "gare BMX enduro downhill",
+    `calendario ciclocross ${season - 1}/${season} ${season}/${season + 1}`,
+  ].map(topic => `Italia ${topic} ${season}`) : country === "PL" ? [
+    "kalendarz wyścigów kolarskich", "maratony MTB XCO", "wyścigi szosowe amatorów",
+    "wyścigi gravelowe", "zawody rowerowe dla dzieci", "ultramaratony rowerowe", "zawody BMX enduro downhill",
+    `kalendarz kolarstwa przełajowego ${season - 1}/${season} ${season}/${season + 1}`,
+  ].map(topic => `${topic} ${season} Polska`) : country === "CH" ? [
+    "Radrennen Rennkalender Schweiz", "MTB Marathon Cross Country Schweiz", "calendrier courses cyclistes sur route Suisse",
+    "Gravel Rennen Schweiz", "Kinderradrennen Nachwuchscup Schweiz", "ultracyclisme bikepacking Suisse",
+    "BMX Enduro Downhill Rennen Schweiz", `calendrier cyclocross Suisse ${season - 1}/${season} ${season}/${season + 1}`,
+  ].map(topic => `${topic} ${season}`) : [
+    "Radrennen Rennkalender", "MTB Marathon Cross Country Rennen", "Straßenrennen Radmarathon Zeitfahren",
+    "Gravel Rennen", "Kinderradrennen Nachwuchscup", "Bikepacking Ultracycling", "BMX Enduro Downhill Rennen",
+    `Radcross Rennkalender ${season - 1}/${season} ${season}/${season + 1}`,
+  ].map(topic => `${topic} ${season} ${{ AT: "Österreich", DE: "Deutschland" }[country]}`);
   const plan: SearchSpec[] = [
     { provider: "ai", query: raceDiscoveryPrompt(season, country), country, season },
     ...queries.map(query => ({ provider: "brave" as const, query, country, season })),

@@ -26,6 +26,15 @@ const CRON_ROUTES: Record<string, string> = {
   "0 6 * * *": "/api/cron/owner-mail",
 }
 
+// Do not leak the internal cache TTL to browsers or a second CDN layer.
+function clientResponse(request: Request, response: Response) {
+  if (!/^\/(?:cs|en|de|pl|sk)\/(?:e|race|zavod|rennen|wyscig|pretek)\//.test(new URL(request.url).pathname)) return response
+  const copy = new Response(response.body, response)
+  copy.headers.set("Cache-Control", "private, no-store")
+  copy.headers.delete("CDN-Cache-Control")
+  return copy
+}
+
 const worker = {
   async fetch(request: Request, env: WorkerEnv, ctx: { waitUntil(promise: Promise<unknown>): void }) {
     if (!cacheable(request)) return handler.fetch(request, env, ctx)
@@ -35,7 +44,7 @@ const worker = {
     if (hit) {
       const response = new Response(hit.body, hit)
       response.headers.set("x-edge-cache", "HIT")
-      return response
+      return clientResponse(request, response)
     }
     const response: Response = await handler.fetch(request, env, ctx)
     const seconds = edgeSeconds(response)
@@ -44,7 +53,7 @@ const worker = {
       stored.headers.set("Cache-Control", `public, max-age=${seconds}`)
       ctx.waitUntil(edge.put(key, stored))
     }
-    return response
+    return clientResponse(request, response)
   },
   async scheduled(event: { cron: string }, env: WorkerEnv) {
     const path = CRON_ROUTES[event.cron]

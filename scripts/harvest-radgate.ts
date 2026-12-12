@@ -48,6 +48,7 @@ async function main() {
       const practical = radgatePracticalDetails(detail);
 
       const match = findCatalogueMatch(catalogue, {
+        disciplines: [detail.discipline],
         name: detail.name,
         startDate: detail.startDate,
         endDate: detail.endDate,

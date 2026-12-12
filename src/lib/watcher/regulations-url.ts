@@ -1,13 +1,14 @@
+import { isNonRegulationDocument } from "@/lib/catalog/non-regulations";
 import * as cheerio from "cheerio";
 import { isRegistrationPlatformUrl } from "@/lib/watcher/registration-url";
 import { linkLabel } from "@/lib/watcher/link-label";
 
 /** Path / filename looks like race regulations (page or PDF). */
 const REGULATIONS_PATH =
-  /propozic|ausschreibung|nennung|regulamin|regolamento|reglement|technical[-_/]?guide|race[-_/]?(guide|pack|info|brief)|notice[-_/]?of[-_/]?race|bulletin|pokyny|pravidla|rassegna|rozpis/i;
+  /propoz[ií]c|ausschreibung|nennung|regulamin|regulations?\b|regolamento|reglement|technical[-_/]?guide|race[-_/]?(guide|pack|info|brief)|notice[-_/]?of[-_/]?race|bulletin|pokyny|pravidla|rassegna|rozpis/i;
 
 const REGULATIONS_TEXT =
-  /propozic|ausschreibung|nennung|regulamin|regolamento|r[eè]glement|technical\s*guide|race\s*(guide|pack|info)|pokyny|pravidla|rozpis\s+kategori/i;
+  /propoz[ií]c|ausschreibung|nennung|regulamin|regulations?\b|regolamento|r[eè]glement|technical\s*guide|race\s*(guide|pack|info)|pokyny|pravidla|rozpis\s+kategori/i;
 
 const SKIP =
   /facebook|instagram|youtube|youtu\.be|vysledk|výsled|fotogal|galerie|prihlask|prihlas|registrac|anmeld|zapisy|entrywall|eztiming|datasport|raceresult|startovk|gdpr|privacy|cookie|osobn[ií]ch.{0,24}[uú]daj|ochrane-osobnich|prohlaseni-o-ochrane|obchodn[ií].{0,12}podm/i;
@@ -73,7 +74,7 @@ export function isRegulationsUrl(url: string | null | undefined): boolean {
   const u = (url || "").trim();
   if (!u || !/^https?:\/\//i.test(u)) return false;
   if (isMtbsRulesSection(u)) return true;
-  if (isAggregatorHost(u) || isRegistrationPlatformUrl(u) || SKIP.test(u)) return false;
+  if (isNonRegulationDocument(u) || isAggregatorHost(u) || isRegistrationPlatformUrl(u) || SKIP.test(u)) return false;
   const host = hostOf(u);
   if (host && REGULATIONS_BLOCKLIST.test(host)) return false;
   return REGULATIONS_PATH.test(u) || isPdf(u);
@@ -81,7 +82,7 @@ export function isRegulationsUrl(url: string | null | undefined): boolean {
 
 function scoreCandidate(url: string, text: string, pageHost: string): number {
   const blob = `${url} ${text}`;
-  if (SKIP.test(blob) || SKIP.test(url)) return -100;
+  if (isNonRegulationDocument(url) || SKIP.test(blob) || SKIP.test(url)) return -100;
   if (isRegistrationPlatformUrl(url)) return -100;
   if (isAggregatorHost(url)) return -50;
   const host = hostOf(url);
@@ -89,7 +90,8 @@ function scoreCandidate(url: string, text: string, pageHost: string): number {
   let s = 0;
   if (REGULATIONS_PATH.test(url)) s += 6;
   if (REGULATIONS_TEXT.test(text)) s += 5;
-  if (isPdf(url)) s += 4;
+  // A same-host PDF alone is not evidence. Keep opaque files whose link says "Propozice".
+  if (isPdf(url) && s > 0) s += 4;
   if (host && host === pageHost) s += 1;
   return s;
 }
@@ -155,7 +157,7 @@ export function preferRegulationsUrl(
 ): string | null {
   const clean = (u: string | null | undefined) => {
     const t = (u || "").trim() || null;
-    if (!t) return null;
+    if (!t || isNonRegulationDocument(t)) return null;
     const host = hostOf(t);
     if (host && REGULATIONS_BLOCKLIST.test(host)) return null;
     return t;

@@ -1,3 +1,4 @@
+import { isNonRegulationDocument } from "@/lib/catalog/non-regulations";
 import {
   pickRegistrationUrl,
   isAccountOrNewsletterUrl,
@@ -127,7 +128,7 @@ export function publicRegulationsUrl(
 ): string | null {
   for (const c of candidates) {
     const u = (c || "").trim();
-    if (!u || !isHttpUrl(u)) continue;
+    if (!u || !isHttpUrl(u) || isNonRegulationDocument(u)) continue;
     if (hostMatches(u, SOCIAL_HOSTS) || isAccountOrNewsletterUrl(u)) continue;
     if (isDumpListingUrl(u) && !isFederationRegulationsUrl(u)) continue;
     return u;
@@ -315,7 +316,7 @@ export function resolveEventOutboundUrls(input: {
   const listingUrl =
     websiteClean || registrationUrl
       ? null
-      : calendarListingUrl(input.websiteUrl, input.regulationsUrl, input.registrationUrl, ...sources);
+      : calendarListingUrl(input.websiteUrl, isNonRegulationDocument(input.regulationsUrl) ? null : input.regulationsUrl, input.registrationUrl, ...sources);
   if (regulationsUrl && regulationsUrl === listingUrl && !isFederationRegulationsUrl(regulationsUrl)) {
     regulationsUrl = null;
   }

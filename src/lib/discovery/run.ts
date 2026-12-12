@@ -15,7 +15,7 @@ import { discoveryUrl, groundedHints, hash } from "./plan";
 import { DiscoveryStore, type ReadTask, type Task } from "./store";
 import { DISCOVERY_SEARCH_SYSTEM as SYSTEM } from "./prompt";
 
-type SearchOutput = { urls: string[]; hints: ReturnType<typeof groundedHints>; searches: number; costUsd: number; raw: unknown };
+type SearchOutput = { actualProvider?: "serper" | "searxng"; urls: string[]; hints: ReturnType<typeof groundedHints>; searches: number; costUsd: number; raw: unknown };
 type Document = { html: string; status: number; hash: string; finalUrl?: string; fetchedAt: string; contentType?: string | null };
 export type DiscoveryDependencies = {
   search: (task: Task & { kind: "search" }) => Promise<SearchOutput>;
@@ -35,16 +35,19 @@ function dependencies(ai: boolean, deadline?: number): DiscoveryDependencies {
         return { urls: hits.map(h => h.url), hints: [], searches: 1, costUsd: 0, raw: hits };
       }
       if (task.spec.provider === "searxng") {
+        const fallback = serperAvailable() && Number(process.env.SERPER_SEARCH_LIMIT ?? 0) > 0;
+        const opts = { country: task.spec.country, count: 20 };
+        let hits: Awaited<ReturnType<typeof searxngSearch>> | undefined;
         try {
-          const hits = await searxngSearch(task.spec.query, { country: task.spec.country, count: 20 });
-          return { urls: hits.map(h => h.url), hints: [], searches: 1, costUsd: 0, raw: hits };
+          hits = await searxngSearch(task.spec.query, opts);
         } catch (error) {
-          if (serperAvailable() && Number(process.env.SERPER_SEARCH_LIMIT ?? 0) > 0) {
-            const hits = await serperSearch(task.spec.query, { country: task.spec.country, count: 20 });
-            return { urls: hits.map(h => h.url), hints: [], searches: 1, costUsd: 0, raw: hits };
-          }
-          throw error;
+          if (!fallback) throw error;
         }
+        if (hits?.length || !fallback) {
+          return { urls: (hits ?? []).map(h => h.url), hints: [], searches: 1, costUsd: 0, raw: hits, actualProvider: "searxng" };
+        }
+        const google = await serperSearch(task.spec.query, opts);
+        return { urls: google.map(h => h.url), hints: [], searches: 2, costUsd: 0, raw: google, actualProvider: "serper" };
       }
       if (!ai) throw new Error("ai_search_unavailable: AI disabled");
       if (task.spec.provider !== "openai" && !llmAvailable()) throw new Error("ai_search_unavailable: credentials missing");
@@ -120,7 +123,7 @@ async function claimReadForDistinctHost(
 export async function runDiscovery(store: DiscoveryStore, options: {
   directory: string; mode: "search" | "read"; max: number; maxSearchResults?: number; concurrency?: number; deadline: number;
   ai: boolean; log?: (line: string) => void; deps?: DiscoveryDependencies;
-  lane?: "blind" | "benchmark";
+  lane?: "blind" | "benchmark"; searchIds?: ReadonlySet<string>;
 }) {
   const deps = options.deps ?? dependencies(options.ai, options.deadline);
   await mkdir(join(options.directory, "documents"), { recursive: true });
@@ -136,6 +139,7 @@ export async function runDiscovery(store: DiscoveryStore, options: {
 
   // Search provider calls stay sequential/rate-limited; reads fan out across distinct hosts.
   const concurrency = options.mode === "search" ? 1 : Math.max(1, options.concurrency ?? 4);
+  const selectedUrls = new Set<string>();
   let claimed = 0;
   let epoch = 0;
   let noFreeHostAtEpoch = -1;
@@ -157,7 +161,7 @@ export async function runDiscovery(store: DiscoveryStore, options: {
         const next = await withStoreLock(async (): Promise<{ task: Task | null; waitPromise: Promise<void> | null }> => {
           if (!canContinue() || exhausted) return { task: null, waitPromise: null };
           if (options.mode === "search") {
-            const task = await store.claim(["search"], Date.now(), 10 * 60_000, options.lane);
+            const task = await store.claim(["search"], Date.now(), 10 * 60_000, options.lane, options.searchIds);
             if (!task) {
               exhausted = true;
               notify();
@@ -201,8 +205,17 @@ export async function runDiscovery(store: DiscoveryStore, options: {
             const result = await deps.search(task);
             const artifact = join(options.directory, "searches", `${task.id}-${task.attempts}.json`);
             await writeFile(artifact, JSON.stringify({ at: new Date().toISOString(), spec: task.spec, ...result }, null, 2));
+            const unique = [...new Set(result.urls.map(discoveryUrl).filter((url): url is string => !!url))];
+            // Repeated hits still carry provenance but must not crowd new sources out of the daily batch.
+            const fresh = unique.filter(url => !selectedUrls.has(url)).slice(0, options.maxSearchResults);
+            const urls = [...unique.filter(url => selectedUrls.has(url)), ...fresh];
+            const provider = result.actualProvider ?? task.spec.provider;
             await withStoreLock(() => store.finish(task, { searches: result.searches, modelCostUsd: result.costUsd, results: result.urls.length,
-              groundedHints: result.hints.length, artifact, providerCost: task.spec.provider === "brave" ? "Not included; search API billing is separate" : "Included in model cost" }, { ...result, urls: [...new Set(result.urls.map(discoveryUrl).filter((url): url is string => !!url))].slice(0, options.maxSearchResults) }));
+              provider, selected: fresh.length, groundedHints: result.hints.length, artifact,
+              providerCost: provider === "searxng" ? "Local" : ["brave", "serper"].includes(provider) ? "Search API billing is separate" : "Included in model cost" },
+              { urls, hints: result.hints }));
+            for (const url of fresh) selectedUrls.add(url);
+            options.log?.(`search: ${provider} returned ${result.urls.length}, selected ${fresh.length} distinct sources`);
           } else {
             // Serialize the whole read per host, including local rendering, not just HTTP starts.
             await withHostGate(`discovery:${host}`, 300, async () => {

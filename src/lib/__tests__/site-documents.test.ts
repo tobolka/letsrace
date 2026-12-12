@@ -14,6 +14,10 @@ describe("PDFs in a page's code", () => {
 describe("which files may be a race's regulations", () => {
   const race = { name: "Upcycle Trail Weekend", start_date: "2026-11-20" };
   const list = (...urls: string[]) => urls.map(url => ({ url }));
+  it("prevents a season calendar from taking the last read slot", () => {
+    const rules = "https://club.cz/propozice.pdf";
+    expect(regulationsCandidates(list("https://club.cz/Upcycle_2026_kalendář.pdf", rules), race, 1)).toEqual([rules]);
+  });
   it("prefers this year's regulations named after the race", () => {
     expect(regulationsCandidates(list("https://a.it/menu-CENA-Upcycle-2025.pdf", "https://a.it/Regolamento-Upcycle-Trail-2025.pdf", "https://a.it/regolamento-upcycle-trail-2026.pdf", "https://a.it/propozice.pdf"), race)).toEqual(["https://a.it/regolamento-upcycle-trail-2026.pdf", "https://a.it/propozice.pdf"]);
   });

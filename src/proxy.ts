@@ -72,7 +72,8 @@ function holdOnCdn(response: NextResponse, request: NextRequest) {
   );
   // Date-based HTML previews refresh daily, rather than remaining behind the
   // general catalogue's week-long CDN lifetime after their ISR has refreshed.
-  const cache = isEntry ? "public, s-maxage=86400, stale-while-revalidate=3600" : CATALOGUE_CDN_CACHE;
+  const raceDetail = locales.some(locale => pathname.startsWith(`/${locale}/${SECTION_SLUGS[locale].e}/`));
+  const cache = raceDetail ? "public, s-maxage=900, max-age=0, must-revalidate" : isEntry ? "public, s-maxage=86400, stale-while-revalidate=3600" : CATALOGUE_CDN_CACHE;
   response.headers.set("CDN-Cache-Control", cache);
   return response;
 }

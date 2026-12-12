@@ -26,11 +26,13 @@ export type PpkRace = { round: number; weekday: string; date: string; place: str
 /** The season's races from the rules page, in the order the site numbers its cards. */
 export function readPpkRules(html: string): PpkRace[] {
   const $ = cheerio.load(html);
-  const list = $("p").filter((_, el) => /se skládá z/i.test($(el).text())).first().nextAll("div").first().find("ol > li");
+  const list = $("p").filter((_, el) => /se skládá z/i.test($(el).text())).first().nextAll("div").first().find("ol > li, ul > li");
   const races: PpkRace[] = [];
   list.each((index, li) => {
     const parts = ($(li).html() ?? "").split(/<br\s*\/?>/i).map(part => cheerio.load(`<div>${part}</div>`)("div").first().text().replace(/\s+/g, " ").trim()).filter(Boolean);
-    const head = /^(\p{L}+)\s+(\d{1,2})\.\s*(\p{L}+)\s+(20\d{2})\s*[-–]\s*(.+)$/u.exec(parts[0] ?? "");
+    // Numbered series rounds and unnumbered partner races share the same
+    // calendar. The card ID counts both, unlike the visible cup number.
+    const head = /^(\p{L}+)\s+(\d{1,2})\.\s*(\p{L}+)\s+(20\d{2})\s*[-–]\s*(.+)$/u.exec((parts[0] ?? "").replace(/^\d{1,2}\.\s*/, ""));
     const month = head ? MONTHS[head[3]!.toLowerCase()] : undefined;
     if (!head || !month) return;
     const date = `${head[4]}-${String(month).padStart(2, "0")}-${head[2]!.padStart(2, "0")}`;
