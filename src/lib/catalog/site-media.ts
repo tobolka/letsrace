@@ -12,6 +12,10 @@ import { ACTIVE_EVENT_STATUSES } from "@/lib/event-visibility";
 import { fetchBot } from "@/lib/http/fetch";
 import { facebookPageUrl, hostOf, isAggregatorUrl } from "@/lib/watcher/public-url";
 import { mapPool } from "@/lib/watcher/pool";
+import { isRegistrationPlatformUrl } from "@/lib/watcher/registration-url";
+import { extractCssMediaCandidates, extractSameOriginStylesheetUrls } from "@/lib/catalog/css-media";
+import { extractOfficialWebsiteFromPortalHtml } from "@/lib/catalog/portal-official-website";
+import { websiteMayBeReplaced } from "@/lib/catalog/race-completeness";
 
 /**
  * Extract and verify public OpenGraph images and site icons from race & series websites.
@@ -21,7 +25,9 @@ import { mapPool } from "@/lib/watcher/pool";
  * before being persisted.
  */
 
-const SITE_MEDIA_PROBE = "site_media" as ProbeName;
+// v2 (2026-12-12): portals now lead to the race's own site and stylesheets are read, so every
+// race the old reader gave up on is worth one more look.
+const SITE_MEDIA_PROBE: ProbeName = "site_media_v2";
 const MAX_MEDIA_URL_LENGTH = 2048;
 const MIN_IMAGE_BYTES = 100;
 const MAX_IMAGE_BYTES = 8_000_000;
@@ -819,7 +825,82 @@ function normalizeSiteKey(rawUrl: string): string | null {
  * If the page is a non-root subpage and any requested media field is still missing,
  * fetches the root homepage `/` once to fill only the missing field(s).
  */
+export type PageMediaResult =
+  | { status: "ok"; ogImageUrl: string | null; iconUrl: string | null; officialWebsite?: string | null }
+  | { status: "silent" | "failed"; officialWebsite?: string | null };
+
+/** Read the site's own stylesheets for a logo or header photo the HTML does not name. */
+async function cssMediaCandidates(
+  html: string,
+  pageUrl: string,
+  fetcher: typeof fetchBot,
+): Promise<SiteMediaCandidates> {
+  const out: SiteMediaCandidates = { ogImageUrls: [], iconUrls: [] };
+  for (const cssUrl of extractSameOriginStylesheetUrls(html, pageUrl)) {
+    try {
+      const res = await fetcher(cssUrl, { timeoutMs: VERIFY_TIMEOUT_MS });
+      if (!res.ok || !/css|text\/plain/i.test(res.headers.get("content-type") ?? "text/css")) {
+        void res.body?.cancel().catch(() => undefined);
+        continue;
+      }
+      const css = (await res.text()).slice(0, 600_000);
+      const found = extractCssMediaCandidates(css, res.url || cssUrl);
+      out.ogImageUrls.push(...found.ogImageUrls.filter((u) => !out.ogImageUrls.includes(u)));
+      out.iconUrls.push(...found.iconUrls.filter((u) => !out.iconUrls.includes(u)));
+    } catch {
+      // A missing stylesheet only means no extra candidates.
+    }
+  }
+  return out;
+}
+
+/**
+ * Media for a race whose stored link is a registration portal (Sportchallenge, Sportsoft, …):
+ * the portal's own pictures are its platform icons, so follow the portal's "web akce" link
+ * to the race's own site and read that instead. Falls back to the portal page itself.
+ */
 export async function fetchPageMedia(
+  website: string,
+  needsOg: boolean,
+  needsIcon: boolean,
+  opts?: { fetcher?: typeof fetchBot },
+): Promise<PageMediaResult> {
+  const fetcher = opts?.fetcher ?? fetchBot;
+  if (!isRegistrationPlatformUrl(website)) return fetchSiteMedia(website, needsOg, needsIcon, opts);
+
+  let officialWebsite: string | null = null;
+  try {
+    const res = await fetcher(website, { timeoutMs: PAGE_FETCH_TIMEOUT_MS });
+    if (res.ok && /html/i.test(res.headers.get("content-type") ?? "")) {
+      const html = await res.text();
+      officialWebsite = extractOfficialWebsiteFromPortalHtml(html, res.url || website);
+    } else {
+      void res.body?.cancel().catch(() => undefined);
+    }
+  } catch {
+    officialWebsite = null;
+  }
+
+  if (officialWebsite && !isDisallowedSiteUrl(officialWebsite)) {
+    // Portals often still write http://; prefer the secure address when the site answers on it.
+    const secure = officialWebsite.replace(/^http:/i, "https:");
+    let official = await fetchSiteMedia(secure, needsOg, needsIcon, opts);
+    if (official.status === "failed" && secure !== officialWebsite) {
+      official = await fetchSiteMedia(officialWebsite, needsOg, needsIcon, opts);
+    } else {
+      officialWebsite = secure;
+    }
+    if (official.status === "ok" && (official.ogImageUrl || official.iconUrl)) {
+      return { ...official, officialWebsite };
+    }
+    // A site that does not answer is not yet a better main link than the portal.
+    if (official.status === "failed") officialWebsite = null;
+  }
+  const portal = await fetchSiteMedia(website, needsOg, needsIcon, opts);
+  return { ...portal, officialWebsite };
+}
+
+async function fetchSiteMedia(
   website: string,
   needsOg: boolean,
   needsIcon: boolean,
@@ -845,6 +926,12 @@ export async function fetchPageMedia(
     let ogImageUrl = needsOg ? await firstVerifiedUrl(ogImageUrls, verifyOpts) : null;
     let iconUrl = needsIcon ? await firstVerifiedUrl(iconUrls, verifyOpts) : null;
 
+    if ((needsOg && !ogImageUrl) || (needsIcon && !iconUrl)) {
+      const css = await cssMediaCandidates(html, finalUrl, fetcher);
+      if (needsOg && !ogImageUrl) ogImageUrl = await firstVerifiedUrl(css.ogImageUrls, verifyOpts);
+      if (needsIcon && !iconUrl) iconUrl = await firstVerifiedUrl(css.iconUrls, verifyOpts);
+    }
+
     let rootFinalUrl = finalUrl;
     if ((needsOg && !ogImageUrl) || (needsIcon && !iconUrl)) {
       let rootUrl: string | null = null;
@@ -869,6 +956,11 @@ export async function fetchPageMedia(
             }
             if (needsIcon && !iconUrl) {
               iconUrl = await firstVerifiedUrl(rootCandidates.iconUrls, verifyOpts);
+            }
+            if ((needsOg && !ogImageUrl) || (needsIcon && !iconUrl)) {
+              const rootCss = await cssMediaCandidates(rootHtml, rootFinalUrl, fetcher);
+              if (needsOg && !ogImageUrl) ogImageUrl = await firstVerifiedUrl(rootCss.ogImageUrls, verifyOpts);
+              if (needsIcon && !iconUrl) iconUrl = await firstVerifiedUrl(rootCss.iconUrls, verifyOpts);
             }
           } else {
             void rootRes.body?.cancel().catch(() => undefined);
@@ -935,6 +1027,7 @@ export async function fillEventSiteMedia(options?: FillSiteMediaOptions): Promis
     revision: string;
     needsOg: boolean;
     needsIcon: boolean;
+    mayReplaceWebsite: boolean;
   };
   const targets: EventTarget[] = [];
 
@@ -983,6 +1076,7 @@ export async function fillEventSiteMedia(options?: FillSiteMediaOptions): Promis
         revision: row.public_revision,
         needsOg,
         needsIcon,
+        mayReplaceWebsite: !locked.has("website_url") && websiteMayBeReplaced(row.website_url),
       });
       if (targets.length >= limit) break;
     }
@@ -1024,6 +1118,9 @@ export async function fillEventSiteMedia(options?: FillSiteMediaOptions): Promis
       const patch: Record<string, string> = {};
       if (t.needsOg && fetched.ogImageUrl) patch.og_image_url = fetched.ogImageUrl;
       if (t.needsIcon && fetched.iconUrl) patch.icon_url = fetched.iconUrl;
+      // The race's own site, named by its registration portal, is a better main link than the portal.
+      const official = fetched.officialWebsite;
+      if (official && t.mayReplaceWebsite && official !== t.website) patch.website_url = official;
 
       const stillMissing =
         (t.needsOg && !fetched.ogImageUrl) ||
@@ -1045,6 +1142,18 @@ export async function fillEventSiteMedia(options?: FillSiteMediaOptions): Promis
         if (data?.length) {
           result.filled += 1;
           options?.log?.(`SET  event ${t.name}  → ${JSON.stringify(patch)}`);
+          if (patch.website_url) {
+            await db.from("event_facts").insert({
+              event_id: t.id,
+              field: "website_url",
+              value: patch.website_url,
+              previous: t.website,
+              source_url: t.website,
+              quote: "The race's registration page links this as the race's own website",
+              method: "portal_official_link",
+              version: "1",
+            });
+          }
           if (stillMissing) await recordProbe(supabase, t.id, SITE_MEDIA_PROBE, "silent");
           else await clearProbe(supabase, t.id, SITE_MEDIA_PROBE);
         }

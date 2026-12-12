@@ -47,6 +47,8 @@ const REGISTRATION_HOSTS = [
   "sportident",
   "racetimer.cz",
   "casomira",
+  "sportchallenge.cz",
+  "winningtime.it",
 ];
 
 const REGISTRATION_PATH =

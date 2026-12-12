@@ -60,9 +60,12 @@ const valueHash = value => createHash('sha256').update(JSON.stringify(value ?? n
 
 /** The pure decision, for one race as held in the three places. */
 const STAND_IN_HOSTS = /(^|\.)(kalendar\.winspace\.cz|odjazd\.pl|kalendarzrowerowy\.pl|eventivsport\.com|granfondoguide\.com|finishers\.com|bikeboard\.at|radsport-events\.de|rideandrest\.net)$/i;
+// Registration portals: the race's own site, even its homepage, is the better main link.
+const PORTAL_HOSTS = /(^|\.)(sportchallenge\.cz|sportsoft\.cz|raceresult\.com|winningtime\.it|nazavody\.cz|dostartu\.pl|elektronicznezapisy\.pl|datasport\.com|endu\.net|njuko\.com)$/i;
 function pageKind(url) {
   try {
     const { hostname, pathname } = new URL(url);
+    if (PORTAL_HOSTS.test(hostname.replace(/^www\./, ''))) return 'portal';
     if (STAND_IN_HOSTS.test(hostname.replace(/^www\./, ''))) return 'calendar';
     return pathname.replace(/\/+$/, '') ? 'page' : 'home';
   } catch { return null; }
@@ -71,6 +74,7 @@ function pageKind(url) {
 function betterWebsite(work, base, target) {
   if (!work || !target || work === target || base !== target) return false;
   const was = pageKind(target), now = pageKind(work);
+  if (was === 'portal') return now === 'page' || now === 'home';
   return now === 'page' && (was === 'home' || was === 'calendar');
 }
 function eventFills(work, base, target) {
