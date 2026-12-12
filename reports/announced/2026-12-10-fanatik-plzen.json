@@ -1,0 +1,20 @@
+{
+  "source": "https://www.fanatik-plzen.cz/",
+  "website": "https://www.fanatik-plzen.cz/",
+  "facebook": "https://www.facebook.com/FanatikPlzen",
+  "races": [
+    {
+      "start": "2027-06-19",
+      "end": "2027-06-19",
+      "name": "Fanatik Plzeň",
+      "quote": "Cyklistická výzva pro veřejnost.\n\n19.06.2027 | Plzeň",
+      "previous": "fanatik-plzen-ranc-sidlovak-2026",
+      "locationId": "90e91e30-ba60-42a5-8f0c-d2500972e11b",
+      "disciplines": ["road", "mtb", "gravel"],
+      "eventType": "challenge",
+      "level": "national",
+      "competitionType": "commercial",
+      "registrationUrl": "https://irontime.cz/prihlaska3655/"
+    }
+  ]
+}
