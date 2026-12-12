@@ -28,6 +28,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
         "Když máš Let's Race na ploše telefonu, rozbalený seznam závodů už nezajede pod hodiny a filtry zůstanou na dosah.",
         "Závody v seznamu i na mapě mají na mobilu všechny stejnou výšku a o něco větší písmo.",
         "Procházení na mobilu je jeden přehledný seznam se stejně velkými ikonami a vlevo nahoře je cesta zpět.",
+        "Vícedenní závody mají v kartě závodu rok jen jednou, na konci termínu.",
       ],
       en: [
         "Race pages show changes to dates, registration and race guides sooner.",
@@ -36,6 +37,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
         "With Let's Race on your phone's home screen, the expanded race list no longer slides under the clock, so the filters stay in reach.",
         "On mobile, every race in the list and on the map has the same height and slightly larger text.",
         "Browsing on mobile is one tidy list with icons of the same size, and the way back sits in the top left corner.",
+        "The list table shows dates the English way, like Sat 12 Dec, and multi-day races give the year once, at the end.",
       ],
     },
   },

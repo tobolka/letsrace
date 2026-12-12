@@ -41,10 +41,18 @@ export function usesDottedDay(locale: string): boolean {
 export function formatRaceDateLong(startDate: string, endDate: string | null | undefined, locale: string): string {
   const df = dateFnsLocale(locale);
   const dotted = usesDottedDay(locale);
-  const startFmt = dotted ? "EEE d. MMMM yyyy" : "EEE d MMMM yyyy";
-  const endFmt = dotted ? "d. MMMM" : "d MMMM";
-  const base = format(parseISO(startDate), startFmt, { locale: df });
-  return endDate && endDate !== startDate ? `${base} – ${format(parseISO(endDate), endFmt, { locale: df })}` : base;
+  const start = parseISO(startDate);
+  const full = dotted ? "EEE d. MMMM yyyy" : "EEE d MMMM yyyy";
+  if (!endDate || endDate === startDate) return format(start, full, { locale: df });
+  const end = parseISO(endDate);
+  // The year once, at the end, where it belongs to both days:
+  // "Sat 12 – 13 December 2026", not "Sat 12 December 2026 – 13 December".
+  const sameYear = start.getFullYear() === end.getFullYear();
+  const sameMonth = sameYear && start.getMonth() === end.getMonth();
+  const from = sameMonth
+    ? (dotted ? "EEE d." : "EEE d")
+    : sameYear ? (dotted ? "EEE d. MMMM" : "EEE d MMMM") : full;
+  return `${format(start, from, { locale: df })} – ${format(end, dotted ? "d. MMMM yyyy" : "d MMMM yyyy", { locale: df })}`;
 }
 
 /** Day heading in calendars and pickers: "Friday 8 January" (en) / "pátek 8. ledna" (cs). */

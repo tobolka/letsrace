@@ -108,7 +108,7 @@ export function TileGrid({ title, children, className }: { title?: string; child
   return (
     <section className={className}>
       {title ? <h2 className="mb-3 text-base font-semibold tracking-tight">{title}</h2> : null}
-      <div className="browse-grid grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">{children}</div>
+      <div className="browse-grid grid auto-rows-fr grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">{children}</div>
     </section>
   );
 }
@@ -123,7 +123,7 @@ export function TileText({ name, count }: { name: string; count: string }) {
   return (
     <>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-sm font-semibold leading-tight sm:text-[15px]">{name}</span>
+        <span className="line-clamp-2 text-sm font-semibold leading-tight sm:text-[15px]">{name}</span>
         <span className="mt-1 text-xs text-muted-foreground tabular-nums">{count}</span>
       </span>
       <ChevronRight className="size-3.5 shrink-0 text-muted-foreground/60 [@media(hover:hover)_and_(pointer:fine)]:group-hover:text-foreground" aria-hidden />

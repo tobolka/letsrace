@@ -342,6 +342,7 @@ body {
     display: block;
   }
   .browse-grid > .browse-tile > span:nth-child(2) > span:first-child {
+    display: block;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

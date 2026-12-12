@@ -13,7 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import type { EventListItem } from "@/lib/events";
 import { countryDisplayName } from "@/lib/geo/europe";
 import { eventDistanceKm, formatDistanceKm } from "@/lib/geo/distance";
-import { dateFnsLocale, otherYear, raceIsPast } from "@/lib/i18n/dates";
+import { dateFnsLocale, otherYear, raceIsPast, usesDottedDay } from "@/lib/i18n/dates";
 import { ageCategoryLabel, disciplineLabel, raceLevelLabel } from "@/lib/i18n/taxonomy";
 import { UCI_CLASS_LABELS, type UciClass } from "@/lib/taxonomy";
 import type { ListColumn } from "@/lib/list-columns";
@@ -61,7 +61,7 @@ const MIN_PX: Record<ListColumn, number> = {
 function formatMetaDate(iso: string | null | undefined, df: ReturnType<typeof dateFnsLocale>): string {
   if (!iso) return "";
   try {
-    return format(parseISO(iso), "d. M. yyyy", { locale: df });
+    return format(parseISO(iso), df.code?.startsWith("en") ? "d MMM yyyy" : "d. M. yyyy", { locale: df });
   } catch {
     return "";
   }
@@ -85,9 +85,18 @@ function cellText(col: ListColumn, event: EventListItem, locale: string, origin:
   switch (col) {
     case "date": {
       const start = parseISO(event.startDate);
-      const day = format(start, "EEEEEE", { locale: df });
       // The year only outside this one: "so 29. 3." from 2025 read as next spring.
       const year = (iso: string) => (otherYear(iso) ? ` ${iso.slice(0, 4)}` : "");
+      if (!usesDottedDay(locale)) {
+        // English reads "Sat 12 Dec", not the Czech "Sa 12. 12." it was given.
+        const day = format(start, "EEE", { locale: df });
+        if (!event.endDate || event.endDate === event.startDate) return `${day} ${format(start, "d MMM", { locale: df })}${year(event.startDate)}`;
+        const end = parseISO(event.endDate);
+        return (start.getMonth() === end.getMonth()
+          ? `${day} ${format(start, "d")}–${format(end, "d MMM", { locale: df })}`
+          : `${day} ${format(start, "d MMM", { locale: df })} – ${format(end, "d MMM", { locale: df })}`) + year(event.endDate);
+      }
+      const day = format(start, "EEEEEE", { locale: df });
       if (!event.endDate || event.endDate === event.startDate) return `${day} ${format(start, "d. M.")}${year(event.startDate)}`;
       const end = parseISO(event.endDate);
       // "so 3.–4. 10." within a month; both months only when it crosses one.
