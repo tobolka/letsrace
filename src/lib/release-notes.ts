@@ -22,10 +22,12 @@ export const RELEASE_NOTES: ReleaseNote[] = [
     date: "2026-12-13",
     items: {
       cs: [
-        "Ikony v horní liště a v kartě závodu mají stejnou velikost a lehčí, jednotnou kresbu.",
+        "Ikony v horní liště, na detailu závodu i v kartě závodu jsou všechny stejně velké, bez rámečků a se stejnou lehkou kresbou.",
+        "Při přechodu mezi stránkami na mobilu už nahoře neproblikne logo.",
       ],
       en: [
-        "Icons in the top bar and on the race card share one size and a lighter, matching line.",
+        "Icons in the top bar, on the race page and on the race card are all one size, without boxes, in the same light line.",
+        "Moving between pages on mobile no longer flashes the logo at the top.",
       ],
     },
   },

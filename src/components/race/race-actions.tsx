@@ -13,6 +13,7 @@ import { eventPagePath } from "@/lib/event-url";
 import type { EventListItem } from "@/lib/events";
 import { messagesFor } from "@/lib/i18n/messages";
 import { localePath } from "@/lib/localized-paths";
+import { BAR_ICON, BAR_ICON_ROW } from "@/components/shell/bar-icon";
 import { cn } from "@/lib/utils";
 
 /** What a race can be asked to do. `show` lists the ones a place wants, in the order it wants them. */
@@ -137,12 +138,20 @@ export function RaceActions({
             <span>{t.navMap}</span>
           </Link>
         ) : (
-          <Button key={action} asChild variant="outline" size={rowSize} className={rowBtnClass}>
-            <Link href={mapHref} aria-label={`${t.navMap} · ${t.viewOnMap}`} title={t.viewOnMap} onClick={onMapClick}>
-              <MapPinned data-icon="inline-start" />
-              <span className={layout === "row" ? "max-sm:hidden" : undefined}>{layout === "row" ? t.navMap : t.viewOnMap}</span>
-            </Link>
-          </Button>
+          layout === "row" ? (
+            <Button key={action} asChild variant="ghost" size="icon-lg" className={BAR_ICON} tooltip={t.viewOnMap}>
+              <Link href={mapHref} aria-label={`${t.navMap} · ${t.viewOnMap}`} onClick={onMapClick}>
+                <MapPinned />
+              </Link>
+            </Button>
+          ) : (
+            <Button key={action} asChild variant="outline" size={rowSize} className={rowBtnClass}>
+              <Link href={mapHref} aria-label={`${t.navMap} · ${t.viewOnMap}`} title={t.viewOnMap} onClick={onMapClick}>
+                <MapPinned data-icon="inline-start" />
+                <span>{t.viewOnMap}</span>
+              </Link>
+            </Button>
+          )
         );
       case "directions":
         if (!directionsUrl) return tiles ? (
@@ -157,7 +166,7 @@ export function RaceActions({
             <span>{t.directions}</span>
           </a>
         ) : layout === "row" ? (
-          <Button key={action} asChild variant="outline" size="icon-sm" tooltip={t.directionsHelp}>
+          <Button key={action} asChild variant="ghost" size="icon-lg" className={BAR_ICON} tooltip={t.directionsHelp}>
             <a href={directionsUrl} target="_blank" rel="noopener noreferrer" aria-label={t.directions} onClick={() => trackEnter("directions")}>
               <Navigation />
             </a>
@@ -193,8 +202,9 @@ export function RaceActions({
           <Button
             key={action}
             type="button"
-            variant="outline"
-            size="icon-sm"
+            variant="ghost"
+            size="icon-lg"
+            className={BAR_ICON}
             tooltip={linkCopied ? t.linkCopied : t.actionShare}
             aria-label={linkCopied ? t.linkCopied : t.shareRace}
             onClick={(e) => {
@@ -253,7 +263,7 @@ export function RaceActions({
     return (
       <div className={className}>
         {way && primary ? null : way}
-        <div className="flex flex-wrap gap-2">
+        <div className={way && primary ? "flex flex-wrap gap-2" : BAR_ICON_ROW}>
           {way && primary ? way : null}
           {buttons}
         </div>

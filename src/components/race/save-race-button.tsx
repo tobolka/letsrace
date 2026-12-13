@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { messagesFor } from "@/lib/i18n/messages";
 import { getSavedRaces, getServerSavedRaces, saveRace, subscribeSavedRaces } from "@/lib/saved-races";
+import { BAR_ICON } from "@/components/shell/bar-icon";
 import { cn } from "@/lib/utils";
 import { localePath } from "@/lib/localized-paths";
 
@@ -58,7 +59,8 @@ export function SaveRaceButton({
       {busy ? <Spinner /> : added ? <CalendarCheck /> : <CalendarPlus />}
     </span>
   );
-  const size = variant === "icon" || variant === "compact" ? "icon-sm" : "default";
+  const size = variant === "compact" ? "icon-lg" : variant === "icon" ? "icon-sm" : "default";
+  const look = variant === "icon" || variant === "compact" ? "ghost" : "outline";
   const buttonLabel = variant === "full" ? label : null;
 
   if (variant === "tile") {
@@ -142,7 +144,7 @@ export function SaveRaceButton({
 
   if (added) {
     return (
-      <Button asChild size={size} variant={variant === "icon" ? "ghost" : "outline"} tooltip={variant === "icon" || variant === "compact" ? label : false} className={cn((variant === "icon" || variant === "compact") && "text-primary", className)}>
+      <Button asChild size={size} variant={look} tooltip={variant === "icon" || variant === "compact" ? label : false} className={cn(variant === "icon" && "text-primary", variant === "compact" && cn(BAR_ICON, "text-primary"), className)}>
         <Link href={localePath(locale, `account`)} aria-label={`${label} — ${raceName}`}>
           {icon}
           {buttonLabel}
@@ -156,11 +158,11 @@ export function SaveRaceButton({
       <Button
         type="button"
         size={size}
-        variant={variant === "icon" ? "ghost" : "outline"}
+        variant={look}
         disabled={busy}
         aria-label={`${label} — ${raceName}`}
         title={label}
-        className={className}
+        className={cn(variant === "compact" && BAR_ICON, className)}
         onClick={async (e) => {
           // Never let a surrounding link or card act on the press.
           e.preventDefault();

@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import Link from "next/link";
-import { ChevronRight, Trophy } from "lucide-react";
+import { ChevronLeft, ChevronRight, Trophy } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
 import { SiteIcon } from "@/components/race/site-media";
 import { BrandBar } from "@/components/shell/section-header";
@@ -212,8 +212,19 @@ export function SeriesCard({ href, name, meta, iconUrl, size = "default" }: {
 export function BrowseHeaderSkeleton({ depth = 2 }: { depth?: number }) {
   return (
     <>
-      <div className="flex h-12 shrink-0 items-center border-b px-4">
-        <BrandMark size="xs" />
+      {/* The bar exactly as the page will draw it, so nothing swaps on arrival: on a
+          phone a page below the top shows the way back where the logo would be,
+          the top shows the small mark. A full logo here flashed on every tap. */}
+      <div className="flex h-12 shrink-0 items-center border-b bg-background/95 px-4">
+        {depth > 1 ? (
+          <span className="-ml-2 inline-flex min-h-11 items-center gap-0.5 pr-2 text-foreground sm:hidden" aria-hidden>
+            <ChevronLeft className="size-[22px] shrink-0" strokeWidth={1.75} />
+            <Skeleton className="h-4 w-20" />
+          </span>
+        ) : (
+          <span className="flex sm:hidden"><BrandMark size="xs" mark="lr" /></span>
+        )}
+        <span className="hidden sm:flex"><BrandMark size="xs" /></span>
       </div>
       <div className="mx-auto flex w-full max-w-3xl items-center gap-2 px-4 pt-4 sm:px-6">
         {Array.from({ length: depth }).map((_, i) => (
