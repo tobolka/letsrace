@@ -221,6 +221,14 @@ it("does not enrich a different race just because it shares a venue, title fragm
   expect(findCatalogueMatch([existing], { ...race, name: "Memorial Jana Novaka", place: "Brno, Česko" })).toBe(existing);
 });
 
+it("matches a portal's postcode-prefixed town to the stored venue and town", () => {
+  const race = { name: "Darmstädter Crossrennen", startDate: "2026-12-13", place: "64285 Darmstadt", countryCode: "DE", disciplines: ["cx"] };
+  const existing = { ...sampleRow("existing"), name: race.name, start_date: race.startDate, disciplines: ["cx"], location: { municipality: "Diatest Velodrom, Darmstadt", country_code: "DE" } };
+  expect(findCatalogueMatch([existing], race)).toBe(existing);
+  expect(findCatalogueMatch([existing], { ...race, place: "691 10 Darmstadt" })).toBe(existing);
+  expect(findCatalogueMatch([existing], { ...race, place: "64285 Bonn" })).toBeNull();
+});
+
 it("requires the full federation id even when the linked id has a common prefix", () => {
   const stored = { ...sampleRow("a"), website_url: "https://rad-net.de/path?ID_Veranstaltung%3D1234" };
   const incoming = { name: "Anderer Name", startDate: stored.start_date, place: "Halle", radNetId: "123" };

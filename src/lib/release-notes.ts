@@ -19,6 +19,17 @@ export type ReleaseNote = {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    date: "2026-12-13",
+    items: {
+      cs: [
+        "Ikony v horní liště a v kartě závodu mají stejnou velikost a lehčí, jednotnou kresbu.",
+      ],
+      en: [
+        "Icons in the top bar and on the race card share one size and a lighter, matching line.",
+      ],
+    },
+  },
+  {
     date: "2026-12-12",
     items: {
       cs: [

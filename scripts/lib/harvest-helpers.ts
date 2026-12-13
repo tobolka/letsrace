@@ -160,7 +160,9 @@ export function findCatalogueMatch(
       const match = assessDuplicate(a, { name: row.name, startDate: row.start_date, endDate: row.end_date,
         countryCode: country, placeText: town, disciplines: row.disciplines });
       const exact = title === key(row.name);
-      const first = key(town), second = key(incoming.place);
+      // Portals prefix the town with its postcode ("64285 Darmstadt", "691 10 Kobylí"); numbers are not the town.
+      const place = (s: string) => key(s).replace(/(?:^| )\d+(?= |$)/g, " ").replace(/ +/g, " ").trim();
+      const first = place(town), second = place(incoming.place);
       if (!first || !second || !(` ${first} `.includes(` ${second} `) || ` ${second} `.includes(` ${first} `))) continue;
       if (exact) score = 100;
       else {

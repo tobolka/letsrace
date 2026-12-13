@@ -155,12 +155,34 @@ export function rotatePracticalLinks(links: string[], attempts: number): string[
   return [...unique.slice(offset), ...unique.slice(0, offset)];
 }
 
+const SEEN_REFRESH_MS = 3 * 24 * 60 * 60 * 1000;
+
+/** True when merging changed no field's value or status (the only things the database stores as change). */
+export function practicalUnchanged(before: PracticalDetails, after: PracticalDetails): boolean {
+  const keys = new Set([...Object.keys(before), ...Object.keys(after)]) as Set<keyof PracticalDetails>;
+  for (const key of keys) {
+    const a = before[key] as { value?: unknown; status?: unknown } | undefined;
+    const b = after[key] as { value?: unknown; status?: unknown } | undefined;
+    if (JSON.stringify(a?.value) !== JSON.stringify(b?.value) || a?.status !== b?.status) return false;
+  }
+  return true;
+}
+
+function seenRecently(lastSeen: string | null | undefined, now = Date.now()): boolean {
+  const at = lastSeen ? Date.parse(lastSeen) : NaN;
+  return Number.isFinite(at) && now - at < SEEN_REFRESH_MS;
+}
+
 export async function savePracticalDetails(eventId: string, revision: string, details: PracticalDetails) {
   const db = createServerSupabase();
-  const { data: stored, error: readError } = await db.from("events").select("practical_details,public_revision").eq("id", eventId).single();
+  const { data: stored, error: readError } = await db.from("events").select("practical_details,public_revision,last_seen_at").eq("id", eventId).single();
   if (readError) throw Error(readError.message);
   if (stored.public_revision !== revision) return { status: "changed" };
-  const parsed = mergePracticalDetails(readPracticalDetails(stored.practical_details), practicalDetailsSchema.parse(details));
+  const current = readPracticalDetails(stored.practical_details);
+  const parsed = mergePracticalDetails(current, practicalDetailsSchema.parse(details));
+  // Daily readers re-read whole calendars. Writing an unchanged race locks and rewrites its row
+  // just to move "last seen", which on a small database adds up to hundreds of writes a day.
+  if (practicalUnchanged(current, parsed) && seenRecently(stored.last_seen_at)) return { status: "saved", changed: [] };
   const { data, error } = await createServerSupabase().rpc("pipeline_save_practical_details", { p_event: eventId, p_expected: revision, p_details: parsed as unknown as Json });
   if (error) throw Error(`Saving practical race facts: ${error.message}`);
   return data as { status: string; changed?: string[]; skipped?: string[] };
@@ -201,6 +223,11 @@ export function regulationsMayBeReplaced(
 /** Links found for a race go where nothing better is stored, unless someone locked them. */
 export async function saveFoundLinks(row: { id: string; website_url?: string | null; regulations_url?: string | null; results_url?: string | null; registration_url?: string | null; practical_details?: unknown }, found: { registration?: string; website?: string; regulations?: string; results?: string }): Promise<number> {
   if (!found.website && !found.regulations && !found.results && !found.registration) return 0;
+  const wanted = (found.registration && !row.registration_url)
+    || (found.website && !sameLink(row.website_url, found.website) && websiteMayBeReplaced(row.website_url))
+    || (found.regulations && regulationsMayBeReplaced(row.regulations_url, found.regulations, row.practical_details))
+    || (found.results && !row.results_url);
+  if (!wanted) return 0;
   const db = createServerSupabase();
   const { data: overrides } = await db.from("event_overrides").select("locked_fields").eq("event_id", row.id).maybeSingle();
   const locked = new Set(overrides?.locked_fields ?? []);

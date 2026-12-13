@@ -25,7 +25,7 @@ export function BrandBar({ href, sticky = false, back, children }: {
             href={back.href}
             className="-ml-2 inline-flex min-h-11 min-w-0 max-w-[70%] items-center gap-0.5 rounded-md pr-2 text-[15px] font-medium text-foreground [-webkit-tap-highlight-color:transparent] active:opacity-60 sm:hidden"
           >
-            <ChevronLeft className="size-6 shrink-0" strokeWidth={2.25} aria-hidden />
+            <ChevronLeft className="size-[22px] shrink-0" strokeWidth={1.75} aria-hidden />
             <span className="truncate">{back.label}</span>
           </Link>
           <span className="hidden sm:flex"><BrandMark href={href} size="xs" /></span>
