@@ -96,7 +96,10 @@ function eventFills(work, base, target) {
   const emptyAgeFill = !isEmpty(work.age_categories) && isEmpty(base.age_categories) && isEmpty(target.age_categories);
   const explicitAgeUpgrade = !isEmpty(work.age_categories) && work.age_confidence === 'explicit'
     && !isEmpty(target.age_categories) && target.age_confidence !== 'explicit' && base.age_confidence !== 'explicit';
-  if (!ageLocked && (emptyAgeFill || explicitAgeUpgrade)) {
+  // The copy keeps the ages it once read. Where the server has decided on them since (a later
+  // reading of the regulations), the older set must not come back over it.
+  const decidedSince = Boolean(target.age_read_at) && !(Date.parse(work.age_read_at) > Date.parse(target.age_read_at));
+  if (!ageLocked && !decidedSince && (emptyAgeFill || explicitAgeUpgrade)) {
     for (const field of AGE_FIELDS) if (!same(work[field], target[field])) { after[field] = work[field]; before[field] = target[field] ?? null; }
   }
   const workSeen = work.last_seen_at ? Date.parse(work.last_seen_at) : NaN;
@@ -139,6 +142,8 @@ function fillPlan(directory, { work = 'letsrace', base = 'letsrace_baseline', ta
   const eventsFrom = database => readRows(query, database, `select ${columns} from public.events where start_date >= current_date and coalesce(event_type, '') <> 'ride'`);
   const [workEvents, baseEvents, targetEvents] = [eventsFrom(work), eventsFrom(base), eventsFrom(target)];
   const targetLocks = readRows(query, target, `select event_id as id, locked_fields from public.event_overrides`);
+  const lastAgeRead = database => readRows(query, database, `select event_id as id, max(created_at) as at from public.event_facts where field in (${AGE_FIELDS.map(f => `'${f}'`).join(',')}) group by event_id`);
+  const [workAges, targetAges] = [lastAgeRead(work), lastAgeRead(target)];
   const changes = [];
   let waiting = 0, races = 0, seenRaces = 0;
   const filled = new Map();
@@ -146,8 +151,8 @@ function fillPlan(directory, { work = 'letsrace', base = 'letsrace_baseline', ta
   const candidates = [];
   for (const [id, row] of workEvents) {
     const held = targetEvents.get(id);
-    const checked = gate ? { ...row, practical_details: confirmedDetails(row.practical_details, gate[id]) } : row;
-    const fill = eventFills(checked, baseEvents.get(id), held && { ...held, locked_fields: targetLocks.get(id)?.locked_fields });
+    const checked = { ...row, age_read_at: workAges.get(id)?.at, ...(gate ? { practical_details: confirmedDetails(row.practical_details, gate[id]) } : {}) };
+    const fill = eventFills(checked, baseEvents.get(id), held && { ...held, age_read_at: targetAges.get(id)?.at, locked_fields: targetLocks.get(id)?.locked_fields });
     if (!fill) continue;
     const keys = Object.keys(fill.after);
     const seenOnly = keys.length === 1 && keys[0] === 'last_seen_at';

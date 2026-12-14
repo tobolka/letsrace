@@ -70,6 +70,14 @@ it("passes deterministic parser methods without an AI gate entry while keeping L
 });
 
 describe("explicit age-category upgrades and locks", () => {
+  it("does not bring its older ages back over a later decision on the server", () => {
+    const server = { ...race, age_categories: ["u15", "elite"], age_confidence: "default", audience: "mixed" };
+    const copy = { ...race, age_categories: ["elite"], age_confidence: "explicit", audience: "adults" };
+    expect(eventFills({ ...copy, age_read_at: "2026-12-09T11:00:00Z" }, server, { ...server, age_read_at: "2026-12-14T08:00:00Z" })).toBeNull();
+    expect(eventFills(copy, server, { ...server, age_read_at: "2026-12-14T08:00:00Z" })).toBeNull();
+    expect(eventFills({ ...copy, age_read_at: "2026-12-15T11:00:00Z" }, server, { ...server, age_read_at: "2026-12-14T08:00:00Z" }).after.age_categories).toEqual(["elite"]);
+  });
+
   it("upgrades non-explicit categories to explicit even when only age_confidence changed", () => {
     const base = { ...race, age_categories: ["u15", "u17"], age_confidence: "default", audience: "youth" };
     const target = { ...base };
@@ -159,6 +167,7 @@ describe("fillPlan", () => {
           return JSON.stringify(dbData[db]);
         }
         if (sql.includes("public.event_overrides")) return "[]";
+        if (sql.includes("max(created_at)")) return "[]";
         if (sql.includes("public.event_facts") && db === "base") return JSON.stringify([ageFactOld.id]);
         if (sql.includes("public.event_facts") && db === "work") return JSON.stringify([ageFactOld, ageFactNew]);
         if (sql.includes("public.event_categories")) return "[]";
