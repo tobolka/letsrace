@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { radsportEventToParsed, type ApiEvent } from "@/lib/watcher/extractors/radsport";
 
@@ -45,4 +46,30 @@ describe("radsport age categories", () => {
 
 it("keeps the source's explicit GRAVEL_RIDE out of competitive race imports", () => {
   expect(radsportEventToParsed(ev({title:"Ronde von Rheinhessen",eventType:"GRAVEL_RIDE",eventDate:"2027-03-27"}))?.eventType).toBe("ride");
+});
+
+describe("public Radsport Events records", () => {
+  function readEvent(id: number): ApiEvent {
+    const file = new URL(`./fixtures/radsport-events/${id}.json`, import.meta.url);
+    return JSON.parse(readFileSync(file, "utf8")) as ApiEvent;
+  }
+
+  it.each([1400, 28027])("skips online vRTF %i even when it lists a Frankfurt address", (id) => {
+    expect(radsportEventToParsed(readEvent(id))).toBeNull();
+  });
+
+  it("keeps the dated Crossmania race and the in-person Warendorf RTF", () => {
+    expect(radsportEventToParsed(readEvent(26694))).toMatchObject({
+      name: "Crossmania Series #5 - Berlin Karlshorst",
+      startDate: "2026-12-20",
+      placeText: "Trabrennbahn Karlshorst, Berlin",
+      discipline: ["cx"],
+    });
+    expect(radsportEventToParsed(readEvent(26781))).toMatchObject({
+      name: "RTF - Rund um den Münsterländer Bauerndom - TMT",
+      startDate: "2027-03-07",
+      placeText: "Gesamtschule, Warendorf",
+      eventType: "ride",
+    });
+  });
 });

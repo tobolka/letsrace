@@ -168,6 +168,9 @@ export function radsportEventToParsed(ev: ApiEvent): ParsedEvent | null {
   if (!ev.title || !ev.eventDate) return null;
   if (ev.cancelled || ev.active === false) return null;
   if (ev.status && ev.status.toUpperCase() !== "PUBLISHED") return null;
+  const type = (ev.eventType || "").toUpperCase().replace(/[\s-]+/g, "_");
+  // Virtual tours can list the federation office as their venue.
+  if (type === "VIRTUELLE_RTF") return null;
   const startDate = ev.eventDate.slice(0, 10);
   const cats = (ev.distances ?? [])
     .flatMap((d) => {
@@ -183,7 +186,6 @@ export function radsportEventToParsed(ev: ApiEvent): ParsedEvent | null {
 
   const detailUrl = `https://radsport-events.de/events/${ev.id}`;
   const organizer = (ev.organizerUrl || "").trim() || undefined;
-  const type = (ev.eventType || "").toUpperCase().replace(/[\s-]+/g, "_");
   const ride = radsportRideJudgement(ev);
 
   return {
