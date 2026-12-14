@@ -70,6 +70,13 @@ it("passes deterministic parser methods without an AI gate entry while keeping L
 });
 
 describe("explicit age-category upgrades and locks", () => {
+  it("never sends ages from another source over ages read from the regulations", () => {
+    const server = { ...race, age_categories: ["u15"], age_confidence: "default", audience: "youth", age_method: "regulation_categories", age_read_at: "2026-12-10T00:00:00Z" };
+    const copy = { ...race, age_categories: ["elite"], age_confidence: "explicit", audience: "adults", age_method: "watcher_update_v2", age_read_at: "2026-12-12T00:00:00Z" };
+    expect(eventFills(copy, server, server)).toBeNull();
+    expect(eventFills({ ...copy, age_method: "regulation_ages" }, server, server).after.age_categories).toEqual(["elite"]);
+  });
+
   it("does not bring its older ages back over a later decision on the server", () => {
     const server = { ...race, age_categories: ["u15", "elite"], age_confidence: "default", audience: "mixed" };
     const copy = { ...race, age_categories: ["elite"], age_confidence: "explicit", audience: "adults" };

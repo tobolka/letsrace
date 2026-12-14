@@ -17,6 +17,7 @@ type Row = {
   series_id: string | null;
   age_categories: string[] | null;
   age_confidence: string | null;
+  facts?: unknown;
   disciplines: string[] | null;
   class_label: string | null;
   uci_class: string | null;
@@ -25,7 +26,7 @@ type Row = {
 };
 
 const COLUMNS =
-  "id, name, start_date, updated_at, overrides:event_overrides(locked_fields), series_id, age_categories, age_confidence, disciplines, class_label, uci_class, website_url, location:locations(lat, lng, country_code, municipality)";
+  "id, name, start_date, updated_at, overrides:event_overrides(locked_fields), facts:event_facts(field,method), series_id, age_categories, age_confidence, disciplines, class_label, uci_class, website_url, location:locations(lat, lng, country_code, municipality)";
 
 async function readRange(from: string, to: string): Promise<Row[]> {
   const supabase = createServerSupabase();
@@ -49,6 +50,12 @@ async function readRange(from: string, to: string): Promise<Row[]> {
 
 function addDays(iso: string, days: number): string {
   return new Date(Date.parse(`${iso}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** The edition's own regulations outrank anything last year's race knew. */
+export function agesFromOwnRegulations(event: { facts?: unknown }): boolean {
+  const facts = (event.facts as { field: string; method: string | null }[] | null | undefined) ?? [];
+  return facts.some((fact) => fact.field === "age_categories" && /^regulation_/.test(fact.method ?? ""));
 }
 
 /**
@@ -90,7 +97,7 @@ export async function carryForwardFromPreviousEditions(opts?: {
 
     const patch: Update<"events"> = {};
     const hasAges = (ev.age_categories ?? []).length > 0;
-    if ((prev.age_categories ?? []).length && prev.age_confidence === "explicit" && (!hasAges || ev.age_confidence === "default")) {
+    if ((prev.age_categories ?? []).length && prev.age_confidence === "explicit" && (!hasAges || ev.age_confidence === "default") && !(hasAges && agesFromOwnRegulations(ev))) {
       patch.age_categories = prev.age_categories ?? [];
       patch.age_confidence = "previous";
       patch.audience = audienceFromAgeCategories(prev.age_categories as AgeCategory[]);

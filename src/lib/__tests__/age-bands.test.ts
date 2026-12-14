@@ -160,3 +160,12 @@ describe("class names read from regulations", () => {
     expect(one("Start 08:30-09:40")).toEqual([]);
   });
 });
+
+describe("Czech 'od … do …' ranges", () => {
+  it("reads children from 10 to 15 without adding younger classes", () => {
+    const ages = ageCategoriesFromList([{ name: "děti od 10 do 15 let – 200 Kč předem" }]);
+    expect(ages).toContain("u15");
+    expect(ages).not.toContain("u7");
+    expect(ages).not.toContain("u9");
+  });
+});
