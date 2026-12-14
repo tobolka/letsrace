@@ -16,6 +16,7 @@ async function main() {
   for (const [key, value] of Object.entries(parse(readFileSync(".env.local")))) process.env[key] ??= value;
   const apply = process.argv.includes("--apply");
   const out = process.argv.find((a) => a.startsWith("--out="))?.slice(6);
+  const { agesFromOwnRegulations } = await import("../src/lib/catalog/previous-edition");
   const { isInternationalLevel, audienceFromAgeCategories, AGE_CATEGORIES } = await import("../src/lib/taxonomy");
   const { regulationAges } = await import("../src/lib/catalog/practical-ages");
   const { createServerSupabase } = await import("../src/lib/supabase/server");
@@ -23,11 +24,11 @@ async function main() {
   const today = new Date().toISOString().slice(0, 10);
   type Row = { id: string; slug: string; name: string; start_date: string; level: string | null; age_categories: string[] | null; age_confidence: string | null; public_revision: string;
     practical_details: Record<string, never> | null; overrides: { locked_fields: string[] | null } | null; categories: { name: string | null; age_max: number | null }[];
-    facts: { quote: string | null; created_at: string }[] };
+    facts: { quote: string | null; method: string | null; created_at: string }[] };
   const rows: Row[] = [];
   for (let from = 0; ; from += 1000) {
     const { data, error } = await db.from("events")
-      .select("id,slug,name,start_date,level,age_categories,age_confidence,public_revision,practical_details,overrides:event_overrides(locked_fields),categories:event_categories(name,age_max),facts:event_facts(field,quote,created_at)")
+      .select("id,slug,name,start_date,level,age_categories,age_confidence,public_revision,practical_details,overrides:event_overrides(locked_fields),categories:event_categories(name,age_max),facts:event_facts(field,quote,method,created_at)")
       .eq("facts.field", "age_categories").is("merged_into_id", null).gte("start_date", today).overlaps("age_categories", KIDS)
       .order("start_date").order("id").range(from, from + 999).returns<Row[]>();
     if (error) throw Error(error.message);
@@ -41,6 +42,8 @@ async function main() {
     stats.international++;
     const locked = r.overrides?.locked_fields ?? [];
     if (locked.some((f) => ["age_categories", "age_confidence", "audience", "categories"].includes(f))) { stats.locked++; continue; }
+    // Classes read from the race's own regulations are not a guess to clean up.
+    if (agesFromOwnRegulations(r)) { stats.kept++; continue; }
     const regs = regulationAges(r.practical_details, Number(r.start_date.slice(0, 4)));
     const lastQuote = [...r.facts].sort((a, b) => b.created_at.localeCompare(a.created_at))[0]?.quote ?? "";
     const evidence = regs?.ages.some((a) => KIDS.includes(a)) ? "propozice"

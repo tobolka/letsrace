@@ -1,3 +1,4 @@
+import { agesFromOwnRegulations } from "@/lib/catalog/previous-edition";
 import { askJson, llmSpent, LlmUnavailable, HAIKU } from "@/lib/llm/anthropic";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { clearProbe, recentlyProbed, recordProbe } from "@/lib/catalog/probes";
@@ -98,7 +99,7 @@ export async function fillAgesWithModel(opts?: {
   for (let from = 0; targets.length < max; from += PAGE) {
     let q = supabase
       .from("events")
-      .select("id, name, start_date, regulations_url, website_url, age_categories, location:locations(municipality)")
+      .select("id, name, start_date, regulations_url, website_url, age_categories, location:locations(municipality), facts:event_facts(field,method)")
       .eq("visibility", "public")
       .is("merged_into_id", null)
       .in("status", [...ACTIVE_EVENT_STATUSES])
@@ -113,7 +114,7 @@ export async function fillAgesWithModel(opts?: {
     const rows = data ?? [];
     for (const r of rows) {
       if (skip.has(r.id) && !opts?.ids?.length) continue;
-      if (CHAMPIONSHIP.test(r.name)) continue;
+      if (CHAMPIONSHIP.test(r.name) || agesFromOwnRegulations(r)) continue;
       // An aggregator's page lists many races; it cannot state this one's classes.
       const web = r.website_url && !/rideandrest\.net|odjazd\.pl|kalendarzrowerowy|sumator|eventivsport|radsport-events|granfondoguide/i.test(r.website_url) ? r.website_url : null;
       const regs = isRegulationsUrl(r.regulations_url) ? r.regulations_url : null;
