@@ -4,7 +4,7 @@ import * as cheerio from "cheerio";
 import type { ParsedEvent } from "@/lib/domain";
 import { extractJsonLdEvents } from "@/lib/watcher/extractors/jsonld";
 import { extractGenericFeeds } from "@/lib/watcher/extractors/generic-feeds";
-import { extractWithAdapter } from "@/lib/watcher/extractors/adapters";
+import { extractWithAdapter, isWholeCalendarHost } from "@/lib/watcher/extractors/adapters";
 import { extractGeneric } from "@/lib/watcher/extractors/generic";
 import { attachRegulationsUrl } from "@/lib/watcher/regulations-url";
 import { scoreDuplicate, datesCompatible, DEDUP_THRESHOLD, hasIdentityConflict } from "@/lib/dedup";
@@ -95,7 +95,7 @@ async function extractEventsRaw(url: string, html: string, opts?: ExtractOptions
   const adapted = await extractWithAdapter(host, url, html);
   if (adapted) {
     return {
-      events: attachRegulationsUrl(url, html, adapted.events),
+      events: isWholeCalendarHost(host) ? adapted.events : attachRegulationsUrl(url, html, adapted.events),
       strategy: adapted.strategy,
       childUrls: [...new Set(adapted.events.flatMap((e) => e.childUrls ?? []))],
       confidence: adapted.events.length
@@ -150,10 +150,7 @@ async function extractEventsRaw(url: string, html: string, opts?: ExtractOptions
       try {
         const read = await extractWithLlm(url, html, opts);
         const combined = combineExtractedEvents(generic, read.events);
-        // A general regulations directory is not the rules of every race.
-        const oneSeries = combined.length > 0 && Boolean(combined[0].seriesName)
-          && combined.every(e => e.seriesName === combined[0].seriesName);
-        const events = combined.length <= 1 || oneSeries ? attachRegulationsUrl(url, html, combined) : combined;
+        const events = attachRegulationsUrl(url, html, combined);
         return { events, strategy: "generic+llm", childUrls: read.childUrls,
           confidence: events.length ? Math.min(...events.map(e => e.confidence)) : 0,
           complete: !read.truncated, issues: read.issues, usage: read.usage,

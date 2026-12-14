@@ -172,11 +172,21 @@ export function preferRegulationsUrl(
   return b;
 }
 
-export function attachRegulationsUrl<T extends { regulationsUrl?: string }>(
+/**
+ * A link found somewhere on a page belongs to a race only when the page is about
+ * that one race, or about one series whose rules all its races share. On a
+ * calendar it is some other race's document: one Choceň PDF reached 138 races
+ * from the mtbs.cz calendar this way. Rows that carry their own link keep it.
+ */
+export function attachRegulationsUrl<T extends { regulationsUrl?: string; seriesName?: string }>(
   pageUrl: string,
   html: string,
   events: T[],
 ): T[] {
+  if (events.length > 1) {
+    const series = events[0]?.seriesName;
+    if (!series || !events.every((e) => e.seriesName === series)) return events;
+  }
   const found = findRegulationsUrl(pageUrl, html);
   if (!found) return events;
   return events.map((e) => (e.regulationsUrl ? e : { ...e, regulationsUrl: found }));
