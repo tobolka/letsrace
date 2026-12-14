@@ -217,4 +217,13 @@ describe("age classes from the regulations", () => {
     expect(patch?.age_categories).toContain("kids");
     expect(patch?.age_confidence ?? "default").toBe("default");
   });
+
+  it("does not take Kolo pro život's bike types and children's races for the classes (Beroun)", () => {
+    const tags = list("categories", ["Horská kola", "Elektrokola", "Dětské závody"], 2027);
+    const fees = list("fees", ["Děti - přihlášeny zdarma na trasu D - Family jízda"], 2027);
+    expect(regulationAges({ ...tags, ...fees }, 2027)).toBeNull();
+    expect(regulationAges(tags, 2027)).toBeNull();
+    const read = regulationAges({ ...tags, ...list("schedule", ["Junioři", "Muži"], 2027) }, 2027);
+    expect(read?.ownList).toBe(false);
+  });
 });

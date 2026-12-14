@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { editionYearSupported, fileStatesEdition, isNotCycling, parseValueJson, isOwnDocument, quoteContainsDate, resolvePracticalEvidence, verifyPracticalExtraction } from "@/lib/catalog/practical-extraction";
+import { editionYearSupported, fileStatesEdition, isNotCycling, parseValueJson, isOwnDocument, quoteContainsDate, resolvePracticalEvidence, verifyPracticalExtraction, programmeFromEarlierEdition, isBikeTypeList } from "@/lib/catalog/practical-extraction";
 import { practicalDetailsForEvent, readPracticalDetails } from "@/lib/practical-details";
 const url = "https://club.test/race-2027";
 const identity = "JBC 4X Revelations";
@@ -280,4 +280,29 @@ it("reads the Czech dash price as crowns, but not the Slovak one", () => {
   const fee = (line: string) => verifyPracticalExtraction({ facts: { fees: fact([{ label: line.split(":")[0]!, amount: 250, currency: "CZK" }], line) } }, { ...context, documents: [{ url, text: `${edition}\n${line}`, links: [] }] }).details.fees;
   expect(fee("STARTOVNÉ: 250,- (v ceně občerstvení)")?.value[0]!.amount).toBe(250);
   expect(fee("ŠTARTOVNÉ: 250,- (v cene občerstvenie)")).toBeUndefined();
+});
+
+describe("Kolo pro život race pages", () => {
+  const page = "https://www.kolopro.cz/https-www-kolopro-cz-zavody/beroun/";
+  const tags = "AKCE PRO:\n\nHorská kola\n\nElektrokola\n\nDětské závody";
+  const note = "Harmonogram\n\nHarmonogram je uveden na základě závodu ze sezony 2026, může být upraven:\n\nSOBOTA:\n\n10:00 Start trasa B";
+  const doc = { url: page, text: `Bikemaraton Beroun\nDATUM: 24. 4. 2027\n${tags}\n${note}`, links: [] };
+  const read = (field: string, value: unknown, quote: string) => verifyPracticalExtraction({ facts: { [field]: { value, quote, source_url: page, identity_quote: "", edition_quote: "", status: "current" } } }, { name: "Bikemaraton Beroun", startDate: "2027-04-24", documents: [doc], documentSettled: true });
+  it("does not store bike types and children's races as categories", () => {
+    const out = read("categories", ["Horská kola", "Elektrokola", "Dětské závody"].map(label => ({ label, sourceQuote: label })), tags);
+    expect(out.details.categories).toBeUndefined();
+    expect(out.reasons.categories).toBe("bike_types_not_classes");
+    expect(isBikeTypeList(["Dětské závody"])).toBe(false);
+    expect(isBikeTypeList(["Elektrokola", "Muži 19–29"])).toBe(false);
+  });
+  it("does not store a timetable the page says is last season's", () => {
+    const out = read("schedule", [{ label: "Start trasa B", date: "2027-04-24", time: "10:00", sourceQuote: "10:00 Start trasa B" }], note);
+    expect(out.details.schedule).toBeUndefined();
+    expect(out.reasons.schedule).toBe("not_this_edition");
+  });
+  it("leaves this edition's timetable alone", () => {
+    expect(programmeFromEarlierEdition("Harmonogram závodu 2027 podle propozic 2027: 10:00 start", 2027)).toBe(false);
+    expect(programmeFromEarlierEdition("Harmonogram. Loňský vítěz startuje v 10:00.", 2027)).toBe(false);
+    expect(programmeFromEarlierEdition("Časový harmonogram vychází z loňského ročníku.", 2027)).toBe(true);
+  });
 });

@@ -1,0 +1,64 @@
+{
+  "source": "https://www.facebook.com/Koloprozivot",
+  "facebook": "https://www.facebook.com/Koloprozivot",
+  "series": "kolo-pro-zivot",
+  "races": [
+    {
+      "start": "2027-04-24",
+      "name": "Bikemaraton Beroun",
+      "quote": "Termínová listina 2027: 24/4 Bikemaraton Beroun",
+      "update": "bikemaraton-beroun-2027",
+      "regulationsUrl": "https://www.kolopro.cz/https-www-kolopro-cz-zavody/beroun/"
+    },
+    {
+      "start": "2027-05-15",
+      "name": "Oderská mlýnice",
+      "quote": "Termínová listina 2027: 15/5 Oderská Mlýnice",
+      "update": "oderska-mlynice-2027",
+      "regulationsUrl": "https://www.kolopro.cz/https-www-kolopro-cz-zavody/oderska-mlynice/"
+    },
+    {
+      "start": "2027-05-22",
+      "name": "Mladá Boleslav Tour",
+      "quote": "Termínová listina 2027: 22/5 Mladá Boleslav Tour",
+      "update": "mlada-boleslav-tour-2027",
+      "regulationsUrl": "https://www.kolopro.cz/https-www-kolopro-cz-zavody/mlada-boleslav-tour/"
+    },
+    {
+      "start": "2027-06-26",
+      "name": "Bikemaraton Drásal",
+      "quote": "Termínová listina 2027: 26/6 Bikemaraton Drásal",
+      "update": "bikemaraton-drasal-2027",
+      "regulationsUrl": "https://www.kolopro.cz/https-www-kolopro-cz-zavody/bikemaraton-drasal-27-06/"
+    },
+    {
+      "start": "2027-08-14",
+      "name": "Manitou Železné hory",
+      "quote": "Termínová listina 2027: 14/8 Manitou Železné hory",
+      "update": "manitou-zelezne-hory-2027",
+      "regulationsUrl": "https://www.kolopro.cz/https-www-kolopro-cz-zavody/manitou-zelezne-hory/"
+    },
+    {
+      "start": "2027-09-04",
+      "name": "Znojmo Burčák Tour",
+      "quote": "Termínová listina 2027: 4-5/9 Znojmo Burčák Tour",
+      "update": "znojmo-burcak-tour-2027",
+      "regulationsUrl": "https://www.kolopro.cz/https-www-kolopro-cz-zavody/znojmo-burcak-tour-5-6-9/",
+      "end": "2027-09-05"
+    },
+    {
+      "start": "2027-09-11",
+      "name": "Soumar Trophy Prachatice",
+      "quote": "Termínová listina 2027: 11/9 Soumar Trophy Prachatice",
+      "update": "soumar-trophy-prachatice-2027",
+      "regulationsUrl": "https://www.kolopro.cz/https-www-kolopro-cz-zavody/soumar-trophy-prachatice/"
+    },
+    {
+      "start": "2027-09-25",
+      "name": "Ralsko MTB Tour",
+      "quote": "Termínová listina 2027: 25/9 Ralsko Bike Tour",
+      "update": "ralsko-mtb-tour-2027",
+      "regulationsUrl": "https://www.kolopro.cz/https-www-kolopro-cz-zavody/ralsko-mtb-tour-26-9/"
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 import { createServerSupabase } from "@/lib/supabase/server";
 import { ACTIVE_EVENT_STATUSES } from "@/lib/event-visibility";
 import { ageCategoriesFromList } from "@/lib/age-bands";
+import { isBikeTypeList } from "@/lib/catalog/practical-extraction";
 import { parseContestCategories } from "@/lib/watcher/extractors/contest-categories";
 import { AGE_CATEGORIES, audienceFromAgeCategories, type AgeCategory } from "@/lib/taxonomy";
 
@@ -58,12 +59,16 @@ export function regulationAges(details: Record<string, Field> | null, refYear: n
     if (field.editionYear && field.editionYear !== refYear) return [];
     return field.value.filter((item) => item.label);
   };
-  const all = [...current("categories"), ...current("fees"), ...current("schedule")];
+  // A stored block of bike types is not the race's class list, whoever read it.
+  const tagList = isBikeTypeList(current("categories").map((item) => item.label!));
+  const lines = tagList ? [] : current("categories");
+  const all = [...lines, ...current("fees"), ...current("schedule")];
   if (!all.length) return null;
   const found = new Set<AgeCategory>();
   for (const item of all) for (const age of agesOf(item, refYear)) found.add(age);
+  // Beside such a block the adults ride by route; a free children's entry alone does not make it a children's race.
+  if (tagList && [...found].every((age) => KIDS.includes(age))) return null;
   const listed = new Set<AgeCategory>();
-  const lines = current("categories");
   for (const item of lines) for (const age of agesOf(item, refYear)) listed.add(age);
   const names = (group: AgeCategory[]) => group.some((age) => listed.has(age));
   // A class table, understood line by line: several lines, every one placed on our list. One or two lines

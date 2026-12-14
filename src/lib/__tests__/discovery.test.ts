@@ -203,6 +203,14 @@ describe("independent discovery", () => {
     const activeByHost = new Map<string, number>();
     const maxByHost = new Map<string, number>();
 
+    // Claims go through the on-disk queue, which on a slow runner takes longer than any
+    // fixed fetch delay. Hold the first fetches until four are in flight instead of timing it.
+    let allInFlight!: () => void;
+    const fourInFlight = new Promise<void>(resolve => {
+      const giveUp = setTimeout(resolve, 3_000);
+      allInFlight = () => { clearTimeout(giveUp); resolve(); };
+    });
+
     const deps: DiscoveryDependencies = {
       search: async () => ({ urls: [], hints: [], searches: 0, costUsd: 0, raw: [] }),
       fetch: async url => {
@@ -212,6 +220,8 @@ describe("independent discovery", () => {
         const hostActive = (activeByHost.get(host) ?? 0) + 1;
         activeByHost.set(host, hostActive);
         maxByHost.set(host, Math.max(maxByHost.get(host) ?? 0, hostActive));
+        if (activeGlobal === 4) allInFlight();
+        await fourInFlight;
         await new Promise(resolve => setTimeout(resolve, 60));
         activeByHost.set(host, (activeByHost.get(host) ?? 1) - 1);
         activeGlobal--;

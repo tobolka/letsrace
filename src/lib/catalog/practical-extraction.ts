@@ -87,6 +87,30 @@ export function resolvePracticalEvidence(raw: unknown, documents: PracticalDocum
 const rawFact = z.object({ value: z.unknown(), source_url: publicLink, quote: z.string().min(8).max(100_000), identity_quote: z.string().max(100_000).default(""), edition_quote: z.string().max(100_000).default(""), status: z.enum(["current", "year_neutral"]) });
 const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
 const contains = (text: string, value: string) => fold(text).includes(fold(value));
+const BIKE_TYPE = /^(?:(?:horska|silnicni|gravel|trekingova|krosova|detska) kola|elektrokola|e-?bikes?|mtb|gravel)$/;
+/**
+ * "AKCE PRO: Horská kola, Elektrokola, Dětské závody" (kolopro.cz) says what the event is for. Bike types,
+ * alone or with a "children's races" line, are not the race's classes: the adults are in none of them.
+ */
+export function isBikeTypeList(labels: string[]): boolean {
+  const lines = labels.map(label => fold(label));
+  return lines.some(line => BIKE_TYPE.test(line)) && lines.every(line => BIKE_TYPE.test(line) || /^detske zavody$/.test(line));
+}
+
+const EARLIER_PROGRAMME = [
+  /(?:harmonogram|\bprogram\b|casovy (?:plan|rozpis))[^.!?]{0,100}?(?:na zaklade|podle|\bdle\b|prevzat\w*|vychazi z)[^.!?]{0,60}?(?:\b(20\d{2})\b|lonsk|\bloni\b|minuleho|minulorocn|predchozi)/,
+  /(?:schedule|programme|timetable)[^.!?]{0,80}?(?:based on|taken from|same as)[^.!?]{0,60}?(?:\b(20\d{2})\b|last year|previous (?:year|edition))/,
+  /(?:zeitplan|programm)\b[^.!?]{0,100}?(?:vorjahr|letzten jahr)/,
+  /harmonogram[^.!?]{0,100}?(?:ubieglorocz|zeszlorocz|z poprzedniej edycji)/,
+];
+/** The document itself says its timetable is an earlier edition's ("uveden na základě závodu ze sezony 2026"). */
+export function programmeFromEarlierEdition(text: string, year: number): boolean {
+  const folded = fold(text);
+  return EARLIER_PROGRAMME.some(pattern => {
+    const match = pattern.exec(folded);
+    return Boolean(match && !(match[1] && Number(match[1]) >= year));
+  });
+}
 const decodedUrl = (url: string) => { try { return decodeURIComponent(url); } catch { return url; } };
 const numberIn = (text: string, value: number) => new RegExp(`(?:^|[^\\d])${String(value).replace(".", "[.,]")}${Number.isInteger(value) ? "" : "0*"}(?:[^\\d]|$)`).test(text.replace(/(\d)[.\s\u00a0‘’'`](?=\d{3}(?:\D|$))/g, "$1"));
 
@@ -310,8 +334,10 @@ export function verifyPracticalExtraction(raw: unknown, context: { name: string;
         const isRoute = /\d\s*km\b|percorso|strecke|tras[ay]\b|\bctf\b|\brtf\b/i.test(v.label);
         return itemDoc && rowDocumentOK(itemDoc) && q.length >= 3 && contains(itemDoc.text, q) && (labelSupported(q, v.label) || contains(itemDoc.text, v.label)) && years.every(y => q.includes(y)) && !isNotCycling(v.label) && !isRoute;
       }).map(v => ({ ...v, sourceQuote: storedQuote(v.sourceQuote ?? fact.quote, v.label), sourceUrl: v.sourceUrl ?? doc.url, checkedAt: context.now ?? new Date().toISOString() }));
+      if (isBikeTypeList(rows.map(row => row.label))) { refuse(key, "bike_types_not_classes"); continue; }
       value.data = rows; supported = rows.length > 0;
     } else if (field === "schedule") {
+      if (programmeFromEarlierEdition(doc.text, year)) { refuse(key, "not_this_edition"); continue; }
       const rows = practicalValueSchemas.schedule.parse(value.data).flatMap(v => {
         const itemDoc = context.documents.find(d => d.url === (v.sourceUrl ?? doc.url));
         const q = v.sourceQuote ?? fact.quote;
