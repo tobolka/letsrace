@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { getPublicSeriesRow, listEvents } from "@/lib/events";
 import { eventPagePath } from "@/lib/event-url";
 import { sortEvents } from "@/lib/geo/distance";
@@ -31,18 +32,34 @@ export default async function EmbedRacesPage({ searchParams }: Props) {
   const dark = theme === "dark";
   const today = todayPragueIso();
 
-  const [rawEvents, seriesRow] = await Promise.all([
-    listEvents({
-      dateFrom: today,
-      countryCodes: countries.length ? countries : undefined,
-      disciplines: disciplines.length ? disciplines : undefined,
-      ageCategories: categories.length ? categories : undefined,
-      levels: levels.length ? levels : undefined,
-      seriesSlug: series,
-      q,
-    }),
-    series ? getPublicSeriesRow(series) : Promise.resolve(null),
-  ]);
+  const loadEmbedData = unstable_cache(
+    async () =>
+      Promise.all([
+        listEvents({
+          dateFrom: today,
+          countryCodes: countries.length ? countries : undefined,
+          disciplines: disciplines.length ? disciplines : undefined,
+          ageCategories: categories.length ? categories : undefined,
+          levels: levels.length ? levels : undefined,
+          seriesSlug: series,
+          q,
+        }),
+        series ? getPublicSeriesRow(series) : Promise.resolve(null),
+      ]),
+    [
+      "embed-races",
+      today,
+      countries.join(","),
+      disciplines.join(","),
+      categories.join(","),
+      levels.join(","),
+      series ?? "",
+      q ?? "",
+    ],
+    { revalidate: 900 },
+  );
+
+  const [rawEvents, seriesRow] = await loadEmbedData();
 
   const filtered = rawEvents
     .filter((event) => event.startDate >= today)

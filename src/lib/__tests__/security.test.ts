@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { clientIp } from "@/lib/security";
 import { zipEntries } from "@/lib/catalog/regulation-ages";
 import { shouldHideFromMap } from "@/lib/event-visibility";
+import { parseWeekdays } from "@/lib/plan-prefs";
 
 function makeZip(entries: { name: string; data: Buffer; declaredSize?: number }[]): Uint8Array {
   const localParts: Buffer[] = [];
@@ -74,5 +75,13 @@ describe("zipEntries bomb guard", () => {
 describe("shouldHideFromMap", () => {
   it("hides admin-only tbc events", () => {
     expect(shouldHideFromMap("Spring Cup 2027", "tbc", "public")).toBe(true);
+  });
+});
+
+describe("parseWeekdays", () => {
+  it("deduplicates and bounds huge duplicate weekday arrays", () => {
+    const huge = Array.from({ length: 100_000 }, () => 6);
+    expect(parseWeekdays(huge)).toEqual([6]);
+    expect(parseWeekdays([1, 2, 2, 3, 7, 9, 0, "5"])).toEqual([1, 2, 3, 7, 5]);
   });
 });

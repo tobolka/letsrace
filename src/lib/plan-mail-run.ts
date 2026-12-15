@@ -504,10 +504,11 @@ export async function runWeeklyDigest(now = new Date()) {
       attendance: attByUser.get(userId) ?? [],
     });
     const upcoming = plans.filter((p) => p.event.startDate >= today);
+    const busyWeekdays = parseWeekdays(user.busy_weekdays);
     const nearbyHits: DigestNearby[] = [];
-    for (const alert of alertsByUser.get(userId) ?? []) {
+    for (const alert of (alertsByUser.get(userId) ?? []).slice(0, 20)) {
       for (const event of candidates) {
-        const hit = matchAlert(alert, event, today, parseWeekdays(user.busy_weekdays));
+        const hit = matchAlert(alert, event, today, busyWeekdays);
         if (!hit) continue;
         nearbyHits.push({
           id: hit.event.id,
@@ -525,7 +526,7 @@ export async function runWeeklyDigest(now = new Date()) {
     );
     const digest = buildWeeklyDigest({
       plans: upcoming,
-      busyWeekdays: parseWeekdays(user.busy_weekdays),
+      busyWeekdays,
       blockedDays: blockedByUser.get(user.id as string) ?? new Set<string>(),
       nearby,
       now,

@@ -121,25 +121,36 @@ export function pageNeedsOcr(text: string): boolean {
   return broken / compact.length > 0.1;
 }
 
-export async function pdfText(bytes: Uint8Array): Promise<string> {
+const MAX_PDF_PAGES = 40;
+const MAX_PDF_OCR_PAGES = 15;
+
+export async function pdfText(bytes: Uint8Array, opts?: { maxPages?: number }): Promise<string> {
   const { extractText, getDocumentProxy } = await import("unpdf");
+  const maxPages = opts?.maxPages ?? MAX_PDF_PAGES;
   // Broken embedded fonts make pdf.js print one "Warning:" line per glyph.
   // The text still extracts; only real failures should reach the log.
   // pdf.js takes the bytes away, and the picture reader may still need them.
   const pdf = await getDocumentProxy(bytes.slice(), { verbosity: 0 });
-  const { text } = await extractText(pdf, { mergePages: false });
-  const pages = Array.isArray(text) ? text : [text];
-  const pictured = await pagesWithLargePictures(pdf, pages.length).catch(() => new Set<number>());
-  const toRead = pages.flatMap((page, index) => pageNeedsOcr(page) || pictured.has(index + 1) ? [index + 1] : []);
-  if (!toRead.length) return pages.join("\n\n");
-  const { pdfPagesText } = await import("@/lib/catalog/document-ocr");
-  // Without the picture reader the document is still worth what its text pages hold.
-  const read = await pdfPagesText(bytes, toRead).catch(() => new Map<number, string>());
-  return pages.map((page, index) => {
-    const seen = read.get(index + 1);
-    if (!seen || pageNeedsOcr(seen)) return page;
-    return pageNeedsOcr(page) ? seen : withWhatPicturesAdd(page, seen);
-  }).join("\n\n");
+  try {
+    if (pdf.numPages > maxPages) return "";
+    const { text } = await extractText(pdf, { mergePages: false });
+    const pages = Array.isArray(text) ? text : [text];
+    const pictured = await pagesWithLargePictures(pdf, pages.length).catch(() => new Set<number>());
+    const toRead = pages
+      .flatMap((page, index) => (pageNeedsOcr(page) || pictured.has(index + 1) ? [index + 1] : []))
+      .slice(0, MAX_PDF_OCR_PAGES);
+    if (!toRead.length) return pages.join("\n\n");
+    const { pdfPagesText } = await import("@/lib/catalog/document-ocr");
+    // Without the picture reader the document is still worth what its text pages hold.
+    const read = await pdfPagesText(bytes, toRead).catch(() => new Map<number, string>());
+    return pages.map((page, index) => {
+      const seen = read.get(index + 1);
+      if (!seen || pageNeedsOcr(seen)) return page;
+      return pageNeedsOcr(page) ? seen : withWhatPicturesAdd(page, seen);
+    }).join("\n\n");
+  } finally {
+    await (pdf as { destroy?: () => Promise<void> }).destroy?.().catch(() => undefined);
+  }
 }
 
 /** Word puts tables and programmes into PDFs as pictures on pages that otherwise have text. */

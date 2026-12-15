@@ -51,20 +51,26 @@ const ROOT_ROUTES = new Set(["docs", "auth", "race-card", "opengraph-image", "em
 
 function isAccountPath(pathname: string): boolean {
   const [, locale, section] = pathname.split("/");
+  if (locale === "auth") return true;
   if (!locale || !locales.includes(locale as Locale)) return false;
-  return section === "account" || section === SECTION_SLUGS[locale as Locale].account;
+  return section === "auth" || section === "account" || section === SECTION_SLUGS[locale as Locale].account;
 }
 
 /**
  * Public pages are the same for every visitor. Hold them on the CDN so
- * crawlers do not pull a fresh copy from compute on every pass. Accounts stay
- * private; map deep links rewrite to a request-time redirect helper.
+ * crawlers do not pull a fresh copy from compute on every pass. Accounts and
+ * auth routes stay private; map deep links rewrite to a request-time redirect helper.
  */
 function holdOnCdn(response: NextResponse, request: NextRequest) {
   if (request.method !== "GET" && request.method !== "HEAD") return response;
   if (request.headers.has("x-middleware-prefetch")) return response;
   const { pathname } = request.nextUrl;
-  if (isAccountPath(pathname) || pathname.includes("/map-entry")) {
+  if (isAccountPath(pathname)) {
+    response.headers.set("Cache-Control", "private, no-store");
+    response.headers.set("CDN-Cache-Control", "no-store");
+    return response;
+  }
+  if (pathname.includes("/map-entry")) {
     return response;
   }
   const isEntry = isHomepage(pathname) || locales.some((locale) =>
