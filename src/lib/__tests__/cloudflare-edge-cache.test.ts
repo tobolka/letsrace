@@ -156,4 +156,30 @@ describe("cloudflare edge cache guard", () => {
     });
     expect(edgeSeconds(notFoundWithCookie)).toBe(0);
   });
+
+  it("never caches auth or account routes at the edge", () => {
+    for (const path of [
+      "/cs/auth/reset-password",
+      "/en/auth/reset-password",
+      "/auth/callback",
+      "/cs/ucet",
+      "/en/account",
+      "/de/konto",
+    ]) {
+      expect(cacheable(new Request(`https://letsrace.cz${path}`))).toBe(false);
+    }
+  });
+
+  it("keeps /embed/races cacheable across arbitrary headers and strips unknown query params", () => {
+    const withJunkHeaders = new Request("https://letsrace.cz/embed/races?country=CZ&campaign=foo&rand=999", {
+      headers: {
+        authorization: "Bearer bogus",
+        "x-api-key": "bogus",
+        accept: "application/json",
+      },
+    });
+    expect(cacheable(withJunkHeaders)).toBe(true);
+    expect(cacheKey(withJunkHeaders, "v1").url).toBe("https://edge-cache.invalid/v1/embed/races?country=CZ");
+    expect(cacheable(new Request("https://letsrace.cz/embed/races", { headers: { rsc: "1" } }))).toBe(false);
+  });
 });

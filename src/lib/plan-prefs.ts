@@ -2,14 +2,20 @@
 export const ISO_WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
 export type IsoWeekday = (typeof ISO_WEEKDAYS)[number];
 
+const MAX_RAW_WEEKDAYS = 64;
+
 export function parseWeekdays(value: unknown): IsoWeekday[] {
   if (!Array.isArray(value)) return [];
-  const out: IsoWeekday[] = [];
-  for (const raw of value) {
-    const n = Number(raw);
-    if (n >= 1 && n <= 7) out.push(n as IsoWeekday);
+  const seen = new Set<IsoWeekday>();
+  const limit = Math.min(value.length, MAX_RAW_WEEKDAYS);
+  for (let i = 0; i < limit; i += 1) {
+    const n = Number(value[i]);
+    if (Number.isInteger(n) && n >= 1 && n <= 7) {
+      seen.add(n as IsoWeekday);
+      if (seen.size === 7) break;
+    }
   }
-  return out;
+  return [...seen];
 }
 
 export function parseDisciplines(value: unknown): string[] {

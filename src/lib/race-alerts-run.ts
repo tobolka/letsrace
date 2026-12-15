@@ -164,14 +164,25 @@ export async function runRaceAlerts(now = new Date()) {
       .limit(800),
   ]);
 
-  const alerts = (alertRows ?? []).map(toAlert);
+  const MAX_ALERTS_PER_USER = 20;
+  const alertsByUserCount = new Map<string, number>();
+  const boundedRows = (alertRows ?? []).filter((row) => {
+    const count = alertsByUserCount.get(row.user_id) ?? 0;
+    if (count >= MAX_ALERTS_PER_USER) return false;
+    alertsByUserCount.set(row.user_id, count + 1);
+    return true;
+  });
+
+  const alerts = boundedRows.map(toAlert);
   const emails = new Map<string, string>();
   const busyByUser = new Map<string, number[]>();
-  for (const row of (alertRows ?? [])) {
+  for (const row of boundedRows) {
     const profile = unwrap(row.profile);
     const email = profile?.email;
-    if (email) emails.set(row.user_id, email);
-    busyByUser.set(row.user_id, parseWeekdays(profile?.busy_weekdays));
+    if (email && !emails.has(row.user_id)) emails.set(row.user_id, email);
+    if (!busyByUser.has(row.user_id)) {
+      busyByUser.set(row.user_id, parseWeekdays(profile?.busy_weekdays));
+    }
   }
   const candidates = (eventRows ?? []).map(toCandidate);
 
