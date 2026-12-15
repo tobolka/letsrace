@@ -38,7 +38,7 @@ describe("buildIcs", () => {
       description: "",
       events: [race({ summary: "Grand Prix, Brno; round 2" })],
     });
-    expect(ics).toContain("SUMMARY:Grand Prix\\, Brno\; round 2");
+    expect(ics).toContain("SUMMARY:Grand Prix\\, Brno\\; round 2");
   });
 
   it("folds a line no client would accept at full length", () => {
@@ -53,5 +53,23 @@ describe("buildIcs", () => {
     const ics = buildIcs({ name: "Plan", description: "", events: [race()] });
     expect(ics.startsWith("BEGIN:VCALENDAR\r\n")).toBe(true);
     expect(ics.endsWith("END:VCALENDAR\r\n")).toBe(true);
+  });
+
+  it("escapes bare CR so attacker text cannot inject VEVENT lines", () => {
+    const ics = buildIcs({
+      name: "Plan",
+      description: "",
+      events: [
+        race({
+          description: "https://example.com\rEND:VEVENT\rBEGIN:VEVENT\rSUMMARY:Injected",
+          url: "https://letsrace.cz/cs\rSUMMARY:Injected",
+        }),
+      ],
+    });
+    expect(ics.match(/^BEGIN:VEVENT$/gm)?.length).toBe(1);
+    expect(ics.match(/^END:VEVENT$/gm)?.length).toBe(1);
+    expect(ics.replace(/\r\n/g, "")).not.toContain("\r");
+    expect(ics).not.toContain("\rBEGIN:VEVENT");
+    expect(ics).not.toContain("\rSUMMARY:Injected");
   });
 });

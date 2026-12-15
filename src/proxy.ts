@@ -62,6 +62,7 @@ function isAccountPath(pathname: string): boolean {
  */
 function holdOnCdn(response: NextResponse, request: NextRequest) {
   if (request.method !== "GET" && request.method !== "HEAD") return response;
+  if (request.headers.has("x-middleware-prefetch")) return response;
   const { pathname } = request.nextUrl;
   if (isAccountPath(pathname) || pathname.includes("/map-entry")) {
     return response;

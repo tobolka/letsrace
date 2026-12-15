@@ -1,5 +1,5 @@
 import { isNonRegulationDocument } from "@/lib/catalog/non-regulations";
-import { checkPublicUrl } from "@/lib/http/safe-url";
+import { checkPublicUrl, fetchPublic } from "@/lib/http/safe-url";
 import { distinctiveWords } from "@/lib/catalog/race-completeness";
 import { isAggregatorUrl, isCalendarPage, isDumpListingUrl } from "@/lib/watcher/public-url";
 
@@ -106,7 +106,11 @@ export function siteOf(website: string | null | undefined): string | null {
   try { return new URL(website).origin; } catch { return null; }
 }
 
-const get = (url: string) => fetch(url, { headers: { "user-agent": "Mozilla/5.0 (compatible; LetsRace race calendar)", accept: "*/*" }, signal: AbortSignal.timeout(8_000) }).catch(() => null);
+const get = (url: string) =>
+  fetchPublic(url, {
+    headers: { "user-agent": "Mozilla/5.0 (compatible; LetsRace race calendar)", accept: "*/*" },
+    signal: AbortSignal.timeout(8_000),
+  }).catch(() => null);
 
 /** Common regulations paths to probe when a site's homepage HTML links none (e.g. JS-rendered navigation). */
 export function fallbackRegulationPaths(origin: string): string[] {
@@ -127,9 +131,10 @@ export function fallbackRegulationPaths(origin: string): string[] {
 /** Everything a site offers about its files and regulations pages. An error is simply fewer documents. */
 export async function siteDocuments(origin: string, pages: string[] = []): Promise<SiteDocument[]> {
   const documents = new Map<string, SiteDocument>();
+  const safeOrigin = documentUrl(origin)?.replace(/\/+$/, "") ?? null;
   const uniquePages = [...new Set([origin, ...pages].map(page => documentUrl(page)).filter((page): page is string => !!page))];
   const [wpRes, ...pageRes] = await Promise.all([
-    get(`${origin}/wp-json/wp/v2/media?mime_type=application/pdf&per_page=100&_fields=source_url,date`),
+    safeOrigin ? get(`${safeOrigin}/wp-json/wp/v2/media?mime_type=application/pdf&per_page=100&_fields=source_url,date`) : Promise.resolve(null),
     ...uniquePages.map(page => get(page)),
   ]);
   if (wpRes?.ok) {

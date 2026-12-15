@@ -3,6 +3,9 @@ import { all, dayParam, first } from "@/lib/api/schemas";
 
 /** Guard against a huge ring turning the polygon filter into a CPU sink. */
 const MAX_POLYGON_POINTS = 500;
+/** Bound free-text search so PostgreSQL fuzzy matching cannot be turned into a CPU sink. */
+export const MAX_SEARCH_QUERY_LENGTH = 120;
+export const MAX_SEARCH_QUERY_TOKENS = 8;
 
 /** A number, or nothing: a blank or unreadable value is no value at all. */
 const finiteNumber = first.transform((raw) => {
@@ -37,7 +40,13 @@ function parsePolygon(raw: string | undefined): [number, number][] | undefined {
 /** What `GET /api/events` accepts, parsed. The client builds its requests with `buildEventsQuery`, which is tested against this. */
 export const eventsQuerySchema = z
   .object({
-    q: first.transform((v) => v || undefined),
+    q: first.transform((v) => v?.trim() || undefined).refine(
+      (v) => v === undefined || v.length <= MAX_SEARCH_QUERY_LENGTH,
+      { error: `q must be at most ${MAX_SEARCH_QUERY_LENGTH} characters` },
+    ).refine(
+      (v) => v === undefined || v.split(/\s+/).length <= MAX_SEARCH_QUERY_TOKENS,
+      { error: `q must be at most ${MAX_SEARCH_QUERY_TOKENS} words` },
+    ),
     audience: all,
     disciplines: all,
     levels: all,

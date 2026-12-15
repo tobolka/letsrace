@@ -93,8 +93,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.redirect(to, {
       status: 308,
       headers: {
-        "Cache-Control": "public, s-maxage=86400",
-        "CDN-Cache-Control": "public, s-maxage=1800",
+        // Never cache this 308 in the shared edge cache: cacheKey() sorts and strips
+        // query params, so a non-canonical query collides with the canonical URL's key.
+        "Cache-Control": "private, no-store",
+        "CDN-Cache-Control": "no-store",
       },
     });
   }

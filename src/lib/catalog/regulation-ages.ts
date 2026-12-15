@@ -302,21 +302,57 @@ export type ReadDoc = { url: string; text: string; html: string | null; thin: bo
 
 const isZipArchive = (bytes: Uint8Array, url: string) => /\.zip(?:$|\?)/i.test(url) && bytes[0] === 0x50 && bytes[1] === 0x4b;
 
-/** The files of a zip archive, read from its central directory. */
-export function zipEntries(bytes: Uint8Array): { name: string; bytes: Uint8Array }[] {
+const MAX_ZIP_ENTRIES = 64;
+const MAX_ZIP_ENTRY_BYTES = 16 * 1024 * 1024;
+const MAX_ZIP_TOTAL_BYTES = 32 * 1024 * 1024;
+
+/** The files of a zip archive, read from its central directory with strict inflation caps. */
+export function zipEntries(
+  bytes: Uint8Array,
+  opts?: { maxEntries?: number; maxEntryBytes?: number; maxTotalBytes?: number },
+): { name: string; bytes: Uint8Array }[] {
+  const maxEntries = opts?.maxEntries ?? MAX_ZIP_ENTRIES;
+  const maxEntryBytes = opts?.maxEntryBytes ?? MAX_ZIP_ENTRY_BYTES;
+  const maxTotalBytes = opts?.maxTotalBytes ?? MAX_ZIP_TOTAL_BYTES;
   const buffer = Buffer.from(bytes), entries: { name: string; bytes: Uint8Array }[] = [];
   let end = buffer.length - 22;
   while (end >= 0 && buffer.readUInt32LE(end) !== 0x06054b50) end--;
   if (end < 0) return entries;
   let at = buffer.readUInt32LE(end + 16);
-  for (let i = 0, count = buffer.readUInt16LE(end + 10); i < count && at + 46 <= buffer.length && buffer.readUInt32LE(at) === 0x02014b50; i++) {
-    const method = buffer.readUInt16LE(at + 10), size = buffer.readUInt32LE(at + 20), nameLength = buffer.readUInt16LE(at + 28), extra = buffer.readUInt16LE(at + 30), comment = buffer.readUInt16LE(at + 32), local = buffer.readUInt32LE(at + 42);
+  let totalOut = 0;
+  for (
+    let i = 0, count = buffer.readUInt16LE(end + 10);
+    i < count && entries.length < maxEntries && at + 46 <= buffer.length && buffer.readUInt32LE(at) === 0x02014b50;
+    i++
+  ) {
+    const method = buffer.readUInt16LE(at + 10);
+    const size = buffer.readUInt32LE(at + 20);
+    const declaredOut = buffer.readUInt32LE(at + 24);
+    const nameLength = buffer.readUInt16LE(at + 28);
+    const extra = buffer.readUInt16LE(at + 30);
+    const comment = buffer.readUInt16LE(at + 32);
+    const local = buffer.readUInt32LE(at + 42);
+    const nextAt = at + 46 + nameLength + extra + comment;
+    if (at + 46 + nameLength > buffer.length) break;
     const name = buffer.subarray(at + 46, at + 46 + nameLength).toString("utf8");
-    const start = local + 30 + buffer.readUInt16LE(local + 26) + buffer.readUInt16LE(local + 28), raw = buffer.subarray(start, start + size);
-    if (!name.endsWith("/") && (method === 0 || method === 8)) {
-      try { entries.push({ name, bytes: new Uint8Array(method === 8 ? inflateRawSync(raw) : raw) }); } catch { /* an entry that will not open is skipped */ }
+    at = nextAt;
+    if (name.endsWith("/") || (method !== 0 && method !== 8)) continue;
+    if (local + 30 > buffer.length) continue;
+    const start = local + 30 + buffer.readUInt16LE(local + 26) + buffer.readUInt16LE(local + 28);
+    if (start > buffer.length || start + size > buffer.length) continue;
+    const remaining = maxTotalBytes - totalOut;
+    const entryLimit = Math.min(maxEntryBytes, remaining);
+    if (entryLimit <= 0) break;
+    if (declaredOut > entryLimit) continue;
+    const raw = buffer.subarray(start, start + size);
+    try {
+      const inflated = method === 8 ? inflateRawSync(raw, { maxOutputLength: entryLimit }) : raw;
+      if (inflated.byteLength > entryLimit) continue;
+      totalOut += inflated.byteLength;
+      entries.push({ name, bytes: new Uint8Array(inflated) });
+    } catch {
+      /* an entry that will not open or exceeds maxOutputLength is skipped */
     }
-    at += 46 + nameLength + extra + comment;
   }
   return entries;
 }
@@ -334,7 +370,7 @@ export async function readDocument(url: string, opts?: { maxBytes?: number }): P
   // A federation may pack the regulations into an archive; what counts is the documents inside.
   if (isZipArchive(doc.bytes, url)) {
     const texts: string[] = [];
-    for (const entry of zipEntries(doc.bytes).slice(0, 6)) {
+    for (const entry of zipEntries(doc.bytes, { maxEntries: 6 })) {
       if (isPdf("", entry.bytes, entry.name)) texts.push(await pdfText(entry.bytes).catch(() => ""));
       else if (isOfficeDocument("", entry.bytes, entry.name)) texts.push(await officeText(entry.bytes, entry.name).catch(() => "") ?? "");
     }

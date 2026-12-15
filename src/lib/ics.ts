@@ -21,9 +21,14 @@ export type IcsEvent = {
 function escapeText(value: string): string {
   return value
     .replace(/\\/g, "\\\\")
-    .replace(/;/g, "\;")
+    .replace(/;/g, "\\;")
     .replace(/,/g, "\\,")
-    .replace(/\r?\n/g, "\\n");
+    .replace(/\r\n|\r|\n/g, "\\n")
+    .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, "");
+}
+
+function sanitizeLineValue(value: string): string {
+  return value.replace(/[\x00-\x1f\x7f]/g, "");
 }
 
 /** RFC 5545 caps lines at 75 octets; long race names routinely pass that. */
@@ -81,7 +86,7 @@ export function buildIcs(opts: {
     const end = ev.endDate && ev.endDate > ev.startDate ? plusDay(ev.endDate) : plusDay(ev.startDate);
     lines.push(
       "BEGIN:VEVENT",
-      `UID:${ev.uid}`,
+      `UID:${sanitizeLineValue(ev.uid)}`,
       `DTSTAMP:${stamp(ev.updatedAt)}`,
       `DTSTART;VALUE=DATE:${compact(ev.startDate)}`,
       `DTEND;VALUE=DATE:${compact(end)}`,
@@ -89,7 +94,7 @@ export function buildIcs(opts: {
     );
     if (ev.location) lines.push(`LOCATION:${escapeText(ev.location)}`);
     if (ev.description) lines.push(`DESCRIPTION:${escapeText(ev.description)}`);
-    if (ev.url) lines.push(`URL:${ev.url}`);
+    if (ev.url) lines.push(`URL:${sanitizeLineValue(ev.url)}`);
     lines.push("TRANSP:OPAQUE", "END:VEVENT");
   }
 

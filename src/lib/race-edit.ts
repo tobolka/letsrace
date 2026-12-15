@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { httpUrl, isoDay } from "@/lib/api/schemas";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { PUBLIC_EVENT_STATUSES } from "@/lib/event-visibility";
 import { organizerEditSchema } from "@/lib/organizer-edit";
 import { refreshOrganizerPages } from "@/lib/organizer-publish";
 import { upsertManualEvent } from "@/lib/events";
@@ -178,6 +179,7 @@ export async function possibleDuplicates(input: Pick<RaceCreate, "startDate" | "
     .from("events")
     .select("name, slug, start_date, location:locations!inner(lat, lng)")
     .eq("visibility", "public")
+    .in("status", [...PUBLIC_EVENT_STATUSES])
     .is("merged_into_id", null)
     .gte("start_date", day(-1))
     .lte("start_date", day(1))

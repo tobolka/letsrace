@@ -90,4 +90,15 @@ describe("the contract with GET /api/events", () => {
     const parsed = parseQuery(params, eventsQuerySchema);
     expect(parsed.ok && parsed.data.anyDate).toBe(true);
   });
+
+  it("rejects overly long or overly tokenized q search queries", () => {
+    const tooLong = parseQuery(new URLSearchParams({ q: "a".repeat(121) }), eventsQuerySchema);
+    expect(tooLong.ok).toBe(false);
+
+    const tooManyWords = parseQuery(new URLSearchParams({ q: "one two three four five six seven eight nine" }), eventsQuerySchema);
+    expect(tooManyWords.ok).toBe(false);
+
+    const allowed = parseQuery(new URLSearchParams({ q: "one two three four five six seven eight" }), eventsQuerySchema);
+    expect(allowed.ok && allowed.data.q).toBe("one two three four five six seven eight");
+  });
 });

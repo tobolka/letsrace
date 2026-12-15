@@ -8,6 +8,7 @@
  * It decides nothing. It hands back proposals with the page and the words on it.
  */
 import { readFile, writeFile } from "node:fs/promises";
+import { fetchPublic } from "../src/lib/http/safe-url";
 import { readDocument } from "../src/lib/catalog/regulation-ages";
 import { documentIsAboutRace } from "../src/lib/catalog/race-completeness";
 import { regulationsCandidates, siteDocuments } from "../src/lib/catalog/site-documents";
@@ -20,7 +21,7 @@ const ROBOT_CHECK = /just a moment|cf-chl|challenge-platform|anubis|verify (?:th
 
 /** Is the site there at all? "No documents" from a site that never answered would be a lie. */
 async function door(site: string): Promise<{ outcome: "failed" | "blocked"; reason: "http_error" | "robot_check" | "sign_in" } | null> {
-  const response = await fetch(site, { headers: { "user-agent": "Mozilla/5.0 (compatible; LetsRace race calendar)", accept: "*/*" }, signal: AbortSignal.timeout(15_000) }).catch(() => null);
+  const response = await fetchPublic(site, { headers: { "user-agent": "Mozilla/5.0 (compatible; LetsRace race calendar)", accept: "*/*" }, signal: AbortSignal.timeout(15_000) }).catch(() => null);
   if (!response) return { outcome: "failed", reason: "http_error" };
   if ([401, 403, 429, 503].includes(response.status)) {
     const body = await response.text().catch(() => "");
