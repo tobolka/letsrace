@@ -65,12 +65,7 @@ function holdOnCdn(response: NextResponse, request: NextRequest) {
   if (request.method !== "GET" && request.method !== "HEAD") return response;
   if (request.headers.has("x-middleware-prefetch")) return response;
   const { pathname } = request.nextUrl;
-  if (isAccountPath(pathname)) {
-    response.headers.set("Cache-Control", "private, no-store");
-    response.headers.set("CDN-Cache-Control", "no-store");
-    return response;
-  }
-  if (pathname.includes("/map-entry")) {
+  if (isAccountPath(pathname) || pathname.includes("/map-entry")) {
     return response;
   }
   const isEntry = isHomepage(pathname) || locales.some((locale) =>

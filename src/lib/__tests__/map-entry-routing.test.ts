@@ -34,6 +34,8 @@ describe("cached map entry routing", () => {
     expect(proxy(request("/cs/zavod/author-cup-2026")).headers.get("CDN-Cache-Control")).toContain("s-maxage=900");
     expect(proxy(request("/cs/serie/author-cup")).headers.get("CDN-Cache-Control")).toContain("s-maxage=604800");
     expect(proxy(request("/cs/muj-plan")).headers.get("CDN-Cache-Control")).toBeNull();
+    expect(proxy(request("/cs/auth/reset-password")).headers.get("CDN-Cache-Control")).toBeNull();
+    expect(proxy(request("/en/auth/reset-password")).headers.get("CDN-Cache-Control")).toBeNull();
     expect(proxy(request("/cs?e=author-cup-2026")).headers.get("CDN-Cache-Control")).toBeNull();
   });
 });
