@@ -47,6 +47,7 @@ export function rateLimit(key: string, limit: number, windowMs: number): boolean
   return true;
 }
 
+/** Resolve the caller IP for per-IP rate limiting (prefers Cloudflare cf-connecting-ip). */
 export function clientIp(req: Request): string {
   // Cloudflare sets cf-connecting-ip authoritatively on Workers requests.
   const cfIp = req.headers.get("cf-connecting-ip")?.trim();
