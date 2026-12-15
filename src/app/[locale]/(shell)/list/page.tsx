@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { notFound } from "next/navigation";
 import { ListView } from "@/components/shell/list-view";
 import { CataloguePreview } from "@/components/seo/catalogue-preview";
@@ -49,8 +50,10 @@ export default async function ListPage({ params }: { params: Promise<{ locale: s
   if (!locales.includes(locale as Locale)) notFound();
   // The preview is drawn only for crawlers and screen readers: the view itself is what people see.
   return (
-    <Suspense fallback={<div className="sr-only keyboard-index"><CataloguePreview locale={locale as Locale} view="list" /></div>}>
-      <ListView locale={locale} />
-    </Suspense>
+    <NuqsAdapter>
+      <Suspense fallback={<div className="sr-only keyboard-index"><CataloguePreview locale={locale as Locale} view="list" /></div>}>
+        <ListView locale={locale} />
+      </Suspense>
+    </NuqsAdapter>
   );
 }

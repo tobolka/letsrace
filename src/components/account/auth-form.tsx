@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ensureAuthStarted } from "@/hooks/use-auth-user";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel, FieldSeparator } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -141,6 +142,7 @@ export function AuthForm({
           setBusy(null);
           return;
         }
+        void ensureAuthStarted();
         if (onSuccess) {
           onSuccess();
         } else {
@@ -159,6 +161,7 @@ export function AuthForm({
           setBusy(null);
           return;
         }
+        void ensureAuthStarted();
         if (onSuccess) {
           onSuccess();
         } else {

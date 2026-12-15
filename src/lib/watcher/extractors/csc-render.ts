@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { BOT_UA } from "@/lib/watcher/http";
 import { withChromeSlot } from "@/lib/watcher/chrome-slots";
 import { isServerless } from "@/lib/runtime";
+import { assertPublicHttpUrl } from "@/lib/http/safe-url";
 
 const CSC_PUB = "https://portal.czechcyclingfederation.com/Races/Race/Pub";
 // Eighteen pages of twenty-five at a Blazor round trip each; 55 s was ending runs
@@ -335,12 +336,30 @@ async function renderPages(
     try {
       await cdp.send("Page.enable");
       await cdp.send("Runtime.enable");
+      await cdp.send("Fetch.enable", { patterns: [{ urlPattern: "*" }] });
+      cdp.on("Fetch.requestPaused", (params) => {
+        const requestId = typeof params.requestId === "string" ? params.requestId : "";
+        const req = params.request as { url?: unknown } | undefined;
+        const reqUrl = typeof req?.url === "string" ? req.url : "";
+        if (!requestId) return;
+        const allowInternal = reqUrl === "about:blank" || /^(?:data|blob):/i.test(reqUrl);
+        void (allowInternal ? Promise.resolve() : assertPublicHttpUrl(reqUrl))
+          .then(
+            () => cdp.send("Fetch.continueRequest", { requestId }, 5_000),
+            () => cdp.send("Fetch.failRequest", { requestId, errorReason: "BlockedByClient" }, 5_000),
+          )
+          .catch(() => undefined);
+      });
       for (const url of urls) {
         if (Date.now() > deadline) break;
         try {
+          await assertPublicHttpUrl(url);
           await cdp.send("Page.navigate", { url });
           await cdp.wait("Page.loadEventFired", 20_000).catch(() => undefined);
           await sleep(opts?.settleMs ?? 2_500);
+          const finalHref = await cdp.evaluate("location.href");
+          if (typeof finalHref !== "string") continue;
+          await assertPublicHttpUrl(finalHref);
           const html = await cdp.evaluate("document.documentElement.outerHTML");
           if (typeof html === "string") out.set(url, html);
         } catch {
@@ -540,10 +559,11 @@ class Cdp {
   private id = 0;
   private readonly pending = new Map<number, { resolve: (v: unknown) => void; reject: (e: Error) => void }>();
   private readonly events = new Map<string, Array<() => void>>();
+  private readonly listeners = new Map<string, Array<(params: Record<string, unknown>) => void>>();
 
   private constructor(private readonly ws: WebSocket) {
     this.ws.addEventListener("message", (ev) => {
-      const msg = JSON.parse(String(ev.data)) as CdpResponse;
+      const msg = JSON.parse(String(ev.data)) as CdpResponse & { params?: Record<string, unknown> };
       if (msg.id != null) {
         const p = this.pending.get(msg.id);
         if (!p) return;
@@ -554,6 +574,8 @@ class Cdp {
         const waiters = this.events.get(msg.method) ?? [];
         this.events.delete(msg.method);
         for (const w of waiters) w();
+        const handlers = this.listeners.get(msg.method) ?? [];
+        for (const h of handlers) h(msg.params ?? {});
       }
     });
     this.ws.addEventListener("close", () => {
@@ -620,6 +642,12 @@ class Cdp {
       awaitPromise: true,
     })) as { result?: { value?: unknown } };
     return result.result?.value;
+  }
+
+  on(method: string, handler: (params: Record<string, unknown>) => void): void {
+    const list = this.listeners.get(method) ?? [];
+    list.push(handler);
+    this.listeners.set(method, list);
   }
 
   close(): void {

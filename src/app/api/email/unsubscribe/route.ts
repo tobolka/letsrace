@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { readBoundedBody } from "@/lib/api/validate";
 import { readUnsubscribeToken, type UnsubscribeTarget } from "@/lib/email/unsubscribe";
 import { escapeHtml } from "@/lib/mail";
 import { asLocale, messagesFor } from "@/lib/i18n/messages";
@@ -54,9 +55,18 @@ export async function GET(req: NextRequest) {
   );
 }
 
+const MAX_UNSUBSCRIBE_BODY_BYTES = 8 * 1024;
+
 export async function POST(req: NextRequest) {
   const url = req.nextUrl;
-  const form = await req.formData().catch(() => null);
+  const raw = await readBoundedBody(req, MAX_UNSUBSCRIBE_BODY_BYTES);
+  if (!raw.ok) return raw.response;
+  const contentType = req.headers.get("content-type");
+  const form = contentType
+    ? await new Response(raw.bytes.buffer as ArrayBuffer, { headers: { "content-type": contentType } })
+        .formData()
+        .catch(() => null)
+    : null;
   const token = (form?.get("t") as string | null) ?? url.searchParams.get("t");
   const locale = asLocale((form?.get("l") as string | null) ?? url.searchParams.get("l") ?? "cs");
   const t = messagesFor(locale);

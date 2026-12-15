@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { eventSlugCandidates, slugWords } from "@/lib/domain";
+import { parseRaceSlug, rankRacesForSlug } from "@/lib/event-slug";
 
 describe("race addresses", () => {
   it("keeps the whole name and adds the year once", () => {
@@ -22,5 +23,14 @@ describe("race addresses", () => {
     expect(slug.length).toBeLessThanOrEqual(60);
     expect(slug.endsWith("-")).toBe(false);
     expect(slug).toBe("ogolnopolski-wyscig-w-kolarstwie-przelajowym-o-puchar");
+  });
+
+  it("ignores oversized slugs instead of burning CPU in missing-race fallback", () => {
+    const huge = Array.from({ length: 2000 }, () => "a").join("-");
+    expect(parseRaceSlug(huge)).toEqual({ words: [], date: null, year: null });
+    expect(rankRacesForSlug(huge, [{ slug: "cup-2026", startDate: "2026-05-01" }])).toEqual({
+      match: null,
+      near: [],
+    });
   });
 });

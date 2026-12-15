@@ -30,6 +30,14 @@ describe("validate", () => {
     if (result.ok) throw new Error("expected a failure");
     expect((await bodyOf(result.response)).error).toBe("a and b together");
   });
+
+  it("caps the number of returned validation issues", async () => {
+    const arr = z.array(z.number());
+    const result = validate(arr, Array.from({ length: 120 }, () => "bad"));
+    if (result.ok) throw new Error("expected a failure");
+    const body = await bodyOf(result.response);
+    expect(body.issues?.length).toBeLessThanOrEqual(50);
+  });
 });
 
 describe("parseJson", () => {
@@ -50,6 +58,24 @@ describe("parseJson", () => {
   it("treats an unreadable body as empty when it is optional", async () => {
     const lenient = z.object({ n: z.number().default(7) });
     expect(await parseJson(post(""), lenient, { optional: true })).toEqual({ ok: true, data: { n: 7 } });
+  });
+
+  it("rejects an oversized Content-Length with 413", async () => {
+    const req = new Request("https://x.test", {
+      method: "POST",
+      headers: { "content-length": String(200 * 1024) },
+      body: '{"n":1}',
+    });
+    const result = await parseJson(req, schema);
+    if (result.ok) throw new Error("expected a failure");
+    expect(result.response.status).toBe(413);
+  });
+
+  it("rejects an oversized streamed body without Content-Length with 413", async () => {
+    const big = `{"n":1,"pad":"${"a".repeat(200)}"}`;
+    const result = await parseJson(post(big), schema, { maxBytes: 64 });
+    if (result.ok) throw new Error("expected a failure");
+    expect(result.response.status).toBe(413);
   });
 });
 
@@ -79,7 +105,14 @@ describe("httpUrl", () => {
     expect(httpUrl.safeParse(url).success).toBe(true);
   });
 
-  it.each(["javascript:alert(1)", "ftp://example.com", "not a url", "//example.com"])("rejects %s", (url) => {
+  it.each([
+    "javascript:alert(1)",
+    "ftp://example.com",
+    "not a url",
+    "//example.com",
+    "https://example.com/\rBEGIN:VEVENT",
+    "https://example.com/\nfoo",
+  ])("rejects %s", (url) => {
     expect(httpUrl.safeParse(url).success).toBe(false);
   });
 });

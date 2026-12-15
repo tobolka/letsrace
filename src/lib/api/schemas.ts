@@ -16,12 +16,13 @@ export const all = z
 /** `YYYY-MM-DD`, and a real day. */
 export const isoDay = z.string().refine(isIsoDay, { error: "must be YYYY-MM-DD" });
 
-/** An address a browser can open: `javascript:` and friends never get stored. */
+/** An address a browser can open: `javascript:` and control chars never get stored. */
 export const httpUrl = z
   .string()
   .trim()
   .max(2000, "too long")
   .refine((value) => {
+    if (/[\x00-\x1f\x7f]/.test(value)) return false;
     try {
       return /^https?:$/i.test(new URL(value).protocol);
     } catch {

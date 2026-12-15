@@ -131,7 +131,7 @@ export function shouldHideFromMap(
   visibility?: string | null,
 ): boolean {
   if (visibility === "hidden") return true;
-  if (status === "hidden" || status === "cancelled") return true;
+  if (status === "hidden" || status === "cancelled" || status === "tbc") return true;
   return isNonRaceEventName(name);
 }
 

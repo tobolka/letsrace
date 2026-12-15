@@ -88,7 +88,7 @@ function hostMatches(url: string | null | undefined, hosts: string[]): boolean {
 }
 
 function isHttpUrl(url: string): boolean {
-  return /^https?:\/\//i.test(url);
+  return /^https?:\/\//i.test(url) && !/[\x00-\x1f\x7f]/.test(url);
 }
 
 /** Prefer an official race URL; drop aggregator calendars. Official homepages are allowed. */

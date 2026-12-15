@@ -16,18 +16,21 @@ const RSC_HEADERS = [
   "next-router-segment-prefetch",
   "next-router-state-tree",
   "next-url",
+  "x-middleware-prefetch",
 ];
 
 export function edgeSeconds(response: Response): number {
   if (
     (response.status !== 200 && response.status !== 308 && response.status !== 404) ||
-    response.headers.has("set-cookie")
+    response.headers.has("set-cookie") ||
+    response.headers.has("x-middleware-skip")
   ) {
     return 0;
   }
-  // Never store Next.js RSC flight payloads under the HTML page's cache key.
+  // Never store Next.js RSC flight payloads or empty middleware-prefetch shells under the HTML page's cache key.
   const contentType = response.headers.get("content-type") ?? "";
   if (/text\/x-component/i.test(contentType)) return 0;
+  if (response.status === 200 && !contentType.trim()) return 0;
   const control = response.headers.get("cdn-cache-control") ?? "";
   if (!/\bpublic\b/i.test(control)) return 0;
   const seconds = Number(/s-maxage=(\d+)/i.exec(control)?.[1] ?? 0);

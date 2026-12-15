@@ -25,11 +25,16 @@ function setAuthState(next: AuthUser) {
   listeners.forEach((listener) => listener());
 }
 
+function hasSupabaseAuthCookie(): boolean {
+  if (typeof document === "undefined") return true;
+  return /(?:^|;\s*)sb-[^=]+-auth-token/.test(document.cookie);
+}
+
 /**
  * Starts the single client-side auth bootstrap (`getUser` + `onAuthStateChange`)
  * once per browser session so multiple subscribers share one check.
  */
-function startAuth(): Promise<void> {
+export function ensureAuthStarted(): Promise<void> {
   started ??= (async () => {
     const { createBrowserSupabase } = await import("@/lib/supabase/browser");
     const supabase = createBrowserSupabase();
@@ -58,7 +63,17 @@ function startAuth(): Promise<void> {
 
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
-  void startAuth();
+  if (started || hasSupabaseAuthCookie()) {
+    void ensureAuthStarted();
+  } else if (state.authed === null) {
+    // No Supabase session cookie: mark signed out without downloading the ~250 KB
+    // auth client on anonymous visits and crawler passes.
+    queueMicrotask(() => {
+      if (!started && state.authed === null) {
+        setAuthState({ authed: false, email: null, userId: null });
+      }
+    });
+  }
   return () => {
     listeners.delete(listener);
   };

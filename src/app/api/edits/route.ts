@@ -4,6 +4,7 @@ import { apiError, serverError } from "@/lib/api/respond";
 import { first } from "@/lib/api/schemas";
 import { parseJson, parseQuery } from "@/lib/api/validate";
 import { isAdminEmail } from "@/lib/auth/admin";
+import { PUBLIC_EVENT_STATUSES } from "@/lib/event-visibility";
 import { editingClaim } from "@/lib/organizer";
 import { applyOrganizerEdit } from "@/lib/organizer-edit";
 import { applyRaceCreate, applyRaceEdit, possibleDuplicates, raceCreateSchema, raceEditSchema } from "@/lib/race-edit";
@@ -27,10 +28,12 @@ export async function GET(req: NextRequest) {
   if (!user) return apiError(401, "Sign in first");
   const parsed = parseQuery(req.nextUrl.searchParams, z.object({ slug: first.pipe(z.string().min(1).max(200)) }));
   if (!parsed.ok) return parsed.response;
-  const { data, error } = await createServerSupabase().from("events").select(EDIT_COLUMNS).eq("slug", parsed.data.slug).eq("visibility", "public").maybeSingle();
+  const admin = await adminUser(user);
+  let query = createServerSupabase().from("events").select(EDIT_COLUMNS).eq("slug", parsed.data.slug).eq("visibility", "public").is("merged_into_id", null);
+  if (!admin) query = query.in("status", [...PUBLIC_EVENT_STATUSES]);
+  const { data, error } = await query.maybeSingle();
   if (error) return serverError("reading race for edit failed", error);
   if (!data) return apiError(404, "Not found");
-  const admin = await adminUser(user);
   const organizer = !admin && Boolean(await editingClaim(user.id, data.id));
   return NextResponse.json(
     {
@@ -78,7 +81,9 @@ export async function POST(req: NextRequest) {
 
   try {
     if (body.action === "edit") {
-      const { data: race } = await supabase.from("events").select("id, name, slug").eq("slug", body.slug).eq("visibility", "public").maybeSingle();
+      let query = supabase.from("events").select("id, name, slug").eq("slug", body.slug).eq("visibility", "public").is("merged_into_id", null);
+      if (!admin) query = query.in("status", [...PUBLIC_EVENT_STATUSES]);
+      const { data: race } = await query.maybeSingle();
       if (!race) return apiError(404, "Not found");
       if (admin) return NextResponse.json({ status: "applied", ...(await applyRaceEdit(race.id, body.changes)) });
       const claim = await editingClaim(user.id, race.id);

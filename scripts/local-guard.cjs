@@ -9,7 +9,8 @@ const http = require('node:http');
 const https = require('node:https');
 const { promisify } = require('node:util');
 
-const FORBIDDEN = /(?:^|\.)(?:supabase\.co|supabase\.com|letsrace\.cz|vercel\.app|vercel\.com|workers\.dev|dash\.cloudflare\.com|resend\.com|sendgrid\.net|slack\.com)$/i;
+const FORBIDDEN = /(?:^|\.)(?:supabase\.co|supabase\.com|letsrace\.cz|vercel\.app|vercel\.com|workers\.dev|dash\.cloudflare\.com|resend\.com|sendgrid\.net|slack\.com|metadata\.google\.internal)$/i;
+const PRIVATE_HOST = /^(?:10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|169\.254\.\d{1,3}\.\d{1,3}|0\.0\.0\.0|\[?::1\]?|\[?fe80:|\[?f[cd][0-9a-f]{2}:)/i;
 const AI = /(?:^|\.)(?:anthropic\.com|openai\.com)$/i;
 const LOCAL = /^https?:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?(?:\/|$)/;
 
@@ -22,14 +23,14 @@ if (!LOCAL.test(database)) {
 function refused(raw) {
   let host = '';
   try { host = new URL(String(raw)).hostname; } catch { return null; }
-  if (FORBIDDEN.test(host)) return `local-guard: blocked a request to ${host}`;
+  if (FORBIDDEN.test(host) || PRIVATE_HOST.test(host)) return `local-guard: blocked a request to ${host}`;
   if (AI.test(host) && process.env.LOCAL_ALLOW_AI !== '1') return `local-guard: blocked an AI request to ${host}`;
   return null;
 }
 
 // External tools take their target as an argument, so that is where to look for it.
-const FORBIDDEN_IN_ARGUMENT = /(?:^|[/@.])(?:[a-z0-9-]+\.)*(?:supabase\.co|supabase\.com|letsrace\.cz|vercel\.app|vercel\.com|workers\.dev|dash\.cloudflare\.com|resend\.com|sendgrid\.net|slack\.com)(?:[:/?#]|$)/i;
-const CHROME_BLOCK = '--host-resolver-rules=' + ['*.supabase.co', '*.supabase.com', 'letsrace.cz', '*.letsrace.cz', '*.vercel.app', '*.vercel.com', '*.workers.dev', 'dash.cloudflare.com', '*.resend.com', 'resend.com', '*.slack.com', 'slack.com']
+const FORBIDDEN_IN_ARGUMENT = /(?:^|[/@.])(?:[a-z0-9-]+\.)*(?:supabase\.co|supabase\.com|letsrace\.cz|vercel\.app|vercel\.com|workers\.dev|dash\.cloudflare\.com|resend\.com|sendgrid\.net|slack\.com|metadata\.google\.internal)(?:[:/?#]|$)/i;
+const CHROME_BLOCK = '--host-resolver-rules=' + ['*.supabase.co', '*.supabase.com', 'letsrace.cz', '*.letsrace.cz', '*.vercel.app', '*.vercel.com', '*.workers.dev', 'dash.cloudflare.com', '*.resend.com', 'resend.com', '*.slack.com', 'slack.com', '169.254.169.254', 'metadata.google.internal']
   .map(host => `MAP ${host} ~NOTFOUND`).join(', ');
 
 function checkedArguments(command, args) {

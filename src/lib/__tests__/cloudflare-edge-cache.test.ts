@@ -8,6 +8,7 @@ describe("cloudflare edge cache guard", () => {
     expect(cacheable(new Request(url, { headers: { "next-router-prefetch": "1" } }))).toBe(false);
     expect(cacheable(new Request(url, { headers: { "next-router-segment-prefetch": "/_tree" } }))).toBe(false);
     expect(cacheable(new Request(url, { headers: { "next-router-state-tree": "%5B%22%22%5D" } }))).toBe(false);
+    expect(cacheable(new Request(url, { headers: { "x-middleware-prefetch": "1" } }))).toBe(false);
     expect(cacheable(new Request(url, { headers: { accept: "text/x-component" } }))).toBe(false);
     expect(cacheable(new Request(`${url}?_rsc=abc123`))).toBe(false);
   });
@@ -90,6 +91,23 @@ describe("cloudflare edge cache guard", () => {
       },
     });
     expect(edgeSeconds(htmlRes)).toBe(1800);
+
+    const prefetchShell = new Response("{}", {
+      status: 200,
+      headers: {
+        "x-middleware-skip": "1",
+        "cdn-cache-control": "public, s-maxage=900",
+      },
+    });
+    expect(edgeSeconds(prefetchShell)).toBe(0);
+
+    const typeless200 = new Response(new Uint8Array([123, 125]), {
+      status: 200,
+      headers: {
+        "cdn-cache-control": "public, s-maxage=900",
+      },
+    });
+    expect(edgeSeconds(typeless200)).toBe(0);
   });
 
   it("caches 308 and 404 responses with public CDN-Cache-Control and caps 404 TTL at 300s", () => {
