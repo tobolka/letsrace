@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { notFound } from "next/navigation";
 import { ScheduleView } from "@/components/shell/schedule-view";
 import { locales, type Locale } from "@/lib/i18n/messages";
@@ -48,8 +49,10 @@ export default async function SchedulePage({ params }: { params: Promise<{ local
   if (!locales.includes(locale as Locale)) notFound();
   // The preview is drawn only for crawlers and screen readers: the view itself is what people see.
   return (
-    <Suspense fallback={<div className="sr-only keyboard-index"><CataloguePreview locale={locale as Locale} view="schedule" /></div>}>
-      <ScheduleView locale={locale} />
-    </Suspense>
+    <NuqsAdapter>
+      <Suspense fallback={<div className="sr-only keyboard-index"><CataloguePreview locale={locale as Locale} view="schedule" /></div>}>
+        <ScheduleView locale={locale} />
+      </Suspense>
+    </NuqsAdapter>
   );
 }

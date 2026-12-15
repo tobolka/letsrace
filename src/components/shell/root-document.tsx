@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { GeistSans } from "geist/font/sans";
-import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Umami } from "@/components/analytics/umami";
@@ -133,9 +132,7 @@ export function RootDocument({ lang, children }: { lang: string; children: React
         <script dangerouslySetInnerHTML={{ __html: WELCOME_SEEN_BOOT_SCRIPT }} />
       </head>
       <body className="min-h-full bg-background font-sans text-foreground antialiased">
-        <TooltipProvider>
-          <NuqsAdapter>{children}</NuqsAdapter>
-        </TooltipProvider>
+        <TooltipProvider>{children}</TooltipProvider>
         <WebMcpTools />
         <Toaster />
         <Suspense fallback={null}><Umami /></Suspense>

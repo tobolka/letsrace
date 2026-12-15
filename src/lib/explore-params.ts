@@ -40,27 +40,4 @@ export const exploreSearchParams = {
   north: parseAsString,
 };
 
-/**
- * Distance from your position, shared by map, list and calendar. It travels
- * between views alongside the other filters.
- */
-export const RADIUS_PARAM = "radius";
-export const RADIUS_OPTIONS = [10, 25, 50, 100, 200] as const;
-
-const FILTER_KEYS = [...Object.keys(filterSearchParams), RADIUS_PARAM];
-
-/**
- * The query string to put on a link to another view.
- *
- * Only the filters travel. The camera box and the open race belong to the map,
- * and a list that inherited a viewport would quietly show a corner of Europe.
- */
-export function carryFilterQuery(search: URLSearchParams | null | undefined): string {
-  if (!search) return "";
-  const out = new URLSearchParams();
-  for (const key of FILTER_KEYS) {
-    for (const value of search.getAll(key)) out.append(key, value);
-  }
-  const qs = out.toString();
-  return qs ? `?${qs}` : "";
-}
+export { carryFilterQuery, RADIUS_OPTIONS, RADIUS_PARAM } from "@/lib/carry-filter-query";

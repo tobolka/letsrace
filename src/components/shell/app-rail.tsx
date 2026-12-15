@@ -7,7 +7,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { CirclePlus, CircleUserRound, Code2, Info, Menu } from "lucide-react";
 import { AccountMenuItems, signOutAndRefresh } from "@/components/explore/map-account-button";
 import { exploreNav, profileNav, type NavItem } from "@/components/shell/nav-items";
-import { MoreSheet } from "@/components/shell/more-sheet";
 import { useCarryFilters } from "@/components/shell/use-carried-query";
 import { useShellUser } from "@/components/shell/shell-user-context";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -36,6 +35,10 @@ const FeedbackModal = dynamic(() =>
 );
 const AuthDialog = dynamic(() =>
   import("@/components/account/auth-dialog").then((m) => ({ default: m.AuthDialog })),
+);
+const MoreSheet = dynamic(
+  () => import("@/components/shell/more-sheet").then((m) => ({ default: m.MoreSheet })),
+  { ssr: false },
 );
 
 function NavGroup({ items, carry }: { items: NavItem[]; carry?: ReturnType<typeof useCarryFilters> }) {

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import type { MouseEvent } from "react";
-import { carryFilterQuery } from "@/lib/explore-params";
+import { carryFilterQuery } from "@/lib/carry-filter-query";
 
 /**
  * A click handler that takes the filters along to another view.

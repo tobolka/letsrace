@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { useAuthUser } from "@/hooks/use-auth-user";
-import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { todayIso } from "@/lib/date-presets";
 import { isDueSoon } from "@/lib/plan-actions";
 import { locales } from "@/lib/i18n/messages";
@@ -137,6 +136,7 @@ async function fetchNavCounts(
 
   const promise = (async () => {
     const visitStartedAt = new Date().toISOString();
+    const { createBrowserSupabase } = await import("@/lib/supabase/browser");
     const supabase = createBrowserSupabase();
     const today = todayIso();
     const since = new Date();

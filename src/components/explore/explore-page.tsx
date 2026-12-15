@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { ExploreShell } from "@/components/explore/explore-shell";
 import { SiteIndex } from "@/components/seo/site-index";
 import { SiteJsonLd } from "@/components/seo/site-json-ld";
@@ -41,11 +42,13 @@ export function ExplorePage({ locale, initialEvents }: { locale: Locale; initial
           </>
         }
       >
-        <ExploreShell
-          initialEvents={initialEvents}
-          messages={messages[locale]}
-          locale={locale}
-        />
+        <NuqsAdapter>
+          <ExploreShell
+            initialEvents={initialEvents}
+            messages={messages[locale]}
+            locale={locale}
+          />
+        </NuqsAdapter>
       </Suspense>
       {/* Streamed after the map's shell, so it never holds the first paint. */}
       <Suspense fallback={null}>

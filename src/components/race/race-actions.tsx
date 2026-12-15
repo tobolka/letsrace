@@ -8,7 +8,7 @@ import { useShareLink } from "@/components/explore/use-share-link";
 import { SaveRaceButton } from "@/components/race/save-race-button";
 import { Button } from "@/components/ui/button";
 import { track } from "@/lib/analytics";
-import { carryFilterQuery } from "@/lib/explore-params";
+import { carryFilterQuery } from "@/lib/carry-filter-query";
 import { eventPagePath } from "@/lib/event-url";
 import type { EventListItem } from "@/lib/events";
 import { messagesFor } from "@/lib/i18n/messages";
