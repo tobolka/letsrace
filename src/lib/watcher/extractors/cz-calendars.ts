@@ -1,6 +1,7 @@
 import * as cheerio from "cheerio";
 import type { Discipline, ParsedEvent } from "@/lib/domain";
 import { normalizeName } from "@/lib/domain";
+import { isJunkListingName } from "@/lib/event-visibility";
 import { parseCyklokrosCalendar } from "@/lib/watcher/extractors/cyklokros";
 import { fetchText } from "@/lib/watcher/http";
 import { mapPool } from "@/lib/watcher/pool";
@@ -362,11 +363,11 @@ export function parseMaratonTerminovka(url: string, html: string): ParsedEvent[]
     const dates = parseCzIso(cells[0] ?? "");
     if (!dates) return;
     const place = cells[2] || "Jižní Čechy";
-    const name = (cells[3] || place)
+    const name = (cells[3] ?? "")
       .replace(/\s*[-–]\s*přihláška.*$/i, "")
       .replace(/\s*\(TBC série\)\s*/i, "")
       .trim();
-    if (!name || name.length < 3) return;
+    if (!name || name.length < 3 || isJunkListingName(name)) return;
 
     const webHref = $tr.find("td").last().find("a[href]").attr("href");
     let websiteUrl: string | undefined;

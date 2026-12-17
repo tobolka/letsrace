@@ -1,3 +1,5 @@
+import { isJunkListingName } from "@/lib/event-visibility";
+
 /**
  * Sign-up portals list their races with an exact link to enter, and some with the regulations and a contact.
  * Each parser reads the portal's own list as the page reader gives it.
@@ -9,9 +11,11 @@ const POLISH_MONTHS = ["stycznia", "lutego", "marca", "kwietnia", "maja", "czerw
 
 /** `07.11.2026 | C-CX | Hůrka | [Name - přihláška](entry) | …`; only its cycling rows. */
 export function maratonRows(text: string): PortalRow[] {
-  return [...text.matchAll(/^(\d{2})\.(\d{2})\.(\d{4}) \| (C-[^|]*?) \| ([^|]*?) \| \[([^\]]+)\]\((https?:[^)\s]+\/entry\/\d+)\)/gm)].map(match => ({
-    date: `${match[3]}-${match[2]}-${match[1]}`, place: clean(match[5]!), title: clean(match[6]!.replace(/\s*-\s*přihláška\s*$/i, "")), signUp: match[7]!,
-  }));
+  return [...text.matchAll(/^(\d{2})\.(\d{2})\.(\d{4}) \| (C-[^|]*?) \| ([^|]*?) \| \[([^\]]+)\]\((https?:[^)\s]+\/entry\/\d+)\)/gm)]
+    .map(match => ({
+      date: `${match[3]}-${match[2]}-${match[1]}`, place: clean(match[5]!), title: clean(match[6]!.replace(/\s*-\s*přihláška\s*$/i, "")), signUp: match[7]!,
+    }))
+    .filter(row => !isJunkListingName(row.title));
 }
 
 /** `14.11.2026 - 5. Závod JANEV Cup 2026 (Jičín, CZ)` followed by its link to enter. */

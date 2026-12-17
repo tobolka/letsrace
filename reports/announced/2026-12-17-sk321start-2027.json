@@ -1,0 +1,33 @@
+{
+  "source": "https://www.sk321start.cz/post/show/zavody-321start-v-roce-2027",
+  "website": "https://www.sk321start.cz/",
+  "races": [
+    {
+      "start": "2027-05-15",
+      "name": "HnačovMAN",
+      "quote": "HNAČOVMAN — 15. 5. 2027 / AKCE MTB (Registrace www.sk321start.cz)",
+      "locationId": "a68b35fd-e818-43e3-ac1f-2c55cdd3b657",
+      "disciplines": ["mtb"],
+      "eventType": "challenge",
+      "registrationUrl": "https://www.sk321start.cz/"
+    },
+    {
+      "start": "2027-08-28",
+      "name": "StoneMAN — MTB triatlon",
+      "quote": "STONEMAN — 28. 8. 2027 / MTB TRIATLON (Registrace www.sk321start.cz)",
+      "locationId": "90e91e30-ba60-42a5-8f0c-d2500972e11b",
+      "disciplines": ["mtb"],
+      "eventType": "race",
+      "registrationUrl": "https://www.sk321start.cz/"
+    },
+    {
+      "start": "2027-09-11",
+      "name": "321zbloudilej — MTB orienťák",
+      "quote": "321ZBLOUDILEJ — 11. 9. 2027 / MTB ORIENŤÁK (Registrace www.sk321start.cz)",
+      "locationId": "39fe2f70-ea12-4201-971b-ebc35fb46ef9",
+      "disciplines": ["mtbo"],
+      "eventType": "race",
+      "registrationUrl": "https://www.sk321start.cz/"
+    }
+  ]
+}

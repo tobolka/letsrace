@@ -100,8 +100,14 @@ describe("sign-up links", () => {
 });
 
 describe("sign-up portals", () => {
-  it("reads maraton.cz's cycling rows only", () => {
-    const rows = maratonRows("07.11.2026 | C-CX | Hůrka | [Hůrecký krpál (TBC série) - přihláška](https://maraton.cz/terminovka/entry/706) | x\n14.11.2026 | RUN | Praha | [Rokytka - přihláška](https://maraton.cz/terminovka/entry/698) | x");
+  it("reads maraton.cz's cycling rows only and skips placeholders", () => {
+    const rows = maratonRows(
+      "07.11.2026 | C-CX | Hůrka | [Hůrecký krpál (TBC série) - přihláška](https://maraton.cz/terminovka/entry/706) | x\n" +
+      "12.06.2027 | C-MTB | Kukle | [Připravuje se - přihláška](https://maraton.cz/terminovka/entry/707) | x\n" +
+      "19.06.2027 | C-ROAD | Písek | [pripravuje se](https://maraton.cz/terminovka/entry/708) | x\n" +
+      "26.06.2027 | C-MTB | Tábor | [TBA](https://maraton.cz/terminovka/entry/709) | x\n" +
+      "14.11.2026 | RUN | Praha | [Rokytka - přihláška](https://maraton.cz/terminovka/entry/698) | x",
+    );
     expect(rows).toEqual([{ date: "2026-11-07", place: "Hůrka", title: "Hůrecký krpál (TBC série)", signUp: "https://maraton.cz/terminovka/entry/706" }]);
   });
   it("reads wynikizawodow's list and a race's page", () => {
