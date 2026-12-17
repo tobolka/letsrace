@@ -1,6 +1,6 @@
 // The agent runner's limits and the check of answers, with a stand-in for the agent. No AI is called.
 const assert = require('node:assert/strict'); const fs = require('node:fs'); const os = require('node:os'); const path = require('node:path'); const cp = require('node:child_process');
-const { checkAnswer, firstObject } = require('./agent-answer.cjs');
+const { checkAnswer, firstObject, isSelfUrl, RULES } = require('./agent-answer.cjs');
 const { mayRun, cannotWork } = require('./agent-run.cjs');
 
 const race = { id: '00000000-0000-4000-8000-000000000001', name: 'Cyklokros Slavkov', date: '2026-11-22' };
@@ -19,6 +19,50 @@ assert.equal(checkAnswer('decide_duplicate', pair, '{"verdict":"merge them"}').o
 const different = checkAnswer('decide_duplicate', pair, JSON.stringify({ verdict: 'different', evidence: [{ url: 'https://x.test/a', quote: 'Samstag Einzelzeitfahren' }, { url: 'nope', quote: 'Sonntag' }], note: 'TT and road race.' }));
 assert.deepEqual(different.answer, { a: pair.a.id, b: pair.b.id, verdict: 'different', evidence: [{ url: 'https://x.test/a', quote: 'Samstag Einzelzeitfahren' }], note: 'TT and road race.' });
 assert.equal(checkAnswer('decide_duplicate', pair, '{"verdict":"unsure"}').ok, true);
+assert.match(RULES, /letsrace\.cz/);
+assert.equal(isSelfUrl('https://letsrace.cz/cs/zavod/1'), true);
+assert.equal(isSelfUrl('http://www.letsrace.cz/en/race/1'), true);
+assert.equal(isSelfUrl('https://LETSRACE.CZ/'), true);
+assert.equal(isSelfUrl('https://not-letsrace.cz/race'), false);
+assert.equal(isSelfUrl('https://club.test/propozice'), false);
+
+const selfReason = 'cannot cite letsrace.cz as external evidence';
+assert.deepEqual(
+  checkAnswer('find_regulations', { race }, JSON.stringify({ verdict: 'found', url: 'https://letsrace.cz/cs/zavod/slavkov', quote: 'Cyklokros Slavkov u Brna 22. 11. 2026' })),
+  { ok: false, why: selfReason }
+);
+assert.deepEqual(
+  checkAnswer('find_regulations', { race }, JSON.stringify({ verdict: 'not_a_race', url: 'https://www.letsrace.cz/cs/zavod/slavkov', quote: 'Vyjížďka bez měření času' })),
+  { ok: false, why: selfReason }
+);
+assert.deepEqual(
+  checkAnswer('decide_duplicate', pair, JSON.stringify({ verdict: 'different', evidence: [{ url: 'https://letsrace.cz/cs/zavod/a', quote: 'Samstag Einzelzeitfahren' }] })),
+  { ok: false, why: selfReason }
+);
+assert.deepEqual(
+  checkAnswer('decide_duplicate', pair, JSON.stringify({ verdict: 'same', evidence: [{ url: 'https://club.test/a', quote: 'Cyklokros Slavkov' }, { url: 'https://www.letsrace.cz/cs/zavod/b', quote: 'Cyklokros Slavkov' }] })),
+  { ok: false, why: selfReason }
+);
+assert.deepEqual(
+  checkAnswer('decide_ride', { race }, JSON.stringify({ verdict: 'race', evidence: [{ url: 'https://letsrace.cz/cs/zavod/slavkov', quote: 'Závod s měřením času' }] })),
+  { ok: false, why: selfReason }
+);
+assert.deepEqual(
+  checkAnswer('find_next_date', { wanted_year: 2027, race }, JSON.stringify({ verdict: 'announced', start_date: '2027-11-21', url: 'https://www.letsrace.cz/cs/zavod/slavkov', quote: 'Cyklokros Slavkov 21. 11. 2027' })),
+  { ok: false, why: selfReason }
+);
+assert.deepEqual(
+  checkAnswer('find_next_date', { wanted_year: 2027, race }, JSON.stringify({ verdict: 'planned', start_date: '2027-11-21', url: 'https://letsrace.cz/cs/zavod/slavkov', quote: 'Předběžně 21. 11. 2027' })),
+  { ok: false, why: selfReason }
+);
+assert.deepEqual(
+  checkAnswer('find_races', { from_date: '2027-01-01', source: { url: 'https://club.test/calendar' } }, JSON.stringify({ verdict: 'found', races: [{ name: 'Cyklokros Slavkov', start_date: '2027-11-21', url: 'https://letsrace.cz/cs/zavod/slavkov', quote: 'Cyklokros Slavkov 21. 11. 2027' }] })),
+  { ok: false, why: selfReason }
+);
+assert.deepEqual(
+  checkAnswer('judge_source', { link: { url: 'https://club.test/races' } }, JSON.stringify({ verdict: 'watch', kind: 'race', evidence: [{ url: 'https://www.letsrace.cz/cs/zavod/slavkov', quote: 'Cyklokros Slavkov 21. 11. 2027' }] })),
+  { ok: false, why: selfReason }
+);
 console.log('PASS: answers are taken only in shape; a decision needs a quoted page');
 
 // Once a day, and stop when the agent cannot work.

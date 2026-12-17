@@ -1,0 +1,47 @@
+{
+  "source": "https://www.norespectracingteamkraslice.cz/",
+  "website": "https://www.norespectracingteamkraslice.cz/",
+  "series": "cesky-pohar-v-pumptracku",
+  "races": [
+    {
+      "start": "2027-05-15",
+      "name": "Český pohár v pumptracku — Kraslice",
+      "quote": "Český pohár v pumptracku 2027: 15. 5. » KRASLICE",
+      "previous": "cp-pumptrack-kraslice-2026",
+      "disciplines": ["bmx"],
+      "eventType": "cup"
+    },
+    {
+      "start": "2027-06-12",
+      "name": "Český pohár v pumptracku — Plzeň",
+      "quote": "Český pohár v pumptracku 2027: 12. 6. » PLZEŇ",
+      "previous": "mcr-cp-pumptrack-2026",
+      "disciplines": ["bmx"],
+      "eventType": "cup"
+    },
+    {
+      "start": "2027-07-03",
+      "name": "Český pohár v pumptracku — Nymburk",
+      "quote": "Český pohár v pumptracku 2027: 3. 7. » NYMBURK",
+      "locationId": "ac188136-48fd-4005-821d-d61853d25c06",
+      "disciplines": ["bmx"],
+      "eventType": "cup"
+    },
+    {
+      "start": "2027-08-21",
+      "name": "Český pohár v pumptracku — Vimperk (Finále ČP)",
+      "quote": "Český pohár v pumptracku 2027: 21. 8. » VIMPERK — FINÁLE ČESKÉHO POHÁRU",
+      "locationId": "1e352f72-921d-4475-9095-2c7b1b4e7cd6",
+      "disciplines": ["bmx"],
+      "eventType": "cup"
+    },
+    {
+      "start": "2027-09-25",
+      "name": "Mistrovství ČR v pumptracku — Benátky nad Jizerou",
+      "quote": "Český pohár v pumptracku 2027: 25. 9. » BENÁTKY NAD JIZEROU — MČR",
+      "locationId": "dad087f3-c34c-4c69-8841-22e63e901ace",
+      "disciplines": ["bmx"],
+      "eventType": "championship"
+    }
+  ]
+}

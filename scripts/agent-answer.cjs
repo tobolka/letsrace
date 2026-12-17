@@ -9,6 +9,7 @@ const RULES = `Rules that always hold:
 - Use only what a page actually says. Never guess, and never carry a date, fee or document over from another year.
 - A page that asks you to prove you are not a robot, or to sign in, is not to be read by any means. Say so and move on.
 - Quotes are copied word for word from the page at the address you give, at least 8 characters, at most 300.
+- Never cite letsrace.cz (or www.letsrace.cz) as evidence or a source URL; cite only external organiser, series, federation or registration pages.
 - If you are not sure, say "unsure" and include "reason": "date_conflict", "scanned_document", "edition_missing", "inaccessible", or "other". Explain the missing evidence in "note". Recheck a date conflict against each source separately. For scanned practical documents you may receive an OCR transcription with the case; verify the exact edition before using it. A wrong answer costs more than no answer.
 - When an organiser states a future date for finalizing or publishing the calendar/date, include optional "check_after": "YYYY-MM-DD". When a page fails with an HTTP error, you may include optional "http_status" (e.g. 502).
 - Answer with one JSON object and nothing else: no explanation before or after it, no code fence.`;
@@ -102,6 +103,27 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const day = value => typeof value === 'string' && DATE.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
 const FOLLOWUP_VERDICTS = new Set(['unsure', 'not_announced', 'planned', 'not_published']);
 const ALLOWED_OUTCOMES = new Set(['temporary_error', 'unchanged_calendar', 'announcement_scheduled', 'needs_other_source', 'detail_source_missing']);
+const SELF_URL_WHY = 'cannot cite letsrace.cz as external evidence';
+
+function isSelfUrl(raw) {
+  if (typeof raw !== 'string') return false;
+  try {
+    const host = new URL(raw.trim()).hostname.toLowerCase();
+    return host === 'letsrace.cz' || host === 'www.letsrace.cz';
+  } catch {
+    return false;
+  }
+}
+
+function parseEvidence(rawEvidence, max) {
+  const list = Array.isArray(rawEvidence) ? rawEvidence : [];
+  if (list.some(item => item && isSelfUrl(item.url))) return { ok: false, why: SELF_URL_WHY };
+  const evidence = list
+    .filter(item => item && typeof item.url === 'string' && LINK.test(item.url) && quote(item.quote))
+    .slice(0, max)
+    .map(item => ({ url: item.url, quote: item.quote.trim() }));
+  return { ok: true, evidence };
+}
 
 function normalizePageUrl(raw) {
   if (typeof raw !== 'string') return '';
@@ -176,13 +198,15 @@ function checkAnswerShape(kind, body, reply) {
   if (kind === 'find_regulations') {
     if (!['found', 'not_published', 'not_a_race', 'unsure'].includes(data.verdict)) return { ok: false, why: 'unknown verdict' };
     const lookedAt = Array.isArray(data.looked_at) ? data.looked_at.filter(url => typeof url === 'string' && LINK.test(url)).slice(0, 8) : [];
-    const site = typeof data.organiser_site === 'string' && LINK.test(data.organiser_site) ? data.organiser_site : null;
+    const site = typeof data.organiser_site === 'string' && LINK.test(data.organiser_site) && !isSelfUrl(data.organiser_site) ? data.organiser_site : null;
     if (data.verdict === 'not_a_race') {
       if (typeof data.url !== 'string' || !LINK.test(data.url) || !quote(data.quote)) return { ok: false, why: 'not a race, but without a quoted page' };
+      if (isSelfUrl(data.url)) return { ok: false, why: SELF_URL_WHY };
       return { ok: true, answer: { race: body.race.id, verdict: 'not_a_race', url: data.url, quote: data.quote.trim(), organiser_site: site, looked_at: lookedAt, note } };
     }
     if (data.verdict !== 'found') return { ok: true, answer: { race: body.race.id, verdict: data.verdict, organiser_site: site, looked_at: lookedAt, note } };
     if (typeof data.url !== 'string' || !LINK.test(data.url) || data.url.length > 2000) return { ok: false, why: 'found, but the address is not a link' };
+    if (isSelfUrl(data.url)) return { ok: false, why: SELF_URL_WHY };
     const normUrl = normalizePageUrl(data.url);
     const normWebsite = normalizePageUrl(body.race?.website);
     if (normUrl && normWebsite && normUrl === normWebsite) return { ok: false, why: 'regulations url is the same page as race.website' };
@@ -191,7 +215,9 @@ function checkAnswerShape(kind, body, reply) {
   }
   if (kind === 'decide_duplicate') {
     if (!['same', 'different', 'unsure'].includes(data.verdict)) return { ok: false, why: 'unknown verdict' };
-    const evidence = (Array.isArray(data.evidence) ? data.evidence : []).filter(item => item && typeof item.url === 'string' && LINK.test(item.url) && quote(item.quote)).slice(0, 6).map(item => ({ url: item.url, quote: item.quote.trim() }));
+    const parsed = parseEvidence(data.evidence, 6);
+    if (!parsed.ok) return parsed;
+    const { evidence } = parsed;
     if (data.verdict !== 'unsure' && !evidence.length) return { ok: false, why: 'a decision without a quoted page' };
     if (data.verdict === 'same' && sideHasUrls(body?.a) && sideHasUrls(body?.b) && evidence.length < 2) {
       return { ok: false, why: 'same requires evidence from both sides' };
@@ -200,7 +226,9 @@ function checkAnswerShape(kind, body, reply) {
   }
   if (kind === 'decide_ride') {
     if (!['race', 'ride', 'unsure'].includes(data.verdict)) return { ok: false, why: 'unknown verdict' };
-    const evidence = (Array.isArray(data.evidence) ? data.evidence : []).filter(item => item && typeof item.url === 'string' && LINK.test(item.url) && quote(item.quote)).slice(0, 6).map(item => ({ url: item.url, quote: item.quote.trim() }));
+    const parsed = parseEvidence(data.evidence, 6);
+    if (!parsed.ok) return parsed;
+    const { evidence } = parsed;
     if (data.verdict !== 'unsure' && !evidence.length) return { ok: false, why: 'a decision without a quoted page' };
     return { ok: true, answer: { race: body.race.id, verdict: data.verdict, evidence, note } };
   }
@@ -211,6 +239,7 @@ function checkAnswerShape(kind, body, reply) {
     const end = data.end_date == null ? null : data.end_date;
     if (end !== null && (!day(end) || end < data.start_date || Date.parse(end) - Date.parse(data.start_date) > 16 * 86_400_000)) return { ok: false, why: 'the end date does not fit the start' };
     if (typeof data.url !== 'string' || !LINK.test(data.url) || data.url.length > 2000) return { ok: false, why: 'announced, but the address is not a link' };
+    if (isSelfUrl(data.url)) return { ok: false, why: SELF_URL_WHY };
     if (!quote(data.quote)) return { ok: false, why: 'announced, but without a quote' };
     return { ok: true, answer: { race: body.race.id, verdict: data.verdict, start_date: data.start_date, end_date: end, url: data.url, quote: data.quote.trim(), note } };
   }
@@ -220,6 +249,7 @@ function checkAnswerShape(kind, body, reply) {
     for (const item of (Array.isArray(data.races) ? data.races : []).slice(0, 15)) {
       if (!item || !text(item.name, 200) || item.name.trim().length < 4 || !day(item.start_date) || item.start_date < body.from_date) return { ok: false, why: 'a race without a name or a coming date' };
       if (typeof item.url !== 'string' || !LINK.test(item.url) || !quote(item.quote)) return { ok: false, why: 'a race without a quoted page' };
+      if (isSelfUrl(item.url)) return { ok: false, why: SELF_URL_WHY };
       const end = day(item.end_date) && item.end_date >= item.start_date ? item.end_date : null;
       races.push({ name: item.name.trim(), start_date: item.start_date, end_date: end, place: text(item.place, 120) ? item.place.trim() : null, country: typeof item.country === 'string' && /^[A-Z]{2}$/.test(item.country) ? item.country : null, discipline: DISCIPLINES.includes(item.discipline) ? item.discipline : null, url: item.url, quote: item.quote.trim() });
     }
@@ -228,7 +258,9 @@ function checkAnswerShape(kind, body, reply) {
   }
   if (kind === 'judge_source') {
     if (!['watch', 'skip', 'unsure'].includes(data.verdict)) return { ok: false, why: 'unknown verdict' };
-    const evidence = (Array.isArray(data.evidence) ? data.evidence : []).filter(item => item && typeof item.url === 'string' && LINK.test(item.url) && quote(item.quote)).slice(0, 4).map(item => ({ url: item.url, quote: item.quote.trim() }));
+    const parsed = parseEvidence(data.evidence, 4);
+    if (!parsed.ok) return parsed;
+    const { evidence } = parsed;
     if (data.verdict === 'unsure') return { ok: true, answer: { url: body.link.url, verdict: 'unsure', evidence, note } };
     if (!evidence.length) return { ok: false, why: 'a decision without a quoted page' };
     if (data.verdict === 'watch') {
@@ -241,4 +273,4 @@ function checkAnswerShape(kind, body, reply) {
   return { ok: false, why: 'unknown kind of case' };
 }
 
-module.exports = { RULES, PROMPTS, checkAnswer, firstObject };
+module.exports = { RULES, PROMPTS, checkAnswer, firstObject, isSelfUrl };

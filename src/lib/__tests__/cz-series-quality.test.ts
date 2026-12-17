@@ -3,6 +3,7 @@ import {
   parseDetskyMtbCup,
   parseEnduroSerie,
   enduroRacePageLinks,
+  parseMaratonTerminovka,
   parsePoharMtb,
   parsePrahaMtb,
   parseZal,
@@ -201,5 +202,30 @@ describe("Prima Cup outbound URLs", () => {
       seriesWebsiteUrl: "https://www.iprimacup.cz/",
     });
     expect(out.websiteUrl).toBe("https://www.skisumava.cz/mtb");
+  });
+});
+
+describe("maraton.cz termínovka", () => {
+  it("skips placeholder rows like 'připravuje se', TBA, and empty titles", () => {
+    const html = `
+      <table><tbody>
+        <tr><td>12.06.2027</td><td>C-MTB</td><td>Kukle</td><td>připravuje se</td><td></td></tr>
+        <tr><td>19.06.2027</td><td>C-ROAD</td><td>Písek</td><td>Připravuje se - přihláška</td><td></td></tr>
+        <tr><td>26.06.2027</td><td>C-CX</td><td>Tábor</td><td>pripravuje se</td><td></td></tr>
+        <tr><td>03.07.2027</td><td>C-GRAVEL</td><td>Jihlava</td><td>TBA</td><td></td></tr>
+        <tr><td>10.07.2027</td><td>C-MTB</td><td>Vimperk</td><td>   </td><td></td></tr>
+        <tr><td>17.07.2027</td><td>RUN</td><td>Praha</td><td>Běh kolem Prahy</td><td></td></tr>
+        <tr><td>24.07.2027</td><td>C-MTB</td><td>Hůrka</td><td><a href="https://maraton.cz/terminovka/entry/706">Hůrecký krpál (TBC série) - přihláška</a></td><td><a href="https://example.cz/hurka">Web</a></td></tr>
+      </tbody></table>
+    `;
+    const events = parseMaratonTerminovka("https://maraton.cz/terminovka", html);
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({
+      externalId: "maraton-2027-07-24-hurka-hurecky krpal",
+      name: "Hůrecký krpál",
+      startDate: "2027-07-24",
+      placeText: "Hůrka",
+      websiteUrl: "https://example.cz/hurka",
+    });
   });
 });
