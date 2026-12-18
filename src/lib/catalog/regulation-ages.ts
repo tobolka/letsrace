@@ -7,7 +7,8 @@ import { audienceFromAgeCategories, type AgeCategory } from "@/lib/taxonomy";
 import { ACTIVE_EVENT_STATUSES } from "@/lib/event-visibility";
 import { findRegulationsUrl, isRegulationsUrl } from "@/lib/watcher/regulations-url";
 import { linkLabel } from "@/lib/watcher/link-label";
-import { isOwnDocument, isSeriesDocumentOfRound } from "@/lib/catalog/practical-extraction";
+import { extractUrlsFromText, isOwnDocument, isSeriesDocumentOfRound } from "@/lib/catalog/practical-extraction";
+export { extractUrlsFromText };
 import { fetchBot } from "@/lib/http/fetch";
 import { regulationAges } from "@/lib/catalog/practical-ages";
 import { isServerless } from "@/lib/runtime";
@@ -124,7 +125,37 @@ export function pageNeedsOcr(text: string): boolean {
 const MAX_PDF_PAGES = 40;
 const MAX_PDF_OCR_PAGES = 15;
 
-export async function pdfText(bytes: Uint8Array, opts?: { maxPages?: number }): Promise<string> {
+async function pdfAnnotationLinks(
+  pdf: Awaited<ReturnType<typeof import("unpdf").getDocumentProxy>>,
+  count: number,
+): Promise<string[]> {
+  if (!count || typeof pdf.getPage !== "function") return [];
+  const links: string[] = [];
+  for (let number = 1; number <= count; number++) {
+    try {
+      const page = await pdf.getPage(number);
+      if (!page || typeof page.getAnnotations !== "function") continue;
+      const annotations = await page.getAnnotations();
+      if (!Array.isArray(annotations)) continue;
+      for (const ann of annotations as Array<{ url?: unknown; unsafeUrl?: unknown }>) {
+        const raw = typeof ann?.url === "string" ? ann.url : typeof ann?.unsafeUrl === "string" ? ann.unsafeUrl : "";
+        if (!raw) continue;
+        try {
+          const parsed = new URL(raw.trim());
+          if ((parsed.protocol === "http:" || parsed.protocol === "https:") && !parsed.username && !parsed.password) {
+            links.push(parsed.toString());
+          }
+        } catch { /* ignore invalid annotation URLs */ }
+      }
+    } catch { /* broken PDF page annotations must never fail document reading */ }
+  }
+  return links;
+}
+
+async function pdfContent(
+  bytes: Uint8Array,
+  opts?: { maxPages?: number; extractLinks?: boolean },
+): Promise<{ text: string; links: string[] }> {
   const { extractText, getDocumentProxy } = await import("unpdf");
   const maxPages = opts?.maxPages ?? MAX_PDF_PAGES;
   // Broken embedded fonts make pdf.js print one "Warning:" line per glyph.
@@ -132,25 +163,33 @@ export async function pdfText(bytes: Uint8Array, opts?: { maxPages?: number }): 
   // pdf.js takes the bytes away, and the picture reader may still need them.
   const pdf = await getDocumentProxy(bytes.slice(), { verbosity: 0 });
   try {
-    if (pdf.numPages > maxPages) return "";
+    if (pdf.numPages > maxPages) return { text: "", links: [] };
     const { text } = await extractText(pdf, { mergePages: false });
     const pages = Array.isArray(text) ? text : [text];
+    const annotationLinks = opts?.extractLinks
+      ? await pdfAnnotationLinks(pdf, Math.min(Number(pdf.numPages) || 0, maxPages)).catch(() => [])
+      : [];
     const pictured = await pagesWithLargePictures(pdf, pages.length).catch(() => new Set<number>());
     const toRead = pages
       .flatMap((page, index) => (pageNeedsOcr(page) || pictured.has(index + 1) ? [index + 1] : []))
       .slice(0, MAX_PDF_OCR_PAGES);
-    if (!toRead.length) return pages.join("\n\n");
+    if (!toRead.length) return { text: pages.join("\n\n"), links: annotationLinks };
     const { pdfPagesText } = await import("@/lib/catalog/document-ocr");
     // Without the picture reader the document is still worth what its text pages hold.
     const read = await pdfPagesText(bytes, toRead).catch(() => new Map<number, string>());
-    return pages.map((page, index) => {
+    const fullText = pages.map((page, index) => {
       const seen = read.get(index + 1);
       if (!seen || pageNeedsOcr(seen)) return page;
       return pageNeedsOcr(page) ? seen : withWhatPicturesAdd(page, seen);
     }).join("\n\n");
+    return { text: fullText, links: annotationLinks };
   } finally {
     await (pdf as { destroy?: () => Promise<void> }).destroy?.().catch(() => undefined);
   }
+}
+
+export async function pdfText(bytes: Uint8Array, opts?: { maxPages?: number }): Promise<string> {
+  return (await pdfContent(bytes, opts)).text;
 }
 
 /** Word puts tables and programmes into PDFs as pictures on pages that otherwise have text. */
@@ -309,7 +348,7 @@ async function officeText(bytes: Uint8Array, url: string): Promise<string | null
   }
 }
 
-export type ReadDoc = { url: string; text: string; html: string | null; thin: boolean };
+export type ReadDoc = { url: string; text: string; html: string | null; thin: boolean; links?: string[] };
 
 const isZipArchive = (bytes: Uint8Array, url: string) => /\.zip(?:$|\?)/i.test(url) && bytes[0] === 0x50 && bytes[1] === 0x4b;
 
@@ -371,7 +410,11 @@ export function zipEntries(
 export async function readDocument(url: string, opts?: { maxBytes?: number }): Promise<ReadDoc | null> {
   const doc = await fetchBytes(directDocumentUrl(url), opts?.maxBytes);
   if (!doc) return null;
-  if (isPdf(doc.type, doc.bytes, url)) return { url, text: await pdfText(doc.bytes), html: null, thin: false };
+  if (isPdf(doc.type, doc.bytes, url)) {
+    const { text, links: annotationLinks } = await pdfContent(doc.bytes, { extractLinks: true });
+    const links = [...new Set([...annotationLinks, ...extractUrlsFromText(text)])];
+    return { url, text, html: null, thin: false, ...(links.length ? { links } : {}) };
+  }
   if (/^image\/(png|jpe?g|webp|tiff)/.test(doc.type) || /\.(png|jpe?g|webp)(\?|$)/i.test(url)) {
     const { imageText } = await import("@/lib/catalog/document-ocr");
     const text = await imageText(doc.bytes).catch(() => "");

@@ -115,7 +115,10 @@ export function mergePracticalDetails(stored: PracticalDetails, incoming: Practi
     for (const item of next.value as unknown as Item[]) {
       const withSource = { ...item, sourceUrl: item.sourceUrl ?? next.sourceUrl, sourceQuote: item.sourceQuote ?? next.quote, checkedAt: item.checkedAt ?? next.checkedAt };
       const earlier = held.get(key(item));
-      items.set(key(item), earlier && content(earlier) === content(withSource) ? earlier : withSource);
+      const candidate = field === "routes" && earlier
+        ? { ...earlier, ...Object.fromEntries(Object.entries(withSource).filter(([, v]) => v !== undefined)) }
+        : withSource;
+      items.set(key(item), earlier && content(earlier) === content(candidate) ? earlier : candidate);
     }
     (result as Record<string, unknown>)[field] = { ...next, value: [...items.values()] };
   }

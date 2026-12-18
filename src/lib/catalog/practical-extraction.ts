@@ -190,7 +190,27 @@ function quoteIsAboutAnotherDay(quote: string, start: string, end: string): bool
   return days.length > 0 && !days.some(day => day >= start && day <= end);
 }
 /** A label is the model's wording of a row; most of its words must still stand in the quote. */
-const routeLinks = (route: { gpxUrl?: string; mapUrl?: string }, doc: PracticalDocument) => [route.gpxUrl, route.mapUrl].some(link => link && doc.links.includes(link));
+const hasDocumentLink = (doc: PracticalDocument | undefined, url?: string): boolean =>
+  Boolean(url && doc && (doc.links.includes(url) || contains(doc.text, url)));
+/** Valid http(s) URLs appearing inline in plain text (such as PDFs), trimmed of trailing punctuation. */
+export function extractUrlsFromText(text: string): string[] {
+  const urls: string[] = [];
+  for (const match of text.matchAll(/https?:\/\/[^\s<>"'`]+/gi)) {
+    let candidate = match[0].replace(/[.,;:!?\]>'"”„]+$/g, "");
+    while (candidate.endsWith(")") && (candidate.match(/\(/g)?.length ?? 0) < (candidate.match(/\)/g)?.length ?? 0)) {
+      candidate = candidate.slice(0, -1).replace(/[.,;:!?\]>'"”„]+$/g, "");
+    }
+    try {
+      const parsed = new URL(candidate);
+      if ((parsed.protocol === "http:" || parsed.protocol === "https:") && !parsed.username && !parsed.password && parsed.hostname) {
+        urls.push(parsed.toString());
+      }
+    } catch { /* ignore malformed URL-like text */ }
+  }
+  return [...new Set(urls)];
+}
+const routeLinks = (route: { gpxUrl?: string; mapUrl?: string }, doc: PracticalDocument) =>
+  hasDocumentLink(doc, route.gpxUrl) || hasDocumentLink(doc, route.mapUrl);
 /** Every word of a name, allowing for its grammatical ending: "Radsport Verein" in "des Radsport Vereins". */
 const wordsStandIn = (quote: string, name: string) => {
   const words = fold(name).match(/[\p{L}\p{N}]{3,}/gu) ?? [], inQuote = fold(quote).match(/[\p{L}\p{N}]{3,}/gu) ?? [];
@@ -371,7 +391,7 @@ export function verifyPracticalExtraction(raw: unknown, context: { name: string;
       }).map(v => {
         const itemDoc = context.documents.find(d => d.url === (v.sourceUrl ?? doc.url)), { surface, gpxUrl, mapUrl, elevationM, ...rest } = v, routeQuote = v.sourceQuote ?? fact.quote;
         const climbStands = elevationM != null && numberIn(routeQuote, elevationM) && /převýš|prevys|elev|ascent|climb|höhen|hohen|\d\s*hm\b|przewyz|v[ýy][šs]kov|dénivel|dislivello/i.test(routeQuote);
-        return { ...rest, ...(climbStands ? { elevationM } : {}), ...(surface && contains(v.sourceQuote ?? fact.quote, surface) ? { surface } : {}), ...(gpxUrl && itemDoc?.links.includes(gpxUrl) ? { gpxUrl } : {}), ...(mapUrl && itemDoc?.links.includes(mapUrl) ? { mapUrl } : {}) };
+        return { ...rest, ...(climbStands ? { elevationM } : {}), ...(surface && contains(v.sourceQuote ?? fact.quote, surface) ? { surface } : {}), ...(hasDocumentLink(itemDoc, gpxUrl) ? { gpxUrl } : {}), ...(hasDocumentLink(itemDoc, mapUrl) ? { mapUrl } : {}) };
       }).map(v => ({ ...v, sourceQuote: storedQuote(v.sourceQuote ?? fact.quote, v.name), sourceUrl: v.sourceUrl ?? doc.url, checkedAt: context.now ?? new Date().toISOString() }));
       value.data = rows; supported = rows.length > 0;
     }

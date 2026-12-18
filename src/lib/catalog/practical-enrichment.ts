@@ -8,7 +8,7 @@ import { alreadyRead, markRead } from "@/lib/catalog/facts";
 import { readDocument } from "@/lib/catalog/regulation-ages";
 import { pageAsText } from "@/lib/watcher/extractors/llm-calendar";
 import { isAggregatorUrl, isCalendarPage, isDumpListingUrl, publicRaceUrl } from "@/lib/watcher/public-url";
-import { entryPrices, PRACTICAL_EXTRACTION_PROMPT, PRACTICAL_READER_VERSION, PRACTICAL_RESPONSE_SCHEMA, practicalIdentityLines, resolvePracticalEvidence, verifyPracticalExtraction, type PracticalDocument } from "./practical-extraction";
+import { entryPrices, extractUrlsFromText, PRACTICAL_EXTRACTION_PROMPT, PRACTICAL_READER_VERSION, PRACTICAL_RESPONSE_SCHEMA, practicalIdentityLines, resolvePracticalEvidence, verifyPracticalExtraction, type PracticalDocument } from "./practical-extraction";
 import { mergePracticalDetails, practicalDetailsSchema, readPracticalDetails, type PracticalDetails } from "@/lib/practical-details";
 import { combinePracticalFindings, practicalProgramme } from "./practical-programme";
 import { extractJsonLdPractical } from "./jsonld-extractor";
@@ -104,6 +104,49 @@ const SUBPAGE_SIGNAL_PATH = /propoz|ausschreibung|regulamin|reglement|regolament
 function foldPracticalText(text: string): string {
   return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 }
+
+const normHost = (url: string | null | undefined): string => hostOf(url).replace(/^www\./, "");
+
+export function isRouteSubpageUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    if (!/^https?:$/i.test(parsed.protocol)) return false;
+    const path = foldPracticalText(decodeURIComponent(parsed.pathname));
+    if (/\.(?:gpx|kml|kmz|jpe?g|png|webp|mp4|zip)$/i.test(path)) return false;
+    if (/(?:^|\/)(?:results|ergebnisse|vysledky|wyniki|archiv|archive)(?:[\/._-]|$)/i.test(path)) return false;
+    return /(?:^|[\/_-])(?:trasy?|trat|mapa|gpx|routes?|strecke|parcours|percors)/i.test(path);
+  } catch {
+    return false;
+  }
+}
+
+export function isRouteMediaUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    if (!/^https?:$/i.test(parsed.protocol)) return false;
+    const host = parsed.hostname.toLowerCase();
+    const path = parsed.pathname;
+    if (/\.(?:gpx|kml|kmz)$/i.test(path)) return true;
+    if (/(?:^|\.)mapy\.(?:cz|com)$/i.test(host) && (path.length > 1 || parsed.search.length > 1)) return true;
+    if (/(?:^|\.)komoot\.[a-z.]+$/i.test(host) && path.length > 1) return true;
+    if (/(?:^|\.)ridewithgps\.com$/i.test(host) && path.length > 1) return true;
+    if (/(?:^|\.)strava\.com$/i.test(host) && /^\/routes\b/i.test(path)) return true;
+    if (/(?:^|\.)connect\.garmin\.com$/i.test(host) && path.length > 1) return true;
+    if (/(?:^|\.)(?:bikemap\.net|alltrails\.com|outdooractive\.com|plotaroute\.com|cykloserver\.cz)$/i.test(host) && path.length > 1) return true;
+    return /(?:^|\.)google\.[a-z.]+$/i.test(host) && /^\/maps\/d\//i.test(path);
+  } catch {
+    return false;
+  }
+}
+
+export function hasRouteMediaLink(docs: PracticalDocument[]): boolean {
+  return docs.some(doc => doc.links.some(isRouteMediaUrl));
+}
+
+const nonHtmlSource = (doc: { text: string; links?: string[] }) => ({
+  text: doc.text,
+  links: new Set([...(doc.links ?? []), ...extractUrlsFromText(doc.text)]),
+});
 
 function subpageSignalScore(doc: PracticalDocument): number {
   const details = documentDetails(doc);
@@ -362,7 +405,7 @@ export async function enrichPracticalDetails(options: { max?: number; ids?: stri
           const doc = await readOnce(url).catch(() => null);
           if (!doc || (!doc.text.trim() && !doc.html)) return { url, doc: null, source: null, html: null };
           let effectiveHtml = doc.html;
-          let source = doc.html ? pageAsText(doc.html, url) : { text: doc.text, links: new Set<string>() };
+          let source = doc.html ? pageAsText(doc.html, url) : nonHtmlSource(doc);
           // Only on the Mac, and a few per run: starting a browser is the slow way to read a page.
           if (doc.html && process.platform === "darwin" && !isServerless() && !options.structuredOnly && onlyInBrowser(doc.html, source.text) && tryTakeBrowserRender()) {
             const rendered = await withHostSlot(url, () => renderPagesHtml([url], { settleMs: 2500, budgetMs: 30_000 })).then(pages => pages.get(url)).catch(() => undefined);
@@ -375,26 +418,99 @@ export async function enrichPracticalDetails(options: { max?: number; ids?: stri
           return { url, doc, source, html: effectiveHtml };
         }));
         const discoveredChildren: string[] = [];
+        const discoveredRouteSubpages: string[] = [];
         const discoveredPosters: string[] = [];
+        let foundComplete = documents.some(document => completeDocument(document, row));
         for (const { url, doc, source, html } of fetched) {
-          if (!doc || !source) { unreadable++; continue; }
+          if (!doc || !source) { if (!foundComplete) unreadable++; continue; }
           // A calendar's old link can point at another race of the series: only the page stored for this race is taken on trust.
-          if (!stored.has(url) && !documentIsAboutRace(source.text, { ...row, municipality: row.location?.municipality })) continue;
+          if (!stored.has(url) && !documentIsAboutRace(source.text, { ...row, municipality: row.location?.municipality })) {
+            if (!(foundComplete && isRouteSubpageUrl(url))) continue;
+          }
           documents.push({ url, text: source.text, links: [...source.links] });
           if (html) htmlByUrl.set(url, html);
-          if (completeDocument(documents.at(-1)!, row)) break;
+          const orgHost = normHost(
+            !websiteIsNonOfficial(row.website_url)
+              ? row.website_url
+              : organizerWebsiteCandidate(row.practical_details) ?? documents.find(d => !websiteIsNonOfficial(d.url))?.url,
+          );
+          if (orgHost) {
+            for (const link of source.links) {
+              if (!seen.has(link) && isPracticalDocumentUrl(link) && isRouteSubpageUrl(link) && normHost(link) === orgHost) {
+                discoveredRouteSubpages.push(link);
+              }
+            }
+          }
+          if (completeDocument(documents.at(-1)!, row)) {
+            foundComplete = true;
+            continue;
+          }
+          if (foundComplete) continue;
           discoveredChildren.push(...practicalChildLinks(url, source.links, row, source.text).filter(link => !seen.has(link)));
           if (doc.html) discoveredPosters.push(...posterImages(doc.html, url).filter(link => !seen.has(link)));
         }
-        if (!documents.some(document => completeDocument(document, row)) && (discoveredPosters.length || discoveredChildren.length)) {
+        if (foundComplete) {
+          if (discoveredRouteSubpages.length) {
+            queue.splice(0, queue.length, ...new Set([...queue, ...discoveredRouteSubpages]));
+          }
+        } else if (discoveredPosters.length || discoveredChildren.length || discoveredRouteSubpages.length) {
           // A capped retry must eventually reach the tail of a long organiser menu.
           // Keep the first pass ranked, and only rotate links if they cannot all fit.
           const previous = history.get(row.id);
-          const children = [...new Set(discoveredChildren)];
+          const children = [...new Set([...discoveredChildren, ...discoveredRouteSubpages])];
           const attempts = previous?.outcome === "failed" && children.length > MAX_READS_PER_RACE - seen.size
             ? previous.attempts : 0;
           const pending = [...new Set([...rotatePracticalLinks(children, attempts ?? 0), ...queue, ...discoveredPosters])];
           queue.splice(0, queue.length, ...pending);
+        }
+      }
+      // Even after full regulations are found, follow up to 2 queued route subpages on the organiser's site if no GPX/map link was found yet.
+      if (documents.some(document => completeDocument(document, row))
+        && !hasRouteMediaLink(documents)
+        && seen.size < MAX_READS_PER_RACE
+        && Date.now() + 30_000 < deadline) {
+        const orgHost = normHost(
+          !websiteIsNonOfficial(row.website_url)
+            ? row.website_url
+            : organizerWebsiteCandidate(row.practical_details) ?? documents.find(d => !websiteIsNonOfficial(d.url))?.url,
+        );
+        const routeSubpages: string[] = [];
+        if (orgHost) {
+          for (const url of queue) {
+            if (seen.has(url) || !isPracticalDocumentUrl(url) || !isRouteSubpageUrl(url) || normHost(url) !== orgHost) continue;
+            if (!routeSubpages.includes(url)) routeSubpages.push(url);
+            if (routeSubpages.length >= 2 || seen.size + routeSubpages.length >= MAX_READS_PER_RACE) break;
+          }
+        }
+        if (routeSubpages.length) {
+          for (const url of routeSubpages) seen.add(url);
+          const fetched = await Promise.all(routeSubpages.map(async url => {
+            const doc = await readOnce(url).catch(() => null);
+            if (!doc || (!doc.text.trim() && !doc.html)) return null;
+            let effectiveHtml = doc.html;
+            let source = doc.html ? pageAsText(doc.html, url) : nonHtmlSource(doc);
+            if (doc.html && process.platform === "darwin" && !isServerless() && !options.structuredOnly && onlyInBrowser(doc.html, source.text) && tryTakeBrowserRender()) {
+              const rendered = await withHostSlot(url, () => renderPagesHtml([url], { settleMs: 2500, budgetMs: 30_000 })).then(pages => pages.get(url)).catch(() => undefined);
+              if (rendered) {
+                effectiveHtml = rendered;
+                source = pageAsText(rendered, url);
+              }
+            }
+            if (!source.text.trim()) return null;
+            return { url, source, html: effectiveHtml };
+          }));
+          for (const item of fetched) {
+            if (!item) continue;
+            const { url, source, html } = item;
+            const candidateDoc: PracticalDocument = { url, text: source.text, links: [...source.links] };
+            const kind = documentKind(candidateDoc, { name: row.name, startDate: row.start_date });
+            const acceptSameHostRoutePage = kind !== "other_edition"
+              && kind !== "not_about_races"
+              && (hasRouteMediaLink([candidateDoc]) || /\d\s*km\b/i.test(source.text));
+            if (!stored.has(url) && !documentIsAboutRace(source.text, { ...row, municipality: row.location?.municipality }) && !acceptSameHostRoutePage) continue;
+            documents.push(candidateDoc);
+            if (html) htmlByUrl.set(url, html);
+          }
         }
       }
       // What we knew about gave nothing a rider can use: look for it.
@@ -421,7 +537,7 @@ export async function enrichPracticalDetails(options: { max?: number; ids?: stri
           const pages = await Promise.all(wave.map(async url => {
             const doc = await readOnce(url).catch(() => null);
             if (!doc?.text.trim()) return null;
-            const source = doc.html ? pageAsText(doc.html, url) : { text: doc.text, links: new Set<string>() };
+            const source = doc.html ? pageAsText(doc.html, url) : nonHtmlSource(doc);
             return documentIsAboutRace(source.text, race) ? { url, source, html: doc.html } : null;
           }));
           for (const page of pages) {
@@ -441,7 +557,7 @@ export async function enrichPracticalDetails(options: { max?: number; ids?: stri
             const children = await Promise.all(childLinks.map(async link => {
               const child = await readOnce(link).catch(() => null);
               if (!child?.text.trim()) return null;
-              const childText = child.html ? pageAsText(child.html, link) : { text: child.text, links: new Set<string>() };
+              const childText = child.html ? pageAsText(child.html, link) : nonHtmlSource(child);
               return documentIsAboutRace(childText.text, race) ? { link, childText, html: child.html } : null;
             }));
             for (const child of children) {

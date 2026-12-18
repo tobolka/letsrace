@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ArrowRight, CalendarDays, ExternalLink, FileText, Globe, Medal, Trophy, Wind } from "lucide-react";
+import { ArrowRight, CalendarDays, Download, ExternalLink, FileText, Globe, Map as MapIcon, Medal, Trophy, Wind } from "lucide-react";
 import Link from "next/link";
 import { SiteIcon } from "@/components/race/site-media";
 import { track } from "@/lib/analytics";
@@ -16,6 +16,8 @@ const LINK_ICONS: Record<string, ReactNode> = {
   regulations: <FileText />,
   instructions: <FileText />,
   series_rules: <FileText />,
+  gpx: <Download />,
+  route_map: <MapIcon />,
   results: <Medal />,
   listing: <CalendarDays />,
   series: <Trophy />,

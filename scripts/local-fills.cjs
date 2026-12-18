@@ -28,6 +28,56 @@ const LOCATION_FIELDS = ['lat', 'lng', 'geog', 'geocode_query', 'geocode_status'
 const isEmpty = value => value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0) || (typeof value === 'object' && value !== null && !Array.isArray(value) && Object.keys(value).length === 0);
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
+const normRouteName = name => String(name ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+
+/** Enrich existing target routes additively with new GPX/map links without overwriting or restoring deleted links. */
+function mergeAdditiveRoutes(workFact, knownFact, heldFact) {
+  const heldRoutes = Array.isArray(heldFact?.value) ? heldFact.value : null;
+  const workRoutes = Array.isArray(workFact?.value) ? workFact.value : null;
+  if (!heldRoutes || !workRoutes || !workRoutes.length) return null;
+  if (heldFact.editionYear && workFact.editionYear && heldFact.editionYear !== workFact.editionYear) return null;
+  const knownRoutes = Array.isArray(knownFact?.value) ? knownFact.value : [];
+  const knownByName = new Map(knownRoutes.map(r => [normRouteName(r?.name), r]));
+  const knownUrls = new Set(knownRoutes.flatMap(r => [r?.gpxUrl, r?.mapUrl].filter(u => !isEmpty(u))));
+  const heldUrls = new Set(heldRoutes.flatMap(r => [r?.gpxUrl, r?.mapUrl].filter(u => !isEmpty(u))));
+
+  let changed = false;
+  const merged = heldRoutes.map(route => ({ ...route }));
+  const heldByName = new Map(merged.map((r, i) => [normRouteName(r?.name), i]));
+
+  for (const w of workRoutes) {
+    if (!w || typeof w !== 'object' || isNonRegulationDocument(w.sourceUrl)) continue;
+    const key = normRouteName(w.name);
+    if (!key) continue;
+    const idx = heldByName.get(key);
+    if (idx !== undefined) {
+      const targetRoute = merged[idx];
+      const baseRoute = knownByName.get(key);
+      for (const linkField of ['gpxUrl', 'mapUrl']) {
+        const candidate = w[linkField];
+        if (isEmpty(candidate) || !isEmpty(targetRoute[linkField])) continue;
+        if (!isEmpty(baseRoute?.[linkField]) || knownUrls.has(candidate)) continue;
+        targetRoute[linkField] = candidate;
+        heldUrls.add(candidate);
+        changed = true;
+      }
+      continue;
+    }
+    if (knownByName.has(key)) continue;
+    const gpx = !isEmpty(w.gpxUrl) && !knownUrls.has(w.gpxUrl) && !heldUrls.has(w.gpxUrl) ? w.gpxUrl : undefined;
+    const map = !isEmpty(w.mapUrl) && !knownUrls.has(w.mapUrl) && !heldUrls.has(w.mapUrl) ? w.mapUrl : undefined;
+    if (!gpx && !map) continue;
+    const nextRoute = { ...w };
+    if (gpx) { nextRoute.gpxUrl = gpx; heldUrls.add(gpx); } else delete nextRoute.gpxUrl;
+    if (map) { nextRoute.mapUrl = map; heldUrls.add(map); } else delete nextRoute.mapUrl;
+    merged.push(nextRoute);
+    heldByName.set(key, merged.length - 1);
+    changed = true;
+  }
+
+  return changed ? { ...heldFact, value: merged } : null;
+}
+
 /** Venue, organiser, programme, fees and routes are separate facts: a race with a venue can still gain its programme. Each only where empty in all three senses, and never where someone locked it. */
 function practicalFill(work, base, target) {
   const locks = target.locked_fields ?? [];
@@ -37,7 +87,12 @@ function practicalFill(work, base, target) {
     // Never forward a false source or split a document list away from its original evidence.
     if (isNonRegulationDocument(fact?.sourceUrl) || (Array.isArray(fact?.value) && fact.value.some(item =>
       isNonRegulationDocument(item?.sourceUrl) || (field === 'documents' && isNonRegulationDocument(item?.url))))) continue;
-    if (!isEmpty(fact) && isEmpty(known[field]) && isEmpty(held[field]) && !locks.includes(`practical.${field}`)) added[field] = fact;
+    if (locks.includes(`practical.${field}`)) continue;
+    if (!isEmpty(fact) && isEmpty(known[field]) && isEmpty(held[field])) added[field] = fact;
+    else if (field === 'routes' && !isEmpty(fact) && !isEmpty(held.routes)) {
+      const merged = mergeAdditiveRoutes(fact, known.routes, held.routes);
+      if (merged) added.routes = merged;
+    }
   }
   return Object.keys(added).length ? { ...held, ...added } : null;
 }
@@ -46,7 +101,7 @@ function practicalFill(work, base, target) {
 // A federation's fixed page is read by rule, not by a model, so a second reader would spend the AI allowance
 // checking what cannot have been misread. It would also hold thousands of races behind a daily limit.
 const READ_BY_RULE = /^https:\/\/(?:www\.)?(?:rad-net\.de|members\.federciclismo\.it|iprimacup\.cz)\//i;
-const DETERMINISTIC_METHODS = new Set(['jsonld', 'rule', 'programme', 'deterministic', 'federciclismo', 'radnet', 'primacup']);
+const DETERMINISTIC_METHODS = new Set(['jsonld', 'rule', 'programme', 'deterministic', 'federciclismo', 'radnet', 'primacup', 'route_links']);
 function confirmedDetails(details, entry) {
   const kept = {};
   for (const [field, fact] of Object.entries(details ?? {})) {

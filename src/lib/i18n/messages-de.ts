@@ -62,6 +62,8 @@ export const de = {
   openWebsite: "Website des Rennens",
   register: "Anmeldung",
   regulations: "Ausschreibung",
+  routeGpx: "Strecke (GPX)",
+  routeMap: "Streckenkarte",
   results: "Ergebnisse",
   calendarListing: "Kalendereintrag",
   disciplines: "Disziplinen",

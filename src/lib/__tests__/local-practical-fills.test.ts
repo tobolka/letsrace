@@ -48,7 +48,7 @@ it("needs no second reader for iprimacup.cz round pages without an AI gate entry
 });
 
 it("passes deterministic parser methods without an AI gate entry while keeping LLM facts gated", () => {
-  const deterministicMethods = ["jsonld", "rule", "programme", "deterministic", "federciclismo", "radnet", "primacup"];
+  const deterministicMethods = ["jsonld", "rule", "programme", "deterministic", "federciclismo", "radnet", "primacup", "route_links"];
   for (const method of deterministicMethods) {
     const details = {
       venue: { value: { name: "Náměstí" }, sourceUrl: "https://club.test/", method },
@@ -67,6 +67,114 @@ it("passes deterministic parser methods without an AI gate entry while keeping L
     };
     expect(Object.keys(confirmedDetails(details, entry))).toEqual(["venue", "fees", "organizer"]);
   }
+});
+
+describe("additive route GPX/map sync", () => {
+  const baseRoutes = {
+    sourceUrl: "https://club.test/propozice",
+    quote: "Trasa 50 km",
+    checkedAt: "2027-01-01T00:00:00Z",
+    editionYear: 2027,
+    status: "current",
+    value: [{ name: "50 km", distanceKm: 50, elevationM: 900 }],
+  };
+
+  it("fills missing gpxUrl/mapUrl on existing routes and adds new GPX/map routes without overwriting existing links", () => {
+    const base = { ...race, practical_details: { routes: baseRoutes } };
+    const target = {
+      ...race,
+      practical_details: {
+        routes: {
+          ...baseRoutes,
+          value: [
+            { name: "50 km", distanceKm: 50, elevationM: 900, mapUrl: "https://mapy.cz/s/manual" },
+          ],
+        },
+      },
+    };
+    const work = {
+      ...race,
+      practical_details: {
+        routes: {
+          ...baseRoutes,
+          method: "route_links",
+          value: [
+            { name: "50 km", distanceKm: 50, gpxUrl: "https://club.test/50.gpx", mapUrl: "https://mapy.cz/s/other" },
+            { name: "30 km", distanceKm: 30, mapUrl: "https://komoot.com/tour/123" },
+            { name: "Text only", distanceKm: 15 },
+          ],
+        },
+      },
+    };
+
+    const fill = eventFills(work, base, target);
+    expect(fill.after.practical_details.routes.value).toEqual([
+      { name: "50 km", distanceKm: 50, elevationM: 900, mapUrl: "https://mapy.cz/s/manual", gpxUrl: "https://club.test/50.gpx" },
+      { name: "30 km", distanceKm: 30, mapUrl: "https://komoot.com/tour/123" },
+    ]);
+  });
+
+  it("does not restore a gpxUrl, mapUrl, or route that was in base and removed from target", () => {
+    const base = {
+      ...race,
+      practical_details: {
+        routes: {
+          ...baseRoutes,
+          value: [
+            { name: "50 km", distanceKm: 50, gpxUrl: "https://club.test/deleted.gpx" },
+            { name: "Removed map", mapUrl: "https://mapy.cz/s/deleted" },
+          ],
+        },
+      },
+    };
+    const target = {
+      ...race,
+      practical_details: {
+        routes: {
+          ...baseRoutes,
+          value: [{ name: "50 km", distanceKm: 50 }],
+        },
+      },
+    };
+    const work = {
+      ...race,
+      practical_details: {
+        routes: {
+          ...baseRoutes,
+          value: [
+            { name: "50 km", distanceKm: 50, gpxUrl: "https://club.test/deleted.gpx" },
+            { name: "Removed map", mapUrl: "https://mapy.cz/s/deleted" },
+          ],
+        },
+      },
+    };
+
+    expect(eventFills(work, base, target)).toBeNull();
+  });
+
+  it("respects practical.routes lock and rejects non-regulation route sourceUrl", () => {
+    const base = { ...race, practical_details: { routes: baseRoutes } };
+    const work = {
+      ...race,
+      practical_details: {
+        routes: {
+          ...baseRoutes,
+          value: [{ name: "50 km", distanceKm: 50, gpxUrl: "https://club.test/50.gpx" }],
+        },
+      },
+    };
+
+    expect(eventFills(work, base, { ...base, locked_fields: ["practical.routes"] })).toBeNull();
+    expect(eventFills({
+      ...race,
+      practical_details: {
+        routes: {
+          ...baseRoutes,
+          value: [{ name: "50 km", gpxUrl: "https://club.test/50.gpx", sourceUrl: "https://club.test/startovni-listina.pdf" }],
+        },
+      },
+    }, base, base)).toBeNull();
+  });
 });
 
 describe("explicit age-category upgrades and locks", () => {

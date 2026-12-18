@@ -19,14 +19,117 @@ export const CALENDAR_READER_VERSION = "calendar-v7";
 const CHUNK = 36_000;
 const MAX_CHUNKS = 5;
 
+const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
+const NAV_PRACTICAL_RE =
+  /propoz|ausschreibung|regulamin|reglement|regolamento|rozpis|pokyny|program|schedule|harmonogram|zeitplan|startovn|startgeld|trasy?|trat[e]?|routes?|strecke|parcours|percors|mapa|gpx/i;
+
+function resolveHttpUrl(raw: string, base: string): string | null {
+  if (!raw || /^(mailto:|tel:|javascript:|#)/i.test(raw)) return null;
+  try {
+    const url = new URL(raw, base).toString();
+    return /^https?:\/\//i.test(url) ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+function isRouteFileOrPlatformUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    if (!/^https?:$/i.test(parsed.protocol)) return false;
+    const host = parsed.hostname.toLowerCase();
+    const path = parsed.pathname;
+    if (/\.(?:gpx|kml|kmz)$/i.test(path)) return true;
+    if (/(?:^|\.)(?:mapy\.cz|mapy\.com|ridewithgps\.com|connect\.garmin\.com)$/i.test(host)) return true;
+    if (/(?:^|\.)komoot\.[a-z.]+$/i.test(host)) return true;
+    return /(?:^|\.)strava\.com$/i.test(host) && /^\/routes\b/i.test(path);
+  } catch {
+    return false;
+  }
+}
+
+function normalizeRouteMapIframeUrl(raw: string, base: string): string | null {
+  const url = resolveHttpUrl(raw, base);
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    const host = parsed.hostname.toLowerCase();
+    const path = parsed.pathname;
+    if (/(?:^|\.)ridewithgps\.com$/i.test(host)) {
+      if (/^\/embeds\/?$/i.test(path)) {
+        const id = parsed.searchParams.get("id");
+        const kind = parsed.searchParams.get("type");
+        if (id && /^\d+$/.test(id)) {
+          return kind === "trip" ? `https://ridewithgps.com/trips/${id}` : `https://ridewithgps.com/routes/${id}`;
+        }
+      }
+      parsed.pathname = path.replace(/\/embed\/?$/i, "") || "/";
+      return parsed.toString();
+    }
+    if (/(?:^|\.)komoot\.[a-z.]+$/i.test(host)) {
+      parsed.pathname = path.replace(/\/embed\/?$/i, "") || "/";
+      return parsed.toString();
+    }
+    if (/(?:^|\.)mapy\.(?:cz|com)$/i.test(host)) {
+      if (/^frame\.mapy\.(cz|com)$/i.test(host)) parsed.hostname = parsed.hostname.replace(/^frame\./i, "");
+      return parsed.toString();
+    }
+    if (/(?:^|\.)strava\.com$/i.test(host) && /^\/routes\b/i.test(path)) {
+      parsed.pathname = path.replace(/\/embed\/?$/i, "");
+      return parsed.toString();
+    }
+    if (/(?:^|\.)connect\.garmin\.com$/i.test(host)) {
+      parsed.pathname = path.replace(/^(\/modern\/course)\/embed\/(\d+)/i, "$1/$2");
+      return parsed.toString();
+    }
+    if (/(?:^|\.)(?:bikemap\.net|alltrails\.com|outdooractive\.com|plotaroute\.com|cykloserver\.cz)$/i.test(host)) {
+      return parsed.toString();
+    }
+    if (/(?:^|\.)google\.[a-z.]+$/i.test(host) && /^\/maps\/d\//i.test(path)) {
+      return parsed.toString();
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * A page as text a model can read, links kept inline as [text](url) so a race
  * can be tied to its own page, table cells kept apart with " | ".
  */
 export function pageAsText(html: string, base: string): { text: string; links: Set<string> } {
   const $ = cheerio.load(html);
-  $("script, style, noscript, svg, iframe, nav, header, footer, form, [aria-hidden=true]").remove();
   const links = new Set<string>();
+  const baseHost = (() => {
+    try { return new URL(base).hostname.toLowerCase().replace(/^www\./, ""); } catch { return ""; }
+  })();
+  $("nav a[href], header a[href]").each((_, a) => {
+    const url = resolveHttpUrl(($(a).attr("href") || "").trim(), base);
+    if (!url) return;
+    if (isRouteFileOrPlatformUrl(url)) {
+      links.add(url);
+      return;
+    }
+    try {
+      const parsed = new URL(url);
+      if (!baseHost || parsed.hostname.toLowerCase().replace(/^www\./, "") !== baseHost) return;
+      let decodedPath = parsed.pathname;
+      try { decodedPath = decodeURIComponent(decodedPath); } catch { /* keep raw pathname */ }
+      const label = $(a).text().replace(/\s+/g, " ").trim();
+      if (NAV_PRACTICAL_RE.test(fold(`${decodedPath} ${label}`))) links.add(url);
+    } catch { /* ignore malformed URL */ }
+  });
+  $("iframe").each((_, iframe) => {
+    const raw = ($(iframe).attr("src") || $(iframe).attr("data-src") || "").trim();
+    const mapUrl = normalizeRouteMapIframeUrl(raw, base);
+    if (!mapUrl) return;
+    if (!$(iframe).closest("nav, header, footer, [aria-hidden=true]").length) {
+      links.add(mapUrl);
+      $(iframe).replaceWith(` [Mapa trasy](${mapUrl}) `);
+    }
+  });
+  $("script, style, noscript, svg, iframe, nav, header, footer, form, [aria-hidden=true]").remove();
   $("a[href]").each((_, a) => {
     const raw = ($(a).attr("href") || "").trim();
     const label = $(a).text().replace(/\s+/g, " ").trim();
@@ -121,7 +224,6 @@ export function verifyFollowLinks(raw: RawLink[], text: string, links: Set<strin
   }))].slice(0, 12);
 }
 
-const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
 /** What a quote and the page are compared on: no link targets, no table bars or brackets, single spaces. */
 export const skeleton = (s: string) =>
   fold(s)

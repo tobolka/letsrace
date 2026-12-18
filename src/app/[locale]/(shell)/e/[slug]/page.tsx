@@ -168,6 +168,7 @@ async function Race({ locale, event }: { locale: Locale; event: EventListItem })
   const upcoming = !isPast && event.status !== "cancelled";
   const links: RaceLink[] = buildRaceLinks(event, locale, {
     documents: event.practicalDetails?.documents,
+    routes: event.practicalDetails?.routes,
     forecast: upcoming && spot ? { href: windyUrl(spot.lat, spot.lng), label: windyLabel(locale) } : null,
   });
   // The series already has its own row next to the round number.

@@ -5,6 +5,7 @@ import type { EventListItem } from "@/lib/events";
 import { gpsFromText } from "@/lib/gps-text";
 import { messagesFor } from "@/lib/i18n/messages";
 import { buildRaceLinks, raceDestination } from "@/lib/race-links";
+import { mergePracticalDetails, practicalDetailsSchema } from "@/lib/practical-details";
 import { venueCoordinatesFromDocument } from "@/lib/catalog/venue-coordinates";
 
 describe("gpsFromText", () => {
@@ -97,6 +98,99 @@ describe("buildRaceLinks", () => {
   it("offers the calendar listing only when there is no site and no entry form", () => {
     expect(buildRaceLinks({ ...race, websiteUrl: null, registrationUrl: null } as EventListItem, "en").map((l) => l.kind)).toContain("listing");
     expect(buildRaceLinks(race, "en").map((l) => l.kind)).not.toContain("listing");
+  });
+  it("adds single unambiguous GPX and route-map links after regulations and localizes them", () => {
+    const routes = {
+      sourceUrl: "https://club.test/routes",
+      quote: "Trasa A 50 km GPX Mapa",
+      checkedAt: "2026-11-22T06:00:00.000Z",
+      editionYear: 2026,
+      status: "current" as const,
+      value: [
+        { name: "50 km", gpxUrl: "https://club.test/trasa.gpx", mapUrl: "https://mapy.cz/s/trasa" },
+        { name: "30 km", gpxUrl: "https://www.club.test/trasa.gpx" },
+      ],
+    };
+    const en = buildRaceLinks(race, "en", { routes });
+    expect(en.map((l) => l.kind)).toEqual(["website", "register", "regulations", "gpx", "route_map", "results", "facebook", "series"]);
+    expect(en.filter((l) => l.kind === "gpx" || l.kind === "route_map").map((l) => l.label)).toEqual(["Route GPX", "Route map"]);
+    expect(buildRaceLinks(race, "cs", { routes }).filter((l) => l.kind === "gpx" || l.kind === "route_map").map((l) => l.label)).toEqual(["GPX trasy", "Mapa trasy"]);
+    expect(buildRaceLinks(race, "de", { routes }).filter((l) => l.kind === "gpx" || l.kind === "route_map").map((l) => l.label)).toEqual(["Strecke (GPX)", "Streckenkarte"]);
+  });
+  it("omits top GPX/map links when routes have multiple distinct URLs and deduplicates against other links", () => {
+    const multiRoutes = {
+      sourceUrl: "https://club.test/routes",
+      quote: "Trasa A 50 km, Trasa B 30 km",
+      checkedAt: "2026-11-22T06:00:00.000Z",
+      editionYear: 2026,
+      status: "current" as const,
+      value: [
+        { name: "50 km", gpxUrl: "https://club.test/50.gpx", mapUrl: "https://mapy.cz/s/50" },
+        { name: "30 km", gpxUrl: "https://club.test/30.gpx", mapUrl: "https://mapy.cz/s/30" },
+      ],
+    };
+    expect(buildRaceLinks(race, "en", { routes: multiRoutes }).map((l) => l.kind)).not.toContain("gpx");
+    expect(buildRaceLinks(race, "en", { routes: multiRoutes }).map((l) => l.kind)).not.toContain("route_map");
+
+    const dupRoutes = {
+      ...multiRoutes,
+      value: [{ name: "50 km", gpxUrl: "https://www.series.test/r", mapUrl: "https://club.test/map" }],
+    };
+    const links = buildRaceLinks(race, "en", { routes: dupRoutes });
+    expect(links.map((l) => l.kind)).toEqual(["website", "register", "regulations", "route_map", "results", "facebook", "series"]);
+  });
+});
+
+describe("mergePracticalDetails routes", () => {
+  const base = {
+    sourceUrl: "https://club.test/propozice",
+    quote: "Trasa 50 km, převýšení 1200 m",
+    checkedAt: "2026-11-22T06:00:00.000Z",
+    editionYear: 2026,
+  };
+  it("merges GPX/map links additively while preserving distance, elevation, surface, and current status", () => {
+    const stored = practicalDetailsSchema.parse({
+      routes: {
+        ...base,
+        status: "current",
+        value: [{ name: "50 km", distanceKm: 50, elevationM: 1200, surface: "lesní cesty" }],
+      },
+    });
+    const incoming = practicalDetailsSchema.parse({
+      routes: {
+        ...base,
+        sourceUrl: "https://club.test/trasy",
+        quote: "Mapa a GPX trasy 50 km",
+        checkedAt: "2026-12-18T08:00:00.000Z",
+        status: "current",
+        value: [{ name: "50 km", gpxUrl: "https://club.test/50.gpx", mapUrl: "https://mapy.cz/s/50" }],
+      },
+    });
+    const merged = mergePracticalDetails(stored, incoming);
+    expect(merged.routes?.status).toBe("current");
+    expect(merged.routes?.value).toEqual([
+      {
+        name: "50 km",
+        distanceKm: 50,
+        elevationM: 1200,
+        surface: "lesní cesty",
+        gpxUrl: "https://club.test/50.gpx",
+        mapUrl: "https://mapy.cz/s/50",
+        sourceUrl: "https://club.test/trasy",
+        sourceQuote: "Mapa a GPX trasy 50 km",
+        checkedAt: "2026-12-18T08:00:00.000Z",
+      },
+    ]);
+
+    const rereadWithoutLinks = mergePracticalDetails(merged, stored);
+    expect(rereadWithoutLinks.routes?.value[0]).toMatchObject({
+      name: "50 km",
+      distanceKm: 50,
+      elevationM: 1200,
+      surface: "lesní cesty",
+      gpxUrl: "https://club.test/50.gpx",
+      mapUrl: "https://mapy.cz/s/50",
+    });
   });
 });
 

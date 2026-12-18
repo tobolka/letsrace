@@ -510,6 +510,7 @@ async function main(){
   // Optional links and images get independent clocks, so a slow image never blocks race details.
   await upkeep('siteSocial','siteSocialAt',2*HOUR,'Čtu odkazy na sociální sítě z webů závodů',['scripts/local-catalog-fills.ts','--social'],180);
   await upkeep('siteMedia','siteMediaAt',2*HOUR,'Ověřuji náhledy webů závodů',['scripts/local-catalog-fills.ts','--media'],240);
+  await upkeep('siteRoutes','siteRoutesAt',4*HOUR,'Čtu odkazy na GPX a mapy tras z webů závodů',['scripts/local-catalog-fills.ts','--routes'],240);
   if(SEARCH_ON)await upkeep('websiteSearch','websiteSearchAt',WEBSITE_SEARCH_EVERY_MS,'Hledám weby závodů, které žádný nemají',['scripts/find-websites.ts','--apply',`--max=${SEARXNG_ON?40:12}`,'--prefer=CZ,SK',`--countries=${COUNTRIES}`,`--from=${season}-01-01`],600,{BRAVE_SEARCH_LIMIT:BRAVE_ON?'40':'0',SERPER_SEARCH_LIMIT:SERPER_ON?'6':'0',SEARXNG_SEARCH_LIMIT:SEARXNG_ON?'100':'0',SEARCHES_A_DAY:SEARXNG_ON?'300':SERPER_ON?'14':'40',SEARCH_LEDGER_PATH:path.join(data,SEARXNG_ON?'searxng-search-budget.json':SERPER_ON?'serper-search-budget.json':'search-budget.json')});
   // The agent: looks for regulations and judges possible duplicates the readers could not settle.
   // Its answers stay in the data folder; nothing of them is sent. One run a day, kept by the step itself.
@@ -730,6 +731,7 @@ async function main(){
   }
   for(const [name,key,every] of [
    ['siteDetails','siteDetailsAt',SITE_DETAILS_EVERY_MS],
+   ['siteRoutes','siteRoutesAt',4*HOUR],
    ['agent','agentAt',AGENT_EVERY_MS],
    ['structuredDetails','structuredDetailsAt',REGULATIONS_EVERY_MS],
    ['discovery','discoveryAt',0],

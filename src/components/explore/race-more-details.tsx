@@ -51,6 +51,7 @@ export function RaceMoreDetails({
   const upcoming = event.status !== "cancelled" && (event.endDate ?? event.startDate) >= new Date().toISOString().slice(0, 10);
   const allLinks: CardLink[] = buildRaceLinks(race, locale, {
     documents: full?.practicalDetails?.documents,
+    routes: full?.practicalDetails?.routes,
     forecast: upcoming && spot ? { href: windyUrl(spot.lat, spot.lng), label: windyLabel(locale) } : null,
   });
 
@@ -157,7 +158,23 @@ function raceFactRows(full: EventListItem, event: EventListItem, locale: string)
       label: c.routes,
       body: list(facts.routes.value, (item, i) => ({
         key: i,
-        label: item.name,
+        label: item.gpxUrl || item.mapUrl ? (
+          <>
+            {item.name}
+            <span className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+              {item.gpxUrl ? (
+                <a className="underline underline-offset-4 hover:text-foreground" href={item.gpxUrl} target="_blank" rel="noopener noreferrer">
+                  {t.routeGpx}
+                </a>
+              ) : null}
+              {item.mapUrl ? (
+                <a className="underline underline-offset-4 hover:text-foreground" href={item.mapUrl} target="_blank" rel="noopener noreferrer">
+                  {t.routeMap}
+                </a>
+              ) : null}
+            </span>
+          </>
+        ) : item.name,
         value:
           [
             item.distanceKm != null ? `${new Intl.NumberFormat(locale).format(item.distanceKm)} km` : null,

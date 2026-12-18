@@ -30,8 +30,9 @@ export function raceDestination(event: {
 
 /**
  * Every link of a race, in one order with one set of names, for the race page and the map's card
- * alike: the organiser's own page leads, then the entry form, the regulations, the results,
- * Facebook, the regulations' other documents, the series' page and the forecast. Each address once.
+ * alike: the organiser's own page leads, then the entry form, the regulations, the route GPX and
+ * map, the results, Facebook, the regulations' other documents, the series' page and the forecast.
+ * Each address once.
  */
 export function buildRaceLinks(
   event: EventListItem,
@@ -39,6 +40,8 @@ export function buildRaceLinks(
   options: {
     /** The regulations' other documents, once the whole race is known. */
     documents?: PracticalDetails["documents"] | null;
+    /** The routes, to surface an unambiguous single GPX or route map link. */
+    routes?: PracticalDetails["routes"] | null;
     /** The forecast, when the race is still to come and has a place. */
     forecast?: { href: string; label: string } | null;
   } = {},
@@ -48,10 +51,26 @@ export function buildRaceLinks(
   const link = (href: string | null | undefined, label: string, kind: string, external = true) =>
     href ? [{ href, label, kind, external }] : [];
   const noSite = !event.websiteUrl && !event.registrationUrl;
+  const uniqueUrls = (urls: (string | undefined)[]) => {
+    const byKey = new Map<string, string>();
+    for (const url of urls) {
+      if (!url) continue;
+      const key = raceLinkKey(url);
+      if (!byKey.has(key)) byKey.set(key, url);
+    }
+    return [...byKey.values()];
+  };
+  const routeRows = options.routes?.value ?? [];
+  const gpxUrls = uniqueUrls(routeRows.map((r) => r.gpxUrl));
+  const mapUrls = uniqueUrls(routeRows.map((r) => r.mapUrl));
+  const singleGpx = gpxUrls.length === 1 ? gpxUrls[0] : undefined;
+  const singleMap = mapUrls.length === 1 && (!singleGpx || raceLinkKey(mapUrls[0]) !== raceLinkKey(singleGpx)) ? mapUrls[0] : undefined;
   const all: RaceLinkItem[] = [
     ...link(event.websiteUrl, t.openWebsite, "website"),
     ...link(event.registrationUrl, t.register, "register"),
     ...link(event.regulationsUrl, kinds.regulations, "regulations"),
+    ...link(singleGpx, t.routeGpx, "gpx"),
+    ...link(singleMap, t.routeMap, "route_map"),
     ...link(event.resultsUrl, t.results, "results"),
     ...link(event.facebookUrl, "Facebook", "facebook"),
     ...(noSite ? link(event.listingUrl, t.calendarListing, "listing") : []),

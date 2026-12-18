@@ -19,6 +19,17 @@ export type ReleaseNote = {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    date: "2026-12-18",
+    items: {
+      cs: [
+        "Na detailu i kartě závodu jsou teď u tratí a v odkazech přímo ke stažení soubory GPX a mapy tras.",
+      ],
+      en: [
+        "Race pages and map cards now show direct GPX downloads and route map links.",
+      ],
+    },
+  },
+  {
     date: "2026-12-13",
     items: {
       cs: [
