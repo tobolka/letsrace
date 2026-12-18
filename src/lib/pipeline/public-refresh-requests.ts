@@ -1,5 +1,6 @@
 import { createServerSupabase } from "@/lib/supabase/server";
 import { getSiteUrl } from "@/lib/seo";
+import { indexNowRaceUrls, notifyIndexNow } from "@/lib/indexnow";
 
 /** Request bounded refreshes without fetching HTML or consuming verification slots. */
 // `redirect: "manual"`, not "error": Cloudflare Workers reject "error" outright. A redirect
@@ -42,6 +43,8 @@ export async function requestPublicRefreshes() {
       } catch {
         console.warn("public_race_cache_prepare_failed");
       }
+      const ping = await notifyIndexNow(indexNowRaceUrls(result.raceSlugs));
+      if (!ping.ok && !ping.skipped) console.warn("indexnow_notify_failed", { status: ping.status, submitted: ping.submitted });
     }
     return { status: more ? "partial" : finished.data ? "requested" : "superseded", requested: saved.data, verified: false };
   } catch (error) {
