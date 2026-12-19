@@ -507,6 +507,7 @@ async function main(){
   await upkeep('internationalKids','internationalKidsAt',24*HOUR,'Hlídám dětské kategorie u mezinárodních závodů',['scripts/fix-international-kids.ts','--apply'],180,{},true);
   // The UCI calendar for our countries: class, website, categories and e-mail; new UCI races through the review gates.
   await upkeep('uciDirectory','uciDirectoryAt',24*HOUR,'Čtu kalendář UCI',['scripts/harvest-uci-directory.ts','--apply',`--out=${path.join(data,'uci-directory-latest.json')}`],900,{},true);
+  await upkeep('uciGravel','uciGravelAt',24*HOUR,'Čtu sérii UCI Gravel World Series',['scripts/harvest-uci-gravel.ts','--apply'],300,{},true);
   // Optional links and images get independent clocks, so a slow image never blocks race details.
   await upkeep('siteSocial','siteSocialAt',2*HOUR,'Čtu odkazy na sociální sítě z webů závodů',['scripts/local-catalog-fills.ts','--social'],180);
   await upkeep('siteMedia','siteMediaAt',2*HOUR,'Ověřuji náhledy webů závodů',['scripts/local-catalog-fills.ts','--media'],240);
