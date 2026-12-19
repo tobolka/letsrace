@@ -1,0 +1,47 @@
+{
+  "source": "https://www.radmarathon.at/termine/",
+  "races": [
+    {
+      "start": "2027-05-23",
+      "name": "41. Waidhofner Raiffeisen Radmarathon",
+      "previous": "40-waidhofner-raiffeisen-radmarathon-2026",
+      "quote": "23.05.2027 Waidhofner Raiffeisen Radmarathon Waidhofen/Ybbs (NÖ)"
+    },
+    {
+      "start": "2027-06-19",
+      "name": "24. MTB Marathon Pfronten",
+      "previous": "23-mtb-marathon-pfronten-2026",
+      "quote": "19.06.2027 MTB Marathon Pfronten Pfronten (BY)"
+    },
+    {
+      "start": "2027-08-28",
+      "name": "Nationalpark Bike Marathon",
+      "previous": "nationalpark-bike-marathon-nationalpark-region-2026",
+      "quote": "28.08.2027 Nationalpark Bike Marathon Scuol (GR)"
+    },
+    {
+      "start": "2027-08-29",
+      "name": "SauwaldGiro",
+      "previous": "sauwaldgiro-2026",
+      "quote": "29.08.2027 SauwaldGiro St. Roman (OÖ)"
+    },
+    {
+      "start": "2027-09-02",
+      "name": "E-Bike WM für Jedermann",
+      "previous": "e-bike-weltmeisterschaft-fur-jedermann-2026",
+      "quote": "02.09.2027 E-Bike WM für Jedermann Ischgl/Galtür (Tir)"
+    },
+    {
+      "start": "2027-09-04",
+      "name": "Gaishorner X-treme Bergduathlon",
+      "previous": "gaishorner-x-treme-bergduathlon-2026",
+      "quote": "04.09.2027 Gaishorner X-treme Bergduathlon Gaishorn am See (Stmk)"
+    },
+    {
+      "start": "2027-09-12",
+      "name": "5° Granfondo Città di Livorno",
+      "previous": "4-granfondo-citta-di-livorno-2026",
+      "quote": "12.09.2027 Granfondo Città di Livorno Livorno (TOS)"
+    }
+  ]
+}

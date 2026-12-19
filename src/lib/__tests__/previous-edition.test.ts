@@ -109,6 +109,32 @@ describe("shared annual identity", () => {
     const erlauf27b = { ...identity("erlauf-27b", "2027-05-16", "54. Int. Erlauftaler Radsporttage"), disciplines: ["road"] };
     expect(findNextEdition(erlauf26, [erlauf26, erlauf27a, erlauf27b])?.id).toBe("erlauf-27a");
   });
+
+  it("handles UCI class codes, Polish ł, decimal editions, Radmarathon disciplines, Ersatztermin, and same-series narrowing", () => {
+    expect(editionKey("Dookoła Mazowsza UCI 2.2")).toBe(editionKey("Dookola Mazowsza"));
+    expect(editionKey("5.0 SHADES OF SPEED 2026")).toBe(editionKey("6.0 SHADES OF SPEED 2027"));
+    expect(editionKey("E-Bike Weltmeisterschaft für Jedermann")).toBe(editionKey("E-Bike WM für Jedermann"));
+
+    // Radmarathon tagged xcm in 2026 and road/gran_fondo in 2027.
+    expect(
+      findNextEdition(
+        { ...identity("rosen-26", "2026-06-28", "33. Rosenheimer Radmarathon 2026"), disciplines: ["xcm"] },
+        [{ ...identity("rosen-27", "2027-06-27", "Rosenheimer Radmarathon"), disciplines: ["road", "gran_fondo"] }],
+      )?.id,
+    ).toBe("rosen-27");
+
+    // Primary date beats explicit Ersatztermin backup date.
+    const hugel26 = identity("hugel-26", "2026-06-14", "17. Hügellandtrophy");
+    const hugel27 = identity("hugel-27", "2027-06-19", "18. Hügelland Trophy");
+    const hugel27Backup = identity("hugel-27b", "2027-06-26", "18. Hügelland Trophy (Ersatztermin)");
+    expect(findNextEdition(hugel26, [hugel26, hugel27, hugel27Backup])?.id).toBe("hugel-27");
+
+    // Nearby rounds of the same series narrow by similar name instead of returning null.
+    const sobotka26 = { ...identity("sob-26", "2026-04-26", "Dětský MTB Cup — Sobotka"), series_id: "dmc", location: { lat: 50.47, lng: 15.18, country_code: "CZ", municipality: "Sobotka" } };
+    const turnov26 = { ...identity("tur-26", "2026-05-03", "Dětský MTB Cup — Turnov"), series_id: "dmc", location: { lat: 50.58, lng: 15.15, country_code: "CZ", municipality: "Turnov" } };
+    const sobotka27 = { ...identity("sob-27", "2027-04-18", "Dětský MTB Cup — Sobotka (časovka + závod)"), series_id: "dmc", location: { lat: 50.47, lng: 15.18, country_code: "CZ", municipality: "Sobotka" } };
+    expect(findNextEdition(sobotka26, [sobotka26, turnov26, sobotka27])?.id).toBe("sob-27");
+  });
 });
 
 describe("editionKey", () => {

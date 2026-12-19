@@ -10,11 +10,19 @@ import { differentInstalment } from "./merge-duplicates";
 export function editionKey(name: string): string {
   return raceIdentityName(name)
     .replace(/ß/g, "ss")
+    .replace(/[łŁ]/g, "l")
     .toLowerCase()
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
+    .replace(/\bsoucast\s+uci\s+gran\s*fondo\s+world\s+series\b/g, " ")
+    .replace(/\buci\s+(?:mountain\s*bike\s+)?(?:continental|junior|world)\s+series\b/g, " ")
+    .replace(/\buci\s+(?:class\s+)?(?:\d\.(?:\d|ncup|pro|uwt|wwt)|xco|xcm|xcc|xce|dhi|dh|c[123]|hc)(?:\s+(?:me|we|mj|wj|mu|wu|c[123]))*\b/g, " ")
+    .replace(/\b\d\.ncup\b/g, " ")
+    .replace(/\buci\s+class\b/g, " ")
+    .replace(/\bnations['’]?\s*cup\b/g, " ")
     .replace(/(?:\b|(?<=[a-z]))(19|20)\d{2}\b(\s*[/-]\s*(19|20)?\d{2}\b)?/g, " ")
     .replace(/[-_]\d{2}\b/g, " ")
+    .replace(/\b\d+\.0\b/g, " ")
     .replace(/#\s*\d+|n[°º]\s*\d+|\b\d+\s*\.\s*(rocnik|edycja|ausgabe|edizione|edition|kolo|zavod|round)?/g, " ")
     .replace(/\b(rocnik|rocniku|edycja|edycji|ausgabe|edizione|edition|jahrgang)\b/g, " ")
     .replace(/^\s*[ivx]+\.\s+/g, " ")
@@ -22,12 +30,10 @@ export function editionKey(name: string): string {
     .replace(/\b\d+(?:st|nd|rd|th|e|er|eme)\b/g, " ")
     .replace(/\b\d+\s*[°ºª^](?=\s|$)/g, " ")
     .replace(/\b\d+\s*km\b/g, " ")
-    .replace(/\bsoucast\s+uci\s+gran\s*fondo\s+world\s+series\b/g, " ")
-    .replace(/\buci\s+(?:mountain\s*bike\s+)?(?:continental|junior|world)\s+series\b/g, " ")
-    .replace(/\buci\s+(?:class\s+)?(?:\d\.(?:\d|ncup|pro|uwt|wwt)|xco|xcm|xcc|xce|dhi|dh|c[123]|hc)(?:\s+(?:me|we|mj|wj|mu|wu|c[123]))*\b/g, " ")
-    .replace(/\b\d\.ncup\b/g, " ")
-    .replace(/\bnations['’]?\s*cup\b/g, " ")
     .replace(/\bgr\.\s*preis\b/g, "grosser preis")
+    .replace(/\bweltmeisterschaft\b/g, "wm")
+    .replace(/\b(\d+)\s*stunden\b/g, "$1h")
+    .replace(/\bl['’]?\s*et\s*ape\b/g, "letape")
     .replace(/\bixs\s+edc\b/g, "ixs european downhill cup")
     .replace(/\bixs\s+dhc\b/g, "ixs downhill cup")
     .replace(/\bcyclo[\s-]+cross\b/g, "cyclocross")
@@ -58,12 +64,13 @@ const DISCIPLINE_FAMILY: Record<string, string> = {
   mtbo: "mtb",
 };
 
-function compatibleDisciplines(a: readonly string[] | null, b: readonly string[] | null, nameKey = ""): boolean {
+function compatibleDisciplines(a: readonly string[] | null, b: readonly string[] | null, nameKey = "", otherKey = ""): boolean {
   const fa = (a ?? []).filter(d => d !== "other");
   const fb = (b ?? []).filter(d => d !== "other");
   if (!fa.length || !fb.length) return true;
   const families = new Set(fa.map(d => DISCIPLINE_FAMILY[d] ?? d));
   if (fb.some(d => fa.includes(d) || families.has(DISCIPLINE_FAMILY[d] ?? d))) return true;
+  const keys = `${nameKey} ${otherKey}`;
   // Gravel races are frequently tagged as mtb/xcm or road/gran_fondo in one of the two seasons.
   const hasGravel = fa.includes("gravel") || fb.includes("gravel");
   if (hasGravel) {
@@ -78,12 +85,17 @@ function compatibleDisciplines(a: readonly string[] | null, b: readonly string[]
     return other.some(d => ["mtb", "xcm", "xco", "road", "gran_fondo", "hill_climb"].includes(d));
   }
   // Pumptrack races are tagged as bmx in one season and mtb/xco in another.
-  if (nameKey.includes("pumptrack")) {
+  if (keys.includes("pumptrack")) {
     const hasBmx = fa.includes("bmx") || fb.includes("bmx");
     if (hasBmx) {
       const other = fa.includes("bmx") ? fb : fa;
       return other.some(d => ["mtb", "xco", "xcm", "bmx"].includes(d));
     }
+  }
+  // Radmarathons and bike marathons are occasionally tagged xcm in one season and road/gran_fondo in another.
+  if (/\b(?:radmarathon|bikemarathon|maraton|marathon|alpentour)\b/.test(keys)) {
+    const roadOrMtb = new Set(["road", "road_race", "gran_fondo", "mtb", "xcm"]);
+    if (fa.some(d => roadOrMtb.has(d)) && fb.some(d => roadOrMtb.has(d))) return true;
   }
   return false;
 }
@@ -98,7 +110,8 @@ const GENERIC_RACE_WORDS = new Set([
   "internationales", "international", "internazionale", "nazionale", "regionale",
   "mistrovstvi", "championship", "championships", "series", "serie", "continental", "world", "national",
   "liga", "memorial", "kriterium", "criterium", "casovka", "hobby", "elite", "junior", "kids",
-  "mladez", "nachwuchs", "nachwuchscup", "youngsters", "young", "jedermann",
+  "mladez", "nachwuchs", "nachwuchscup", "youngsters", "young", "jedermann", "sportklasse", "sport",
+  "bikepark", "gravelbike", "ebike", "xc",
   "grosser", "grosse", "gr", "preis", "rundfahrt", "radsporttage", "gedenkrennen", "festival", "weekend", "day", "days",
   "cycliste", "rund", "um", "den", "la", "le", "il",
   "km", "cp", "sp", "msr", "dm", "ezf", "rm", "rr",
@@ -141,8 +154,20 @@ function tokenMatches(a: string, b: string): boolean {
   if (a === b) return true;
   const minLen = Math.min(a.length, b.length);
   const maxLen = Math.max(a.length, b.length);
-  // German/Czech/Slovak adjectival stems: "walding" <-> "waldinger", "rostock" <-> "rostocker", "kitzbuhel" <-> "kitzbuhler".
+  // German/Czech/Slovak adjectival & inflected stems: "walding" <-> "waldinger", "karnten" <-> "karntner", "vrsicek" <-> "vrsicku".
   if (minLen >= 6 && maxLen - minLen <= 3 && (a.startsWith(b) || b.startsWith(a))) return true;
+  if (minLen >= 7 && maxLen - minLen <= 2 && a.slice(0, 5) === b.slice(0, 5)) {
+    // Allow small suffix inflection (e.g. "karnten"/"karntner", "vrsicek"/"vrsicku").
+    let i = 5, j = 5, diffs = 0;
+    while (i < a.length && j < b.length) {
+      if (a[i] === b[j]) { i++; j++; }
+      else if (a[i + 1] === b[j]) { diffs++; i++; }
+      else if (a[i] === b[j + 1]) { diffs++; j++; }
+      else { diffs++; i++; j++; }
+    }
+    diffs += (a.length - i) + (b.length - j);
+    if (diffs <= 2) return true;
+  }
   return false;
 }
 
@@ -186,7 +211,8 @@ function similarEditionName(keyA: string, keyB: string, municipalityKey = ""): b
   if (shared.length === 1 && nonPlaceShared.length === 0) {
     const wordsA = new Set(keyA.split(" ").filter(w => FORMAT_WORDS.has(w)));
     const wordsB = keyB.split(" ").filter(w => FORMAT_WORDS.has(w));
-    const sharedFormat = wordsB.some(w => wordsA.has(w));
+    const sharedFormat = wordsB.some(w => wordsA.has(w))
+      || (wordsB.some(w => DISCIPLINE_FAMILY[w] === "mtb") && [...wordsA].some(w => DISCIPLINE_FAMILY[w] === "mtb"));
     if (!sharedFormat || shared[0]!.length < 5 || small.length > 1) return false;
     return true;
   }
@@ -354,7 +380,7 @@ export function findPreviousEdition<T extends EditionIdentity>(event: EditionIde
       (exactKey && days >= window.earliest && days <= window.latest)
       || (near && days >= window.similarEarliest && days <= window.similarLatest && similarEditionName(key, prevKey, placeKey));
     if (!inStandardWindow && !inExtendedWindow) return false;
-    if (!compatibleDisciplines(previous.disciplines, event.disciplines, key)) return false;
+    if (!compatibleDisciplines(previous.disciplines, event.disciplines, key, prevKey)) return false;
 
     // For recurring series rounds at the exact same venue (e.g. "VPACE Kids Cup #1 - Winterberg"
     // -> "VPACE Kids Cup #6 - Winterberg"), a changed round number is still the same annual stop
@@ -369,11 +395,16 @@ export function findPreviousEdition<T extends EditionIdentity>(event: EditionIde
 
     if (near) return true;
     // Allow country-wide venue shifts (e.g. Czech Tour, Giro del Veneto, Engadin Radmarathon, Tour de Mur)
-    // only for exact multi-word distinctive race names inside the standard annual window.
-    if (exactKey && inStandardWindow && key.length >= 10) {
+    // for exact multi-word distinctive race names, or for high-similarity names when one side has a placeholder/missing place.
+    if (inStandardWindow && key.length >= 10) {
       const tokens = distinctiveTokens(key);
       const placeholderPlace = municipalityTokens(here.municipality).length === 0 || municipalityTokens(there?.municipality).length === 0;
-      if (tokens.length >= 2 || (tokens.length === 1 && (tokens[0]!.length >= 6 || placeholderPlace))) return true;
+      if (exactKey && (tokens.length >= 2 || (tokens.length === 1 && (tokens[0]!.length >= 6 || placeholderPlace)))) return true;
+      if (!exactKey && placeholderPlace && prevKey.length >= 10 && similarEditionName(key, prevKey, placeKey)) {
+        const prevTokens = distinctiveTokens(prevKey);
+        const shared = tokens.filter(t => prevTokens.some(u => tokenMatches(t, u)));
+        if (shared.length >= 2) return true;
+      }
     }
     return false;
   });
@@ -384,7 +415,16 @@ export function findPreviousEdition<T extends EditionIdentity>(event: EditionIde
     return pickSingleOrWeekend(nearByName.length ? nearByName : byName, event.start_date, targetDays, -1);
   }
   const bySeries = event.series_id ? eligible.filter(p => p.series_id === event.series_id && samePlace(here, p.location)) : [];
-  if (bySeries.length) return pickSingleOrWeekend(bySeries, event.start_date, targetDays, -1);
+  if (bySeries.length) {
+    const similarInSeries = bySeries.filter(p => similarEditionName(key, editionKey(p.name), placeKey));
+    const narrowSeries = similarInSeries.length ? similarInSeries : bySeries;
+    const seriesPick = pickSingleOrWeekend(narrowSeries, event.start_date, targetDays, -1);
+    if (seriesPick) return seriesPick;
+    if (narrowSeries.length > 1) {
+      const sameMun = narrowSeries.filter(p => sameMunicipality(here?.municipality, p.location?.municipality));
+      if (sameMun.length === 1) return sameMun[0];
+    }
+  }
   const bySimilar = eligible.filter(p => similarEditionName(key, editionKey(p.name), placeKey));
   if (bySimilar.length) return pickSingleOrWeekend(bySimilar, event.start_date, targetDays, -1);
 
@@ -426,6 +466,9 @@ export function findNextEdition<T extends EditionIdentity>(event: EditionIdentit
   });
   if (matches.length === 1) return matches[0];
   if (matches.length > 1) {
+    // Prefer primary date over an explicit backup date ("Ersatztermin" / "náhradní termín").
+    const primary = matches.filter(m => !/\b(?:ersatztermin|n[aá]hradn[ií]\s+term[ií]n)\b/i.test(m.name));
+    if (primary.length === 1) return primary[0];
     if (key.length >= 5) {
       const exact = matches.filter(m => editionKey(m.name) === key);
       const exactPick = pickSingleOrWeekend(exact, event.start_date, targetDays, 1);

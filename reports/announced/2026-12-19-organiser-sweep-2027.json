@@ -1,0 +1,71 @@
+{
+  "source": "https://letsrace.cz/organiser-sweep-2026-12-19",
+  "races": [
+    {
+      "start": "2027-09-25",
+      "name": "Speck-Race",
+      "previous": "speck-race-2026",
+      "quote": "Speck Race 2027 Anmeldung bald online 25.09.2027 (speck-race.de)"
+    },
+    {
+      "start": "2027-04-10",
+      "name": "Po stopách Praotce Čecha",
+      "previous": "po-stopach-praotce-cecha-2026",
+      "isNew": true,
+      "quote": "sobota 10. 4. 2027 Po stopách praotce Čecha (bikeclubroudnice.cz)"
+    },
+    {
+      "start": "2027-06-25",
+      "end": "2027-06-27",
+      "name": "Po stopách Praotce Čecha XXL",
+      "previous": "po-stopach-praotce-cecha-xxl-2026",
+      "quote": "Termín akce: pátek 25. 6. – neděle 27. 6. 2027 (bikeclubroudnice.cz)"
+    },
+    {
+      "start": "2027-10-07",
+      "name": "Il GranPiemonte",
+      "previous": "il-granpiemonte-2026",
+      "quote": "07/10/2027 GranPiemonte (rcssportsandevents.it)"
+    },
+    {
+      "start": "2027-06-11",
+      "end": "2027-06-13",
+      "name": "Bike sraz na Vysočině",
+      "previous": "bike-sraz-na-vysocine-23-rocnik-2026",
+      "quote": "BIKE SRAZ na Vysočině - víkend 11.-13. června 2027 (turbosnekteam.com)"
+    },
+    {
+      "start": "2027-09-11",
+      "end": "2027-09-12",
+      "name": "La Röda Tellina",
+      "previous": "la-roda-tellina-2026",
+      "quote": "WHEN 11/09/2027 - 12/09/2027 (valtellina.it)"
+    },
+    {
+      "start": "2027-09-18",
+      "end": "2027-09-19",
+      "name": "Gravellina",
+      "previous": "gravellina-2026",
+      "quote": "WHEN 18/09/2027 - 19/09/2027 (valtellina.it)"
+    },
+    {
+      "start": "2027-06-05",
+      "name": "Baranek Gravel",
+      "previous": "baranek-gravel-2026",
+      "quote": "Baranek Gravel | Start: 05.06.2027 (baranekgravel.bckl.cc)"
+    },
+    {
+      "start": "2027-05-08",
+      "name": "Gravel Sudomír — Sudoměřice",
+      "previous": "gravel-sudomir-2026",
+      "quote": "Sudoměřice 8. května 2027 (gravel-sudomir.cz)"
+    },
+    {
+      "start": "2027-06-26",
+      "name": "KTM Junior Challenge — Stattegg",
+      "previous": "ktm-junior-challenge-stattegg-2026",
+      "isNew": true,
+      "quote": "26.06.2027 Graz/Stattegg (ST) (mountainbike-challenge.at)"
+    }
+  ]
+}

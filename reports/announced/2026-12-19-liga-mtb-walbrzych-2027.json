@@ -1,0 +1,53 @@
+{
+  "source": "https://www.wynikizawodow.eu/wyscigi/2027",
+  "races": [
+    {
+      "start": "2027-04-17",
+      "name": "Liga MTB XC Aglomeracji Wałbrzyskiej | Stare Bogaczowice",
+      "previous": "liga-mtb-xc-aglomeracji-walbrzyskiej-stare-bogaczowice-2026",
+      "quote": "17 kwietnia 2027 - Stare Bogaczowice - Liga MTB XC Aglomeracji Wałbrzyskiej 2027 #1"
+    },
+    {
+      "start": "2027-05-15",
+      "name": "Liga MTB XC Aglomeracji Wałbrzyskiej | Dobromierz",
+      "previous": "liga-mtb-xc-aglomeracji-walbrzyskiej-dobromierz-2026",
+      "quote": "15 maja 2027 - Dobromierz - Liga MTB XC Aglomeracji Wałbrzyskiej 2027 #2"
+    },
+    {
+      "start": "2027-06-06",
+      "name": "Liga MTB XC Aglomeracji Wałbrzyskiej | Świebodzice",
+      "previous": "liga-mtb-xc-aglomeracji-walbrzyskiej-swiebodzice-2026",
+      "quote": "06 czerwca 2027 - Świebodzice - Liga MTB XC Aglomeracji Wałbrzyskiej 2027 #3"
+    },
+    {
+      "start": "2027-06-19",
+      "name": "Liga MTB XC Aglomeracji Wałbrzyskiej | Jaworzyna Śląska",
+      "previous": "liga-mtb-xc-aglomeracji-walbrzyskiej-jaworzyna-slaska-2026",
+      "quote": "19 czerwca 2027 - Jaworzyna Śląska - Liga MTB XC Aglomeracji Wałbrzyskiej 2027 #4"
+    },
+    {
+      "start": "2027-07-31",
+      "name": "Liga MTB XC Aglomeracji Wałbrzyskiej | Walim",
+      "previous": "liga-mtb-xc-aglomeracji-walbrzyskiej-walim-2026",
+      "quote": "31 lipca 2027 - Walim - Liga MTB XC Aglomeracji Wałbrzyskiej 2027 #5 - Mistrzostwa DLS XCO"
+    },
+    {
+      "start": "2027-08-21",
+      "name": "Liga MTB XC Aglomeracji Wałbrzyskiej | Jedlina-Zdrój",
+      "previous": "liga-mtb-xc-aglomeracji-walbrzyskiej-jedlina-zdroj-2026",
+      "quote": "21 sierpnia 2027 - Jedlina-Zdrój - Liga MTB XC Aglomeracji Wałbrzyskiej 2027 #6"
+    },
+    {
+      "start": "2027-09-04",
+      "name": "Liga MTB XC Aglomeracji Wałbrzyskiej | Wałbrzych",
+      "previous": "liga-mtb-xc-aglomeracji-walbrzyskiej-walbrzych-2026",
+      "quote": "04 września 2027 - Wałbrzych - Liga MTB XC Aglomeracji Wałbrzyskiej 2027 #7"
+    },
+    {
+      "start": "2027-09-18",
+      "name": "Liga MTB XC Aglomeracji Wałbrzyskiej | Szczawno-Zdrój",
+      "previous": "liga-mtb-xc-aglomeracji-walbrzyskiej-szczawno-zdroj-2026",
+      "quote": "18 września 2027 - Szczawno-Zdrój - Liga MTB XC Aglomeracji Wałbrzyskiej 2027 #8"
+    }
+  ]
+}
