@@ -19,6 +19,17 @@ export type ReleaseNote = {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    date: "2026-12-21",
+    items: {
+      cs: [
+        "Tvoje poloha na mapě je teď označená červeným bodem, aby se nepletla s modrými silničními závody.",
+      ],
+      en: [
+        "Your location on the map is now marked with a red dot so it stands out from blue road races.",
+      ],
+    },
+  },
+  {
     date: "2026-12-18",
     items: {
       cs: [

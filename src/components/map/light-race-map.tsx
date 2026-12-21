@@ -281,7 +281,7 @@ export function LightRaceMap(props: RaceMapProps) {
         setLocationError("");
         userMarker?.remove();
         const dot = document.createElement("div"); dot.className = "fast-user-location";
-        userMarker = L.marker([lat, lng], { interactive: false, keyboard: false,
+        userMarker = L.marker([lat, lng], { interactive: false, keyboard: false, zIndexOffset: 500,
           icon: L.divIcon({ html: dot, className: "", iconSize: [22, 22], iconAnchor: [11, 11] }) }).addTo(map);
         latest.current.onUserLocation?.({ lat, lng });
         if (explicit || (!gpsCentered && !userMoved.current && !latest.current.skipInitialLocate && !handled.current.initialFocus)) {

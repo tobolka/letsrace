@@ -53,14 +53,14 @@
 .fast-map .fast-tooltip-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .fast-map-controls { position: absolute; right: 12px; bottom: 38px; z-index: 600; display: grid; gap: 12px; }
 .fast-map-controls button { display: grid; place-items: center; width: 44px; height: 44px; background: #fff; color: #292524; border-radius: 50%; box-shadow: 0 1px 5px #00000016; cursor: pointer; }
-.fast-map-controls > button { color: #3778d7; }
+.fast-map-controls > button { color: var(--brand, #c81d25); }
 .fast-map-zoom { overflow: hidden; background: white; border-radius: 24px; box-shadow: 0 1px 5px #00000016; }
 .fast-map-zoom button { box-shadow: none; border-radius: 0; }
 .fast-map-controls button:focus-visible { outline: 2px solid #3778d7; outline-offset: 2px; }
 
 .light-race-map { position: relative; height: 100%; width: 100%; isolation: isolate; z-index: 0; overflow: hidden; }
 .light-race-map .fast-map-controls { bottom: 38px; }
-.fast-user-location { width: 22px; height: 22px; border: 3px solid white; border-radius: 50%; background: #3778d7; box-shadow: 0 0 0 8px #3778d72b, 0 1px 4px #0003; }
+.fast-user-location { width: 22px; height: 22px; border: 3px solid white; border-radius: 50%; background: var(--brand, #c81d25); box-shadow: 0 0 0 8px color-mix(in srgb, var(--brand, #c81d25) 22%, transparent), 0 1px 4px #0003; }
 @media (hover: hover) { .fast-marker:hover .fast-pin-disc { outline: 3px solid color-mix(in srgb, var(--pin-color), transparent 80%); } }
 @media (max-width: 767px) {
   .light-race-map .fast-map-controls { bottom: max(38px, calc(var(--map-sheet-inset, 220px) + 12px)); }
