@@ -88,19 +88,23 @@ logs; check the effect in the database (for example `weather_history_attempts.st
 - Custom rule "Block verified bots on stats.letsrace.cz" (added 2026-12-18): hard `block` on
   `stats.letsrace.cz` for `cf.client.bot`, so headless search-engine renderers cannot inflate Umami
   analytics.
-- Custom rule "Challenge outside Europe (except verified bots & OG previewers)" (updated 2026-12-18):
-  Managed Challenge on `letsrace.cz` and `www` for every visitor outside Europe (`ip.src.continent ne "EU"`),
-  except verified bots (`cf.client.bot`), `/api/cron/`, `/api/ops/` (which require `CRON_SECRET` and are
-  called by the Worker's own scheduled triggers from Cloudflare's US egress IP), known OG/social link
-  previewers (including `opengraph.xyz` IPs), and OG image paths (`/og/`, `/race-card/`, `opengraph-image`).
-  Keeps random non-EU/US datacenter scrapers challenged while letting search engines, internal cron/ops
-  calls, and social share previews through.
-- Custom rule "Challenge EU cloud/datacenter scrapers (except verified bots & OG previewers)"
-  (added 2026-12-07): Managed Challenge on `letsrace.cz` and `www` for EU requests coming from
-  major cloud/hosting/VPN ASNs (AWS, Google Cloud `AS396982` — never Googlebot's `AS15169`,
-  DigitalOcean, Hetzner, OVH, Linode, Vultr, Oracle Cloud, Alibaba, Tencent, Contabo, M247),
-  excluding verified bots (`cf.client.bot`), `/api/cron/`, `/api/ops/`, and OG previewers/paths.
-  Stops headless EU cloud scrapers without blocking real riders or search engines.
+- Custom rule "Block outside Europe (except verified bots & OG previewers)" (tightened from Managed
+  Challenge to hard `block` on 2026-12-26): hard `block` on `letsrace.cz`, `www.letsrace.cz`, and
+  `stats.letsrace.cz` for every visitor outside Europe (`ip.src.continent ne "EU"`), except verified
+  bots (`cf.client.bot`), `/api/cron/`, `/api/ops/` (which require `CRON_SECRET` and are called by
+  the Worker's own scheduled triggers from Cloudflare's US egress IP), known OG/social link
+  previewers (including `opengraph.xyz` IPs), and OG image paths (`/og/`, `/race-card/`,
+  `opengraph-image`). Stops non-EU/US headless Chrome proxy scrapers that previously solved Managed
+  Challenge while letting search engines (`Googlebot`, `Bingbot`, `Applebot`, `SeznamBot`), internal
+  cron/ops calls, and social share previews through.
+- Custom rule "Block EU cloud/datacenter scrapers (except verified bots & OG previewers)"
+  (tightened from Managed Challenge to hard `block` and expanded on 2026-12-26): hard `block` on
+  `letsrace.cz`, `www.letsrace.cz`, and `stats.letsrace.cz` for EU requests coming from major
+  cloud/hosting/proxy ASNs (AWS, Google Cloud `AS396982` — never Googlebot's `AS15169`,
+  DigitalOcean, Hetzner, OVH, Linode, Vultr, Oracle Cloud, Alibaba, Tencent, Contabo, M247,
+  LonConnect `AS212286`, Web2Objects `AS62874`, UAB code200 `AS209709`), excluding verified bots
+  (`cf.client.bot`), `/api/cron/`, `/api/ops/`, and OG previewers/paths. Stops headless EU
+  cloud/proxy scrapers without blocking real riders or search engines.
 - Bot Fight Mode and AI Crawl Control `ai_training` block are off on purpose: Bot Fight Mode cannot
   be bypassed and blocks the Mac's calls and OG previewers; Cloudflare's managed `ai_training: block`
   rule blocks Googlebot, Bingbot and Applebot because they share dual-purpose crawlers. `robots.txt`

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getSiteIndexData, SITE_INDEX_COUNTRIES } from "@/lib/site-index-data";
-import type { Locale } from "@/lib/i18n/messages";
+import { messages, type Locale } from "@/lib/i18n/messages";
+import { widgetCopy } from "@/lib/widget";
 import { countryDisplayName, isListedCountry } from "@/lib/geo/europe";
 import { disciplineCopy } from "@/lib/discipline-hubs";
 import { fillCopy, hubCopy, inCountry } from "@/lib/seo";
@@ -24,11 +25,19 @@ const CORE = SITE_INDEX_COUNTRIES;
  */
 export async function SiteIndex({ locale }: { locale: Locale }) {
   const { hubs, series, soon } = await getSiteIndexData();
+  const t = messages[locale];
   const rc = raceCopy[locale];
   const countries = CORE.filter((c) => isListedCountry(c));
 
   return (
     <nav aria-label={rc.allRaces} className="sr-only keyboard-index">
+      <ul>
+        <li><Link href={`/${locale}/${hubPath(locale)}`} prefetch={false}>{rc.browse}</Link></li>
+        <li><Link href={localePath(locale, "list")} prefetch={false}>{t.navList}</Link></li>
+        <li><Link href={localePath(locale, "schedule")} prefetch={false}>{t.navSchedule}</Link></li>
+        <li><Link href={localePath(locale, "widget")} prefetch={false}>{widgetCopy(locale).crumb}</Link></li>
+        <li><Link href={localePath(locale, "about")} prefetch={false}>{ABOUT[locale]}</Link></li>
+      </ul>
       <h2>{collectionCopy[locale].heading}</h2>
       <ul>
         {COLLECTION_SLUGS.map((slug) => (
@@ -84,7 +93,6 @@ export async function SiteIndex({ locale }: { locale: Locale }) {
           </ul>
         </>
       )}
-      <Link href={`/${locale}/about`} prefetch={false}>{ABOUT[locale]}</Link>
     </nav>
   );
 }

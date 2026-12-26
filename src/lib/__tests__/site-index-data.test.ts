@@ -79,6 +79,7 @@ function mockSiteIndexRpcs() {
           { id: "e1", slug: "hradec-race-2026", name: "Velká cena &ndash; Praha", start_date: "2026-05-02", municipality: "HRADEC KRÁLOVÉ" },
           { id: "e-camp", slug: "summer-bike-camp", name: "Summer Bike Camp", start_date: "2026-05-03", municipality: "Šumava" },
           { id: "e2", slug: "kirchzarten-2026", name: "Black Forest Ultra", start_date: "2026-05-04", municipality: "Kirchzarten, Germany" },
+          { id: "e3", slug: "later-round-2026", name: "Autumn Round", start_date: "2026-06-15", municipality: "Brno" },
         ],
         error: null,
       };
@@ -102,7 +103,7 @@ describe("getSiteIndexData", () => {
     expect(rpc).toHaveBeenCalledWith("public_site_index_soon", {
       p_countries: SITE_INDEX_COUNTRIES,
       p_from: "2026-05-01",
-      p_until: "2026-05-10",
+      p_until: "2026-08-29",
       p_limit: 60,
     });
 
@@ -123,6 +124,7 @@ describe("getSiteIndexData", () => {
       soon: [
         { id: "e1", slug: "hradec-race-2026", name: "Velká cena – Praha", startDate: "2026-05-02", location: { municipality: "Hradec Králové" } },
         { id: "e2", slug: "kirchzarten-2026", name: "Black Forest Ultra", startDate: "2026-05-04", location: { municipality: "Kirchzarten" } },
+        { id: "e3", slug: "later-round-2026", name: "Autumn Round", startDate: "2026-06-15", location: { municipality: "Brno" } },
       ],
     });
     expect(viaRpc).toEqual(viaListEvents);
@@ -165,7 +167,7 @@ describe("getSiteIndexData", () => {
 
       const data = await getSiteIndexData();
       expect(listEvents).toHaveBeenCalledTimes(1);
-      expect(data.soon).toHaveLength(2);
+      expect(data.soon).toHaveLength(3);
       expect(data.series).toHaveLength(2);
     },
   );
@@ -176,7 +178,7 @@ describe("getSiteIndexData", () => {
     const data = await getSiteIndexData();
     expect(rpc).not.toHaveBeenCalled();
     expect(listEvents).toHaveBeenCalledTimes(1);
-    expect(data.soon).toHaveLength(2);
+    expect(data.soon).toHaveLength(3);
   });
 
   it("does not trigger an expensive listEvents scan when an RPC fails with a runtime error", async () => {

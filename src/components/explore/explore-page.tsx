@@ -50,10 +50,9 @@ export function ExplorePage({ locale, initialEvents }: { locale: Locale; initial
           />
         </NuqsAdapter>
       </Suspense>
-      {/* Streamed after the map's shell, so it never holds the first paint. */}
-      <Suspense fallback={null}>
-        <SiteIndex locale={locale} />
-      </Suspense>
+      {/* Rendered synchronously in the initial HTML (cached 7 days), so crawlers
+          get the full internal link graph without waiting on deferred streaming. */}
+      <SiteIndex locale={locale} />
     </>
   );
 }

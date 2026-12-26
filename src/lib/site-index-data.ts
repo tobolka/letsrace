@@ -35,7 +35,7 @@ async function readSeriesAndSoonFromEvents(today: string): Promise<{
     dateFrom: today,
     dateTo: addDaysIso(today, 120),
   });
-  const soonUntil = addDaysIso(today, 9);
+  const soonUntil = addDaysIso(today, 120);
   return {
     series: seriesIn(season).slice(0, 24),
     soon: season
@@ -68,7 +68,7 @@ async function readSeriesAndSoon(today: string): Promise<{
     supabase.rpc("public_site_index_soon", {
       p_countries: SITE_INDEX_COUNTRIES,
       p_from: today,
-      p_until: addDaysIso(today, 9),
+      p_until: addDaysIso(today, 120),
       p_limit: 60,
     }),
   ]);
@@ -114,7 +114,7 @@ const loadSiteIndex = unstable_cache(async (today: string) => {
     readSeriesAndSoon(today),
   ]);
   return { hubs, series, soon };
-}, ["site-index-links-v1"], { revalidate: 60 * 60 * 24 * 7, tags: [PUBLIC_CATALOGUE_TAG, PUBLIC_CATALOGUE_VIEWS_TAG] });
+}, ["site-index-links-v2"], { revalidate: 60 * 60 * 24 * 7, tags: [PUBLIC_CATALOGUE_TAG, PUBLIC_CATALOGUE_VIEWS_TAG] });
 
 export const getSiteIndexData = cache(() =>
   loadSiteIndex(new Date().toISOString().slice(0, 10)).catch(() => ({ hubs: [], series: [], soon: [] })),
