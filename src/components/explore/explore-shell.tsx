@@ -642,8 +642,10 @@ export function ExploreShell({ initialEvents, messages, locale }: Props) {
         />
       ) : null}
       <WelcomeCard
+        messages={messages}
         locale={locale}
         events={events}
+        onSignIn={() => setAuthOpen(true)}
         onApplyFilters={(sel) => {
           void setFilters({
             disciplines: sel.disciplines,
