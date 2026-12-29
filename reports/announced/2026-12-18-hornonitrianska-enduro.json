@@ -1,0 +1,49 @@
+{
+  "source": "https://www.facebook.com/hornonitrianskestopy/",
+  "facebook": "https://www.facebook.com/hornonitrianskestopy/",
+  "website": "https://www.enduroseria.sk/",
+  "series": "hornonitrianska-enduro",
+  "races": [
+    {
+      "start": "2027-05-08",
+      "end": "2027-05-09",
+      "name": "Hornonitrianska Enduro Séria — Mokrá Lúka (Majstrovstvá SR v Endure)",
+      "previous": "hornonitrianska-enduro-mokra-luka-2026",
+      "level": "national",
+      "quote": "MTBIKER Hornonitrianska Enduro Séria 2027 / KENNY Slovenský pohár v Endure: traiLOVE Mokrá Lúka Majstrovstvá SR v ENDURE 8 - 9 máj"
+    },
+    {
+      "start": "2027-05-29",
+      "name": "Hornonitrianska Enduro Séria — Kálnica (BikeFest)",
+      "locationId": "50896c89-bdb3-4869-806c-7cf528115576",
+      "disciplines": [
+        "enduro"
+      ],
+      "quote": "MTBIKER Hornonitrianska Enduro Séria 2027 / KENNY Slovenský pohár v Endure: BIKE FEST Kálnica 29 máj"
+    },
+    {
+      "start": "2027-06-26",
+      "end": "2027-06-27",
+      "name": "Hornonitrianska Enduro Séria — Rožňava",
+      "locationId": "6f8f39cb-d238-4dbe-95a3-0b071ddf9f9f",
+      "disciplines": [
+        "enduro"
+      ],
+      "quote": "MTBIKER Hornonitrianska Enduro Séria 2027 / KENNY Slovenský pohár v Endure: mine trails Rožňava 26 - 27 jún"
+    },
+    {
+      "start": "2027-09-11",
+      "end": "2027-09-12",
+      "name": "Hornonitrianska Enduro Séria — Bojnice",
+      "previous": "hornonitrianska-enduro-bojnice-2026",
+      "quote": "MTBIKER Hornonitrianska Enduro Séria 2027 / KENNY Slovenský pohár v Endure: Hornonitrianske stopy, o.z. Bojnice 11 - 12 september"
+    },
+    {
+      "start": "2027-10-09",
+      "end": "2027-10-10",
+      "name": "Hornonitrianska Enduro Séria — Partizánske (finále)",
+      "previous": "hornonitrianska-enduro-partizanske-2026",
+      "quote": "MTBIKER Hornonitrianska Enduro Séria 2027 / KENNY Slovenský pohár v Endure: Baťove traily Partizánske 9 - 10 október finále"
+    }
+  ]
+}

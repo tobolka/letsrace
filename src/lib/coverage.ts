@@ -173,7 +173,7 @@ export const MARKETS: readonly Market[] = [
   },
   {
     code: "FR",
-    stage: "listed",
+    stage: "expanding",
     allowUnlinkedListing: false,
     center: { lng: 2.3, lat: 46.8 },
     bbox: { west: -5.14, south: 41.33, east: 9.56, north: 51.09 },
@@ -205,7 +205,7 @@ export const MARKETS: readonly Market[] = [
   },
   {
     code: "NL",
-    stage: "listed",
+    stage: "expanding",
     allowUnlinkedListing: false,
     center: { lng: 5.3, lat: 52.2 },
     bbox: { west: 3.36, south: 50.75, east: 7.23, north: 53.55 },
@@ -213,7 +213,7 @@ export const MARKETS: readonly Market[] = [
   },
   {
     code: "BE",
-    stage: "listed",
+    stage: "expanding",
     allowUnlinkedListing: false,
     center: { lng: 4.4, lat: 50.6 },
     bbox: { west: 2.54, south: 49.5, east: 6.4, north: 51.51 },
@@ -221,7 +221,7 @@ export const MARKETS: readonly Market[] = [
   },
   {
     code: "DK",
-    stage: "listed",
+    stage: "expanding",
     allowUnlinkedListing: false,
     center: { lng: 10.0, lat: 56.0 },
     bbox: { west: 8.07, south: 54.56, east: 15.16, north: 57.75 },

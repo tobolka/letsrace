@@ -22,6 +22,10 @@ const seriesOnly = args.includes("--series-only");
 const eventsOnly = args.includes("--events-only");
 const limitArg = args.find((a) => a.startsWith("--limit="));
 const limit = limitArg ? Number(limitArg.slice(8)) : undefined;
+const countriesArg = args.find((a) => a.startsWith("--countries="));
+const countries = countriesArg
+  ? countriesArg.slice("--countries=".length).split(",").map((c) => c.trim().toUpperCase()).filter(Boolean)
+  : undefined;
 
 if (limitArg && (!Number.isFinite(limit) || (limit ?? 0) <= 0)) {
   throw new Error(`Invalid --limit value: ${limitArg}`);
@@ -38,6 +42,7 @@ async function main() {
   if (!seriesOnly) {
     summary.events = await fillEventSiteMedia({
       ...(limit !== undefined ? { limit } : {}),
+      ...(countries?.length ? { countries } : {}),
       dryRun,
       force,
       log: console.log,

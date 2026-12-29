@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { defaultLocale, locales, messages, type Locale } from "@/lib/i18n/messages";
 import { localePath } from "@/lib/localized-paths";
+import { seasonLabel } from "@/lib/seo-race-copy";
 
 export const OG_IMAGE_SIZE = { width: 1600, height: 840 } as const;
 export const DEFAULT_OG_ALT = `${messages.en.introTitle} · Let's Race`;
@@ -72,9 +73,9 @@ export const seoCopy: Record<
     ogLocale: "en_GB",
   },
   cs: {
-    title: messages.cs.introTitle,
+    title: `Kalendář cyklistických závodů ${seasonLabel()} v Česku a Evropě`,
     description:
-      "Silnice, gravel, MTB, cyklokros i dětské závody napříč střední Evropou. Naplánuj sezónu sobě, rodině nebo týmu.",
+      `Silniční, MTB, gravel, cyklokros i dětské závody ${seasonLabel()} v Česku a okolních zemích. Termíny, propozice, kategorie a přihlášky na jedné mapě.`,
     ogLocale: "cs_CZ",
   },
   pl: {

@@ -1,0 +1,14 @@
+{
+  "source": "https://czechbmx.cz/event/events-by-year/2027",
+  "website": "https://czechbmx.cz/event/events-by-year/2027",
+  "races": [
+    {
+      "start": "2027-04-10",
+      "name": "1. závod Moravské ligy BMX",
+      "locationId": "ff3d84d2-4aa3-48f2-ba28-c5d0ba6289ed",
+      "disciplines": ["bmx"],
+      "isNew": true,
+      "quote": "ML 1. závod Moravské ligy Datum: 10. dubna 2027 Bikros team Vyškov Moravská liga"
+    }
+  ]
+}

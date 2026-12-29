@@ -1,0 +1,14 @@
+{
+  "source": "https://spac-os.cz/sezona-2027/",
+  "website": "https://spac-os.cz/sezona-2027/",
+  "series": "slezsky-pohar-amaterskych-cyklistu",
+  "races": [
+    {
+      "start": "2027-05-01",
+      "name": "SPAC – Krnov / Býkov",
+      "locationId": "4d7ffb38-6315-456c-8efb-b9d951efece6",
+      "disciplines": ["road"],
+      "quote": "Kalendář 2027 Krnov / Býkov 1.5.2027"
+    }
+  ]
+}

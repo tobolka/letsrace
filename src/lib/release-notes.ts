@@ -19,6 +19,19 @@ export type ReleaseNote = {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    date: "2026-12-29",
+    items: {
+      cs: [
+        "Na mapě, v seznamu i ve filtrech jsou teď otevřené i závody v Nizozemsku, Francii, Belgii a Dánsku.",
+        "České závody si teď můžeš procházet i rozdělené podle krajů a měsíců sezóny.",
+      ],
+      en: [
+        "Races in the Netherlands, France, Belgium and Denmark now appear on the map, in the list and in country filters.",
+        "You can now browse Czech races by region and by month of the season.",
+      ],
+    },
+  },
+  {
     date: "2026-12-21",
     items: {
       cs: [

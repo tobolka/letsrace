@@ -22,6 +22,7 @@ import { AGE_CATEGORIES, UCI_CLASS_LABELS, type UciClass, formatEventCategoryLab
 import { ageCategoryHelp, ageCategoryLabel, disciplineLabel, raceLevelLabel, uciClassHelp } from "@/lib/i18n/taxonomy";
 import { absoluteUrl, brandedTitle, fillCopy, hubCopy, localeAlternates, raceOgImagePath, SITE_NAME, socialCard } from "@/lib/seo";
 import { hubPath, localePath } from "@/lib/localized-paths";
+import { czRegionName, matchCzRegion } from "@/lib/geo/cz-hubs";
 import { fill, raceCopy, raceDescription, raceSummary, raceTitle, unshout } from "@/lib/seo-race-copy";
 import { RaceLinkList } from "@/components/seo/race-link-list";
 import { BrowseHeader } from "@/components/browse/browse-ui";
@@ -203,6 +204,7 @@ async function Race({ locale, event }: { locale: Locale; event: EventListItem })
   const upcomingRounds = otherRounds.filter((e) => e.startDate >= today);
   const rounds = (upcomingRounds.length ? upcomingRounds : otherRounds).slice(0, 12);
   const hub = hubs.find((h) => event.disciplines.some((d) => isHubDiscipline(h.discipline) && disciplineMatches(h.discipline, d)));
+  const czRegion = hubCountry === "CZ" ? matchCzRegion(event.location) : null;
 
   return (
     <article className="relative min-h-full bg-background" data-race-revision={event.publicRevision ?? undefined} data-race-id={event.id}>
@@ -224,6 +226,7 @@ async function Race({ locale, event }: { locale: Locale; event: EventListItem })
         breadcrumb={[
           { name: SITE_NAME, path: "" },
           ...(hubCountry && countryName ? [{ name: countryName, path: hubPath(locale, hubCountry) }] : []),
+          ...(czRegion ? [{ name: czRegionName(czRegion, locale), path: hubPath(locale, "CZ", czRegion.slug) }] : []),
           ...(hubCountry && hub ? [{ name: disciplineLabelForHub(locale, hub.discipline), path: hubPath(locale, hubCountry, hub.discipline) }] : []),
           { name: event.name, path: `e/${event.slug}` },
         ]}

@@ -26,7 +26,7 @@ const PERMANENT_REVIEW_ERROR_PATTERNS = [
   /Supplementary place evidence changed or is not present/,
   /Invalid supplementary (?:evidence|place source)/,
   /Supplementary evidence requires a supported structured reader/,
-  /Not a (?:UCI directory competition|radsport-events\.de event)/,
+  /Not a (?:UCI directory competition|radsport-events\.de event|cyklokalendar\.cz event)/,
   /Out-of-scope or tentative candidate cannot be published/,
   /Missing place, country or discipline/,
   /Basic data conflict requires review/,

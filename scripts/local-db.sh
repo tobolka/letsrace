@@ -59,6 +59,8 @@ grant anon, authenticated, service_role to authenticator;
 create schema if not exists auth;
 create table if not exists auth.users (id uuid primary key);
 create or replace function auth.uid() returns uuid language sql stable as 'select null::uuid';
+create or replace function auth.jwt() returns jsonb language sql stable as 'select ''{}''::jsonb';
+create or replace function auth.role() returns text language sql stable as 'select null::text';
 grant usage on schema auth to anon, authenticated, service_role;
 -- Where the server keeps it: restored columns name public.geography.
 create extension if not exists postgis schema public;

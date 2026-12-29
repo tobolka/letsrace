@@ -51,6 +51,7 @@ export type SiteMediaCandidates = {
 
 export type FillSiteMediaOptions = {
   limit?: number;
+  countries?: string[];
   dryRun?: boolean;
   force?: boolean;
   log?: (line: string) => void;
@@ -1032,9 +1033,14 @@ export async function fillEventSiteMedia(options?: FillSiteMediaOptions): Promis
   const targets: EventTarget[] = [];
 
   for (let from = 0; targets.length < limit; from += PAGE_SIZE) {
+    const countries = options?.countries?.map((c) => c.trim().toUpperCase()).filter(Boolean);
     let query = db
       .from("events")
-      .select("id, name, website_url, public_revision, og_image_url, icon_url, overrides:event_overrides(locked_fields)")
+      .select(
+        countries?.length
+          ? "id, name, website_url, public_revision, og_image_url, icon_url, overrides:event_overrides(locked_fields), location:locations!inner(country_code)"
+          : "id, name, website_url, public_revision, og_image_url, icon_url, overrides:event_overrides(locked_fields)",
+      )
       .eq("visibility", "public")
       .is("merged_into_id", null)
       .in("status", [...ACTIVE_EVENT_STATUSES])
@@ -1043,6 +1049,10 @@ export async function fillEventSiteMedia(options?: FillSiteMediaOptions): Promis
       .order("start_date", { ascending: true })
       .order("id", { ascending: true })
       .range(from, from + PAGE_SIZE - 1);
+
+    if (countries?.length) {
+      query = query.in("location.country_code", countries);
+    }
 
     if (!force) {
       query = query.or("og_image_url.is.null,icon_url.is.null");

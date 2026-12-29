@@ -48,6 +48,13 @@ describe("admin work queue", () => {
         registrationUrl: null,
         countryCode: "FR",
       }),
+    ).toBe(true);
+    expect(
+      isWorkQueueEvent({
+        websiteUrl: "https://lavuelta.es",
+        registrationUrl: null,
+        countryCode: "ES",
+      }),
     ).toBe(false);
     expect(
       isWorkQueueEvent({

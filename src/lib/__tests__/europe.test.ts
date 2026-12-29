@@ -29,9 +29,13 @@ describe("public country gate", () => {
   });
 
   it("keeps listed Europe off the public map until coverage promotes it", () => {
-    expect(isListedCountry("FR")).toBe(false);
+    expect(isListedCountry("FR")).toBe(true);
+    expect(isListedCountry("NL")).toBe(true);
+    expect(isListedCountry("BE")).toBe(true);
+    expect(isListedCountry("DK")).toBe(true);
     expect(isListedCountry("GB")).toBe(false);
+    expect(isListedCountry("ES")).toBe(false);
     expect(isListedCountry("IT")).toBe(true);
-    expect(shouldIngestByCountry("FR")).toBe(true);
+    expect(shouldIngestByCountry("ES")).toBe(true);
   });
 });

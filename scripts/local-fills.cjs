@@ -114,7 +114,7 @@ function confirmedDetails(details, entry) {
 const valueHash = value => createHash('sha256').update(JSON.stringify(value ?? null)).digest('hex').slice(0, 16);
 
 /** The pure decision, for one race as held in the three places. */
-const STAND_IN_HOSTS = /(^|\.)(kalendar\.winspace\.cz|odjazd\.pl|kalendarzrowerowy\.pl|eventivsport\.com|granfondoguide\.com|finishers\.com|bikeboard\.at|radsport-events\.de|rideandrest\.net)$/i;
+const STAND_IN_HOSTS = /(^|\.)(kalendar\.winspace\.cz|odjazd\.pl|kalendarzrowerowy\.pl|eventivsport\.com|granfondoguide\.com|finishers\.com|bikeboard\.at|radsport-events\.de|rideandrest\.net|cyklokalendar\.cz)$/i;
 // Registration portals: the race's own site, even its homepage, is the better main link.
 const PORTAL_HOSTS = /(^|\.)(sportchallenge\.cz|sportsoft\.cz|raceresult\.com|winningtime\.it|nazavody\.cz|dostartu\.pl|elektronicznezapisy\.pl|datasport\.com|endu\.net|njuko\.com)$/i;
 function pageKind(url) {

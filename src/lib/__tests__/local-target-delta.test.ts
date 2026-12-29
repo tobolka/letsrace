@@ -331,6 +331,10 @@ describe("local-target-delta helpers", () => {
       expect(first.seeded).toEqual(["20261104000000_old.sql"]);
       expect(first.skippedExisting).toEqual(["20261105150000_pipeline_sync_batches.sql"]);
       expect(first.applied).toEqual(["20261203110000_site_media_urls.sql"]);
+      expect(execPsql).toHaveBeenCalledWith(
+        { PGDATABASE: "letsrace" },
+        expect.stringContaining("create or replace function auth.jwt()"),
+      );
       expect(warnings).toHaveLength(1);
       expect(execPsql).toHaveBeenCalledWith(
         { PGDATABASE: "letsrace" },

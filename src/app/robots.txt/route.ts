@@ -9,8 +9,6 @@ export function GET() {
     "Allow: /",
     "Disallow: /admin",
     "Disallow: /admin/",
-    "Allow: /api/events",
-    "Allow: /api/series",
     "Allow: /api/races.ics",
     "Disallow: /api/",
     "Disallow: /race-card/",
@@ -70,6 +68,7 @@ export function GET() {
       "CCBot",
       "PetalBot",
       "Barkrowler",
+      "Cyklokalendar",
     ].flatMap(bot => [`User-agent: ${bot}`, "Disallow: /", ""]),
     // A comment, not a directive: "Agentmap:" is not part of the robots.txt
     // grammar and validators read it as a malformed file. The catalogue is
