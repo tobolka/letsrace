@@ -108,7 +108,19 @@ async function CollectionBody({
           {!collectionFixedCountry(slug) && <nav aria-label={rc.byCountry} className="mt-5 flex flex-wrap gap-2">
             <Button asChild variant={countryCode ? "outline" : "default"} size="sm"><Link href={`/${locale}/${collectionPath(locale, slug)}`} aria-current={!countryCode ? "page" : undefined}>{copy.allCountries}</Link></Button>
             {sortCountryCodes(countries, locale).map((code) => (
-              <Button key={code} asChild variant={countryCode === code ? "default" : "outline"} size="sm"><Link href={`/${locale}/${collectionPath(locale, slug, code)}`} aria-current={countryCode === code ? "page" : undefined}>{countryDisplayName(code, locale)}</Link></Button>
+              <Button key={code} asChild variant={countryCode === code ? "default" : "outline"} size="sm">
+                <Link href={`/${locale}/${collectionPath(locale, slug, code)}`} aria-current={countryCode === code ? "page" : undefined}>
+                  <img
+                    src={`/flags/${code.toLowerCase()}.svg`}
+                    alt=""
+                    aria-hidden="true"
+                    width={16}
+                    height={12}
+                    className="h-3 w-4 shrink-0 rounded-[2px] object-cover ring-1 ring-black/10"
+                  />
+                  {countryDisplayName(code, locale)}
+                </Link>
+              </Button>
             ))}
           </nav>}
         </div>
