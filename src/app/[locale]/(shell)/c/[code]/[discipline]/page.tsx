@@ -35,6 +35,7 @@ import { RaceDetailMap } from "@/components/race/race-detail-map";
 import { addDaysIso, raceCopy, seasonLabel, seriesIn } from "@/lib/seo-race-copy";
 import { RaceLinkList } from "@/components/seo/race-link-list";
 import { HubJsonLd } from "@/components/seo/hub-json-ld";
+import { CzHubGuide } from "@/components/seo/cz-hub-guide";
 import { HubSkeleton } from "../hub-skeleton";
 
 /** Paginated variants share one weekly ISR window; rows come from the tagged hub cache. */
@@ -254,9 +255,9 @@ async function DisciplineHub({
       </div>
       <div className="mx-auto max-w-3xl px-4 pb-12 pt-2 sm:px-6">
 
-        {events.length > 0 ? (
+        {paginated.events.length > 0 ? (
           <section className="mt-8">
-            <RaceDetailMap events={events} locale={locale} href={mapHref} label={t.viewOnMap} />
+            <RaceDetailMap events={paginated.events} locale={locale} href={mapHref} label={t.viewOnMap} />
           </section>
         ) : null}
 
@@ -274,6 +275,10 @@ async function DisciplineHub({
             <RaceListPagination page={paginated.page} pages={paginated.pages} path={`/${locale}/${hubPath(locale, code, sub.slug)}`} locale={locale} />
           </section>
         ) : null}
+
+        {code === "CZ" && sub.kind === "discipline" && (sub.slug === "mtb" || sub.slug === "road" || sub.slug === "gravel" || sub.slug === "cx") && (
+          <CzHubGuide locale={locale} topic={sub.slug} />
+        )}
 
       </div>
     </article>

@@ -16,6 +16,7 @@ import { SeasonOverview } from "@/components/browse/season-overview";
 import { CollectionGrid } from "@/components/browse/collection-grid";
 import { RaceLinkList } from "@/components/seo/race-link-list";
 import { HubJsonLd } from "@/components/seo/hub-json-ld";
+import { CzHubGuide } from "@/components/seo/cz-hub-guide";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 
@@ -122,7 +123,7 @@ async function CollectionBody({
               <RaceListPagination page={paginated.page} pages={paginated.pages} path={`/${locale}/${path}`} locale={locale} />
             </section>
             <section className="mt-8">
-              <RaceDetailMap events={events} locale={locale} href={mapHref(locale, slug, window, countryCode)} label={messages[locale].viewOnMap} />
+              <RaceDetailMap events={paginated.events} locale={locale} href={mapHref(locale, slug, window, countryCode)} label={messages[locale].viewOnMap} />
             </section>
           </>
         ) : (
@@ -131,6 +132,11 @@ async function CollectionBody({
             <Button asChild variant="outline"><Link href={`/${locale}/${hubPath(locale)}`}>{copy.showAll}</Link></Button>
           </Empty>
         )}
+        {(slug === "kids" || slug === "kids-2027" || slug === "kids-weekend" || slug === "youth") && (
+          <CzHubGuide locale={locale} topic="kids" showKidsTable />
+        )}
+        {slug === "cz-2027" && <CzHubGuide locale={locale} topic="cz" showKidsTable />}
+        {slug === "cz-mtb-2027" && <CzHubGuide locale={locale} topic="mtb" />}
         <CollectionGrid locale={locale} countryCode={countryCode} />
       </div>
     </article>

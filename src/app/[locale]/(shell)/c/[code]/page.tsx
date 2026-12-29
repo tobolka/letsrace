@@ -22,6 +22,7 @@ import { absoluteUrl, brandedTitle, counted, fillCopy, hubCopy, inCountry, local
 import { hubPath } from "@/lib/localized-paths";
 import { addDaysIso, raceCopy, seasonLabel, seriesIn } from "@/lib/seo-race-copy";
 import { HubJsonLd } from "@/components/seo/hub-json-ld";
+import { CzHubGuide } from "@/components/seo/cz-hub-guide";
 import { RaceLinkList } from "@/components/seo/race-link-list";
 import { listCountryTallies, type HubDiscipline } from "@/lib/discipline-hubs";
 import { disciplineLabel } from "@/lib/i18n/taxonomy";
@@ -275,6 +276,8 @@ async function CountryHub({
             <RaceListPagination page={paginated.page} pages={paginated.pages} path={`/${locale}/${hubPath(locale, code)}`} locale={locale} />
           </section>
         ) : null}
+
+        {code === "CZ" && <CzHubGuide locale={locale} topic="cz" showKidsTable />}
       </div>
     </article>
   );
