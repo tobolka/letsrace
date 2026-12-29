@@ -6,6 +6,21 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[]
 
+export type SocialDraft = {
+  id: string
+  topic: string
+  format: "feed" | "story"
+  fingerprint: string
+  title: string
+  caption: string
+  items: Json
+  expires_on: string
+  status: "pending" | "skipped" | "approved" | "sending" | "published" | "check"
+  created_at: string
+  updated_at: string
+  remote_id: string | null
+}
+
 export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
@@ -14,6 +29,12 @@ export type Database = {
   }
   public: {
     Tables: {
+      social_drafts: {
+        Row: SocialDraft
+        Insert: Pick<SocialDraft, "topic" | "format" | "fingerprint" | "title" | "caption" | "items" | "expires_on"> & Partial<SocialDraft>
+        Update: Partial<SocialDraft>
+        Relationships: []
+      }
       pipeline_owner_decisions: {
         Row:{key:string;kind:string;status:string;question:string;reason:string;recommendation:string;default_action:string;options:Json;evidence:Json;answer:string|null;created_at:string;updated_at:string;answered_at:string|null};
         Insert:{key:string;kind:string;status?:string;question:string;reason:string;recommendation:string;default_action:string;options:Json;evidence?:Json;answer?:string|null;created_at?:string;updated_at?:string;answered_at?:string|null};
