@@ -14,6 +14,7 @@ import { getRaceCollection, listCollectionSummaries } from "@/lib/race-collectio
 import { BrowseHeader, BrowseIntro } from "@/components/browse/browse-ui";
 import { SeasonOverview } from "@/components/browse/season-overview";
 import { CollectionGrid } from "@/components/browse/collection-grid";
+import { EarlyBirdRaceList } from "@/components/browse/early-bird-race-list";
 import { RaceLinkList } from "@/components/seo/race-link-list";
 import { HubJsonLd } from "@/components/seo/hub-json-ld";
 import { CzHubGuide } from "@/components/seo/cz-hub-guide";
@@ -86,7 +87,7 @@ async function CollectionBody({
   searchParams: Promise<{ page?: string | string[] }>;
 }) {
   const { locale, slug, countryCode, path, title, description } = data;
-  const [{ events, window }, summaries] = await Promise.all([getRaceCollection(slug, countryCode), listCollectionSummaries()]);
+  const [{ events, window, earlyBirdOffers }, summaries] = await Promise.all([getRaceCollection(slug, countryCode), listCollectionSummaries()]);
   const paginated = paginateRaces(events, (await searchParams).page);
   const copy = collectionCopy[locale];
   const rc = raceCopy[locale];
@@ -131,7 +132,11 @@ async function CollectionBody({
           <>
             <section className="mt-8">
               <h2 className="mb-3 text-lg font-semibold">{rc.allRaces}</h2>
-              <RaceLinkList events={paginated.events} locale={locale} groupByMonth={slug !== "weekend" && slug !== "kids-weekend"} showFacts={isSeasonCollection(slug)} monthAnchors={isSeasonCollection(slug)} headingLevel="h3" />
+              {slug === "early-bird" && earlyBirdOffers ? (
+                <EarlyBirdRaceList events={paginated.events} offers={earlyBirdOffers} locale={locale} />
+              ) : (
+                <RaceLinkList events={paginated.events} locale={locale} groupByMonth={slug !== "weekend" && slug !== "kids-weekend"} showFacts={isSeasonCollection(slug)} monthAnchors={isSeasonCollection(slug)} headingLevel="h3" />
+              )}
               <RaceListPagination page={paginated.page} pages={paginated.pages} path={`/${locale}/${path}`} locale={locale} />
             </section>
             <section className="mt-8">

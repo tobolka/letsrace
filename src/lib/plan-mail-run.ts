@@ -24,6 +24,7 @@ import { matchAlert, type AlertCandidate, type RaceAlert } from "@/lib/race-aler
 import { getSiteUrl } from "@/lib/seo";
 import { DISCIPLINE_LABELS, type Discipline } from "@/lib/taxonomy";
 import { isPlanChangeKind, stringPayload, type PlanChangeKind } from "@/lib/plan-changes";
+import { formatFeeAmount, listEarlyBirdRaces, type EarlyBirdRace } from "@/lib/early-bird";
 import { UPCOMING_EVENT_STATUSES } from "@/lib/event-visibility";
 import { localePath } from "@/lib/localized-paths";
 
@@ -552,4 +553,162 @@ export async function runWeeklyDigest(now = new Date()) {
   }
 
   return { users: remaining.length, emailed };
+}
+
+const FEE_MAIL_COPY = {
+  cs: {
+    subjectOne: (name: string) => `Startovné na ${name} za 3 dny zdraží`,
+    subjectMany: "U závodů v tvém plánu brzy zdraží startovné",
+    preheader: "Stihni levnější vlnu startovného včas.",
+    flag: "Brzy zdraží",
+    metaWithNext: (cur: string, next: string, until: string) => `Teď ${cur}, po ${until} za ${next}`,
+    metaHigher: (cur: string, until: string) => `Teď ${cur} (do ${until}), pak dráž`,
+    cta: "Otevřít můj plán",
+  },
+  en: {
+    subjectOne: (name: string) => `Entry fee for ${name} rises in 3 days`,
+    subjectMany: "Entry fees are rising soon for races in your plan",
+    preheader: "Catch the cheaper early-bird entry wave in time.",
+    flag: "Fee rises soon",
+    metaWithNext: (cur: string, next: string, until: string) => `Now ${cur}, rises to ${next} after ${until}`,
+    metaHigher: (cur: string, until: string) => `Now ${cur} (until ${until}), higher after`,
+    cta: "Open my plan",
+  },
+  sk: {
+    subjectOne: (name: string) => `Štartovné na ${name} o 3 dni zdražie`,
+    subjectMany: "Pri pretekoch v tvojom pláne čoskoro zdražie štartovné",
+    preheader: "Stihni lacnejšiu vlnu štartovného včas.",
+    flag: "Čoskoro zdražie",
+    metaWithNext: (cur: string, next: string, until: string) => `Teraz ${cur}, po ${until} za ${next}`,
+    metaHigher: (cur: string, until: string) => `Teraz ${cur} (do ${until}), potom drahšie`,
+    cta: "Otvoriť môj plán",
+  },
+  pl: {
+    subjectOne: (name: string) => `Wpisowe na ${name} wzrośnie za 3 dni`,
+    subjectMany: "Wpisowe na wyścigi w Twoim planie wkrótce wzrośnie",
+    preheader: "Zdąż przed końcem tańszego progu wpisowego.",
+    flag: "Wkrótce drożej",
+    metaWithNext: (cur: string, next: string, until: string) => `Teraz ${cur}, po ${until} już ${next}`,
+    metaHigher: (cur: string, until: string) => `Teraz ${cur} (do ${until}), potem drożej`,
+    cta: "Otwórz mój plan",
+  },
+  de: {
+    subjectOne: (name: string) => `Startgeld für ${name} steigt in 3 Tagen`,
+    subjectMany: "Für Rennen in deinem Plan steigt bald das Startgeld",
+    preheader: "Nutze noch den günstigeren Frühbucher-Tarif.",
+    flag: "Bald teurer",
+    metaWithNext: (cur: string, next: string, until: string) => `Jetzt ${cur}, nach dem ${until} dann ${next}`,
+    metaHigher: (cur: string, until: string) => `Jetzt ${cur} (bis ${until}), danach teurer`,
+    cta: "Meinen Plan öffnen",
+  },
+} as const;
+
+/** Reminder 3 days before an early-bird fee tier ends for saved races not yet marked registered/paid. */
+export function earlyBirdFeeEmail(locale: string, userId: string, items: EarlyBirdRace[]): Mail {
+  const loc = asLocale(locale);
+  const t = messagesFor(loc);
+  const c = FEE_MAIL_COPY[loc];
+  const origin = getSiteUrl();
+  const subject = items.length === 1 ? c.subjectOne(items[0]!.event.name) : c.subjectMany;
+  const links = emailFooterLinks(loc, { kind: "plan", id: userId });
+
+  const content: EmailContent = {
+    locale: loc,
+    preheader: c.preheader,
+    heading: subject,
+    sections: [
+      {
+        races: items.map(({ event, offer }) => {
+          const cur = formatFeeAmount(offer.currentAmount, offer.currency, loc);
+          const until = formatDay(offer.deadline, loc);
+          const meta =
+            offer.nextAmount != null
+              ? c.metaWithNext(cur, formatFeeAmount(offer.nextAmount, offer.currency, loc), until)
+              : c.metaHigher(cur, until);
+          return {
+            name: event.name,
+            href: `${origin}${eventPagePath(loc, event.slug)}`,
+            date: event.startDate,
+            flag: c.flag,
+            meta,
+          };
+        }),
+      },
+    ],
+    cta: { label: c.cta, href: `${origin}${localePath(loc, "account")}` },
+    reason: t.planMailFooter,
+    manage: links.manage,
+    unsubscribe: links.unsubscribe,
+  };
+  return { subject, html: renderEmail(content), text: renderEmailText(content), headers: links.headers };
+}
+
+/**
+ * Daily early-bird fee reminder: notifies users with `plan_mail` enabled when a race
+ * in their plan has an early-bird fee deadline in exactly 3 days and they haven't marked
+ * themselves registered/paid yet.
+ */
+export async function runEarlyBirdFeeMails(now = new Date()) {
+  const today = pragueIsoDate(now);
+  const all = await listEarlyBirdRaces({ today, maxDays: 4 });
+  const due = all.filter((r) => r.offer.daysLeft === 3);
+  if (due.length === 0) return { races: 0, emailed: 0 };
+
+  const supabase = createServerSupabase();
+  const eventIds = due.map((r) => r.event.id);
+  const byEventId = new Map(due.map((r) => [r.event.id, r]));
+
+  const [{ data: favs }, { data: atts }] = await Promise.all([
+    supabase.from("event_favorites").select("user_id, event_id").in("event_id", eventIds),
+    supabase.from("event_attendance").select("user_id, event_id, registered, paid").in("event_id", eventIds),
+  ]);
+
+  // Users already registered or paid for an event should not be nudged to register before a fee rise.
+  const settled = new Set<string>();
+  const owners = new Map<string, Set<string>>();
+  for (const row of (atts ?? []) as { user_id: string; event_id: string; registered?: boolean | null; paid?: boolean | null }[]) {
+    if (row.registered || row.paid) {
+      settled.add(`${row.user_id}:${row.event_id}`);
+      continue;
+    }
+    const set = owners.get(row.user_id) ?? new Set<string>();
+    set.add(row.event_id);
+    owners.set(row.user_id, set);
+  }
+  for (const row of (favs ?? []) as { user_id: string; event_id: string }[]) {
+    if (settled.has(`${row.user_id}:${row.event_id}`)) continue;
+    const set = owners.get(row.user_id) ?? new Set<string>();
+    set.add(row.event_id);
+    owners.set(row.user_id, set);
+  }
+
+  const userIds = [...owners.keys()];
+  if (userIds.length === 0) return { races: due.length, emailed: 0 };
+
+  const { data: profiles } = await supabase
+    .from("profiles")
+    .select("id, email, plan_mail, locale")
+    .in("id", userIds);
+
+  let emailed = 0;
+  for (const p of (profiles ?? []) as { id: string; email: string | null; plan_mail: boolean | null; locale: string | null }[]) {
+    if (!p.email || p.plan_mail === false) continue;
+    const items = [...(owners.get(p.id) ?? [])]
+      .map((eid) => byEventId.get(eid))
+      .filter((x): x is EarlyBirdRace => Boolean(x));
+    if (items.length === 0) continue;
+
+    const mail = earlyBirdFeeEmail(p.locale || "cs", p.id, items);
+    const ok = await sendResendEmail({
+      to: p.email,
+      subject: mail.subject,
+      html: mail.html,
+      text: mail.text,
+      headers: mail.headers,
+      idempotencyKey: `fee-rise/${p.id}/${today}/${items.map((i) => i.event.id).sort().join(",")}`,
+    });
+    if (ok) emailed += 1;
+  }
+
+  return { races: due.length, emailed };
 }

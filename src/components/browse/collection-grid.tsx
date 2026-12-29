@@ -1,13 +1,13 @@
 import { TILE, TILE_ICON, TileText, TileGrid } from "./browse-ui";
 import Link from "next/link";
-import { Baby, Bike, CalendarDays, CalendarHeart, Users } from "lucide-react";
+import { Baby, Bike, CalendarDays, CalendarHeart, Tag, Users } from "lucide-react";
 import type { Locale } from "@/lib/i18n/messages";
 import { counted } from "@/lib/seo";
 import { collectionCopy, collectionFixedCountry, COLLECTION_SLUGS } from "@/lib/race-collections";
 import { collectionPath } from "@/lib/localized-paths";
 import { listCollectionSummaries } from "@/lib/race-collection-data";
 
-const ICONS = { "cz-2027": CalendarDays, "cz-mtb-2027": Bike, "kids-2027": Baby, kids: Baby, "kids-weekend": CalendarHeart, youth: Users, amateur: Bike, "road-amateur": Bike, weekend: CalendarDays };
+const ICONS = { "cz-2027": CalendarDays, "cz-mtb-2027": Bike, "kids-2027": Baby, "early-bird": Tag, kids: Baby, "kids-weekend": CalendarHeart, youth: Users, amateur: Bike, "road-amateur": Bike, weekend: CalendarDays };
 
 export async function CollectionGrid({ locale, countryCode }: { locale: Locale; countryCode?: string }) {
   const summaries = await listCollectionSummaries().catch(() => []);
