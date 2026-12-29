@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import {
   readRaceNote,
   readRaceStatus,
   setRaceNote,
   setRaceStatus,
+  subscribeGuestPlan,
   type GuestRaceStatus,
 } from "@/lib/guest-plan";
 import { getSavedRaces, getServerSavedRaces, saveRace, subscribeSavedRaces } from "@/lib/saved-races";
@@ -79,20 +80,25 @@ export function RacePlanNoteCard({
   const c = COPY[locale] ?? COPY.en;
   const { authed, ids } = useSyncExternalStore(subscribeSavedRaces, getSavedRaces, getServerSavedRaces);
   const inPlan = ids.has(eventId);
-  const [status, setStatus] = useState<GuestRaceStatus | null>(null);
-  const [note, setNote] = useState("");
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-    setStatus(readRaceStatus(eventId));
-    setNote(readRaceNote(eventId));
-  }, [eventId]);
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
+  const status = useSyncExternalStore(
+    subscribeGuestPlan,
+    () => readRaceStatus(eventId),
+    () => null,
+  );
+  const note = useSyncExternalStore(
+    subscribeGuestPlan,
+    () => readRaceNote(eventId),
+    () => "",
+  );
 
   const activeStatus = status ?? (inPlan ? "going" : null);
 
   async function pickStatus(next: GuestRaceStatus) {
-    setStatus(next);
     setRaceStatus(eventId, next);
     if (!inPlan) {
       await saveRace({
@@ -108,7 +114,6 @@ export function RacePlanNoteCard({
   }
 
   function handleNoteChange(value: string) {
-    setNote(value);
     setRaceNote(eventId, value);
   }
 
