@@ -1,5 +1,5 @@
 import { ageCategoryLabel, disciplineLabel, raceLevelLabel } from "@/lib/i18n/taxonomy";
-import { countryDisplayName, sortCountryCodes } from "@/lib/geo/europe";
+import { countryDisplayName, PUBLIC_COUNTRY_CODES, sortCountryCodes } from "@/lib/geo/europe";
 import {
   INT_COUNTRY,
   seriesCountryCodes,
@@ -51,7 +51,10 @@ export function seriesView(
   internationalLabel: string,
   query: string,
 ) {
-  const countryCodes = seriesCountryCodes(seriesList, locale);
+  const countryCodes = sortCountryCodes(
+    [...PUBLIC_COUNTRY_CODES, ...seriesCountryCodes(seriesList, locale)],
+    locale,
+  );
   const visibleSeries = seriesInCountries(seriesList, country);
   const groups = groupSeriesByCountry(visibleSeries, locale, internationalLabel);
   const q = query.trim().toLowerCase();

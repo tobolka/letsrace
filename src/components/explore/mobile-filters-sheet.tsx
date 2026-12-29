@@ -22,7 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { nextMonthRange, nextWeekendRange, thisMonthRange, thisWeekendRange, todayIso } from "@/lib/date-presets";
 import { RADIUS_OPTIONS } from "@/lib/explore-params";
-import { countryDisplayName } from "@/lib/geo/europe";
+import { countryDisplayName, PUBLIC_COUNTRY_CODES, sortCountryCodes } from "@/lib/geo/europe";
 import type { Messages } from "@/lib/i18n/messages";
 import {
   AGE_CATEGORY_FILTERS,
@@ -173,7 +173,10 @@ export function MobileFiltersSheet({
     isThisWeekend || isNextWeekend || isThisMonth || isNextMonth || anyDate || isUpcoming;
   const isCustom = customOpen || (Boolean(dateFrom || dateTo) && !isPreset);
 
-  const countryCodes = seriesCountryCodes(seriesList, locale);
+  const countryCodes = sortCountryCodes(
+    [...PUBLIC_COUNTRY_CODES, ...seriesCountryCodes(seriesList, locale)],
+    locale,
+  );
 
   const visibleSeries = useMemo(() => {
     const base = seriesInCountries(seriesList, country);
@@ -363,7 +366,17 @@ export function MobileFiltersSheet({
                       active={country.includes(code)}
                       onClick={() => onCountry(code)}
                     >
-                      {countryDisplayName(code, locale)}
+                      <span className="inline-flex items-center gap-1.5">
+                        <img
+                          src={`/flags/${code.toLowerCase()}.svg`}
+                          alt=""
+                          aria-hidden="true"
+                          width={16}
+                          height={12}
+                          className="h-3 w-4 shrink-0 rounded-[2px] object-cover ring-1 ring-black/10"
+                        />
+                        {countryDisplayName(code, locale)}
+                      </span>
                     </Chip>
                   ))}
                 </div>
