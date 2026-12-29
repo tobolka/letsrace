@@ -43,6 +43,8 @@ import { eventMapPath } from "@/lib/event-url";
 import { RaceTimePlace } from "@/components/race/race-time-place";
 import { RaceDetailMap } from "@/components/race/race-detail-map";
 import { RaceActions } from "@/components/race/race-actions";
+import { RacePlanNoteCard } from "@/components/race/race-plan-note-card";
+import { RaceReportDialog } from "@/components/race/race-report-dialog";
 import { RiderCategoryLine } from "@/components/race/rider-category-line";
 import { SameDayNote } from "@/components/race/same-day-note";
 import { googleDirectionsUrl } from "@/components/explore/event-detail-model";
@@ -350,6 +352,16 @@ async function Race({ locale, event }: { locale: Locale; event: EventListItem })
       </div>
 
       <div className="relative mx-auto max-w-3xl px-4 pb-12 pt-2 sm:px-6">
+        <div className="mt-4">
+          <RacePlanNoteCard
+            eventId={event.id}
+            raceName={event.name}
+            slug={event.slug}
+            startDate={event.startDate}
+            place={place !== "—" ? place : null}
+            locale={locale}
+          />
+        </div>
 
         {isPast ? null : (
           <RiderCategoryLine
@@ -495,6 +507,18 @@ async function Race({ locale, event }: { locale: Locale; event: EventListItem })
             </time>
           </p>
         ) : null}
+
+        <div className="mt-6">
+          <RaceReportDialog
+            eventId={event.id}
+            eventSlug={event.slug}
+            eventName={event.name}
+            startDate={event.startDate}
+            endDate={event.endDate}
+            websiteUrl={event.websiteUrl}
+            locale={locale}
+          />
+        </div>
       </div>
 
       {/* Other races, not this one: a grey band across the whole page says the

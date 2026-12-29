@@ -22,10 +22,16 @@ export const RELEASE_NOTES: ReleaseNote[] = [
     date: "2026-12-29",
     items: {
       cs: [
+        "Závody si teď můžeš ukládat do svého plánu i bez přihlášení – zůstanou v tomto prohlížeči a po přihlášení se přenesou do účtu i s e-mailovým hlídáním změn.",
+        "U každého závodu si můžeš nastavit stav Možná, Jedu nebo Přihlášeno a připsat vlastní poznámku třeba k ubytování nebo odvozu.",
+        "Na stránce závodu může kdokoli i bez přihlášení nahlásit chybu nebo jako pořadatel poslat opravený termín, startovné či trasy.",
         "Na mapě, v seznamu i ve filtrech jsou teď otevřené i závody v Nizozemsku, Francii, Belgii a Dánsku.",
         "České závody si teď můžeš procházet i rozdělené podle krajů a měsíců sezóny.",
       ],
       en: [
+        "You can now save races to your plan without signing in — they stay in this browser and move to your account with email change alerts whenever you sign in.",
+        "On any race page, you can mark it as Maybe, Going or Entered and add a personal note for accommodation, transport or goals.",
+        "Anyone can report a mistake or submit organiser updates for dates, fees or routes directly from a race page without signing in.",
         "Races in the Netherlands, France, Belgium and Denmark now appear on the map, in the list and in country filters.",
         "You can now browse Czech races by region and by month of the season.",
       ],

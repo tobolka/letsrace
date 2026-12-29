@@ -44,9 +44,10 @@ describe("saving a race before signing in", () => {
     authListener = null;
   });
 
-  it("asks for sign-in, then adds the waiting race when a session appears", async () => {
+  it("saves locally without sign-in, then migrates guest races when a session appears", async () => {
     const m = await import("@/lib/saved-races");
-    expect(await m.saveRace({ eventId: "race-1", name: "Race", locale: "cs" })).toBe("auth");
+    expect(await m.saveRace({ eventId: "race-1", name: "Race", locale: "cs" })).toBe("saved");
+    expect(m.getSavedRaces().ids.has("race-1")).toBe(true);
     expect(m.hasPendingSave()).toBe(true);
     expect(inserted).toEqual([]);
 

@@ -4,7 +4,7 @@ import { asLocale, type Locale } from "@/lib/i18n/messages";
 import { LEGAL_CONTACT as CONTACT, OPERATOR } from "@/lib/legal";
 import { SITE_NAME, absoluteUrl, localeAlternates, localeOgImagePath, socialCard } from "@/lib/seo";
 
-const UPDATED = "2026-11-18";
+const UPDATED = "2026-12-29";
 
 /**
  * What we keep about people and why — the information GDPR Articles 13 and 14
@@ -53,7 +53,7 @@ const DOCS: Record<Locale, LegalDocument> = {
         id: "cookies",
         h: "Cookies a úložiště prohlížeče",
         p: [
-          "Používáme jen nezbytné cookies, které tě drží přihlášeného. Proto se tě na cookies neptáme. V úložišti prohlížeče si pamatujeme nastavení, jako jsou filtry, sloupce tabulky nebo zavřená upozornění.",
+          "Používáme jen nezbytné cookies, které tě drží přihlášeného. Proto se tě na cookies neptáme. V úložišti prohlížeče si pamatujeme nastavení, jako jsou filtry, sloupce tabulky nebo zavřená upozornění. Pokud nejsi přihlášený, ukládáme do tvého prohlížeče také závody v plánu, jejich stav a tvoje osobní poznámky – zůstávají jen v tomto zařízení a na náš server se přenesou až ve chvíli, kdy se rozhodneš přihlásit.",
           "Návštěvnost a vybrané interakce měříme vlastní instalací Umami na Cloudflare s databází Neon v EU, bez analytických cookies a bez propojování návštěv mezi weby. Odesíláme veřejné cesty stránek, zdroj návštěvy, označení kampaně a základní informace o zařízení. Měříme také obecné názvy navštívených sekcí, počty výsledků, použité katalogové filtry a potvrzené uložení závodu. Neodesíláme soukromé adresy stránek, obsah vyhledávání, údaje účtu ani formulářů. Respektujeme signály Do Not Track a Global Privacy Control.",
         ],
       },
@@ -135,7 +135,7 @@ const DOCS: Record<Locale, LegalDocument> = {
         id: "cookies",
         h: "Cookies and browser storage",
         p: [
-          "We use only the cookies needed to keep you signed in, which is why we do not ask you about cookies. Browser storage remembers settings such as filters, table columns or notices you closed.",
+          "We use only the cookies needed to keep you signed in, which is why we do not ask you about cookies. Browser storage remembers settings such as filters, table columns or notices you closed. When you are signed out, your saved races, attendance status and personal notes also stay only in your browser and are synced to our server only if you choose to sign in.",
           "Visits and selected interactions are measured with our own Umami installation on Cloudflare and a Neon database in the EU, without analytics cookies or linking visitors across websites. We send public page paths, referral sources, campaign labels and basic device information. We also measure generic section names, result counts, catalogue filters and confirmed race saves. Private page paths, search text, account details and form contents are excluded. We respect Do Not Track and Global Privacy Control.",
         ],
       },
@@ -217,7 +217,7 @@ const DOCS: Record<Locale, LegalDocument> = {
         id: "cookies",
         h: "Cookies i pamięć przeglądarki",
         p: [
-          "Używamy tylko niezbędnych cookies do utrzymania logowania, dlatego nie pytamy o zgodę na cookies. Pamięć przeglądarki zapamiętuje ustawienia, np. filtry, kolumny tabeli lub zamknięte komunikaty.",
+          "Używamy tylko niezbędnych cookies do utrzymania logowania, dlatego nie pytamy o zgodę na cookies. Pamięć przeglądarki zapamiętuje ustawienia, np. filtry, kolumny tabeli lub zamknięte komunikaty. Gdy nie jesteś zalogowany, zapisane wyścigi, ich status i Twoje notatki również pozostają wyłącznie w przeglądarce i trafiają na serwer dopiero wtedy, gdy zdecydujesz się zalogować.",
           "Ruch i wybrane interakcje mierzymy we własnej instalacji Umami na Cloudflare, z bazą Neon w UE, bez analitycznych cookies i łączenia odwiedzin między witrynami. Przesyłamy publiczne ścieżki stron, źródła wizyt, oznaczenia kampanii i podstawowe informacje o urządzeniu. Mierzymy też ogólne nazwy odwiedzanych sekcji, liczbę wyników, filtry katalogu i potwierdzone zapisanie wyścigu. Wykluczamy prywatne ścieżki stron, treść wyszukiwania, dane konta i formularzy. Respektujemy Do Not Track i Global Privacy Control.",
         ],
       },
@@ -299,7 +299,7 @@ const DOCS: Record<Locale, LegalDocument> = {
         id: "cookies",
         h: "Cookies a úložisko prehliadača",
         p: [
-          "Používame len nevyhnutné cookies, ktoré ťa držia prihláseného, preto sa ťa na cookies nepýtame. V úložisku prehliadača si pamätáme nastavenia, napríklad filtre, stĺpce tabuľky alebo zavreté upozornenia.",
+          "Používame len nevyhnutné cookies, ktoré ťa držia prihláseného, preto sa ťa na cookies nepýtame. V úložisku prehliadača si pamätáme nastavenia, napríklad filtre, stĺpce tabuľky alebo zavreté upozornenia. Ak nie si prihlásený, uložené preteky, ich stav a tvoje osobné poznámky zostávajú len v tomto prehliadači a na náš server sa prenesú až vtedy, keď sa rozhodneš prihlásiť.",
           "Návštevnosť a vybrané interakcie meriame vlastnou inštaláciou Umami na Cloudflare s databázou Neon v EÚ, bez analytických cookies a prepájania návštev medzi webmi. Posielame verejné cesty stránok, zdroj návštevy, označenia kampaní a základné informácie o zariadení. Meriame aj všeobecné názvy navštívených sekcií, počty výsledkov, katalógové filtre a potvrdené uloženie pretekov. Neposielame súkromné adresy stránok, obsah vyhľadávania, údaje účtu ani formulárov. Rešpektujeme Do Not Track a Global Privacy Control.",
         ],
       },
@@ -381,7 +381,7 @@ const DOCS: Record<Locale, LegalDocument> = {
         id: "cookies",
         h: "Cookies und Browserspeicher",
         p: [
-          "Wir nutzen nur die Cookies, die nötig sind, damit du angemeldet bleibst; deshalb fragen wir dich nicht nach Cookies. Der Browserspeicher merkt sich Einstellungen wie Filter, Tabellenspalten oder geschlossene Hinweise.",
+          "Wir nutzen nur die Cookies, die nötig sind, damit du angemeldet bleibst; deshalb fragen wir dich nicht nach Cookies. Der Browserspeicher merkt sich Einstellungen wie Filter, Tabellenspalten oder geschlossene Hinweise. Solange du nicht angemeldet bist, bleiben auch deine gemerkten Rennen, dein Teilnahmestatus und persönliche Notizen ausschließlich in deinem Browser und werden erst übertragen, wenn du dich anmeldest.",
           "Besuche und ausgewählte Interaktionen messen wir mit einer eigenen Umami-Installation auf Cloudflare und einer Neon-Datenbank in der EU, ohne Analyse-Cookies oder websiteübergreifende Verknüpfung. Erfasst werden öffentliche Seitenpfade, Verweisquellen, Kampagnenkennzeichnungen und grundlegende Geräteinformationen. Wir messen auch allgemeine Bereichsnamen, Ergebniszahlen, Katalogfilter und bestätigte gespeicherte Rennen. Private Seitenpfade, Suchtexte, Kontodaten und Formularinhalte sind ausgeschlossen. Do Not Track und Global Privacy Control werden respektiert.",
         ],
       },
