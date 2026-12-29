@@ -12,6 +12,7 @@ import {
 import { differentInstalment } from "../src/lib/catalog/merge-duplicates";
 import { assessDuplicate, isGarbagePlace, nameSimilarity } from "../src/lib/dedup";
 import type { ParsedEvent } from "../src/lib/domain";
+import { fetchPublic } from "../src/lib/http/safe-url";
 import {
   distinctiveWords,
   findCatalogueMatch,
@@ -88,16 +89,28 @@ function findNearDuplicate(catalogue: CatalogueRow[], event: ParsedEvent): Catal
   return null;
 }
 
+const MAX_API_BODY_BYTES = 5 * 1024 * 1024;
+
+async function readBoundedJson<T>(res: Response): Promise<T> {
+  const len = Number(res.headers.get("content-length") ?? 0);
+  if (len > MAX_API_BODY_BYTES) throw Error(`cyklokalendar API response too large (${len} bytes)`);
+  const text = await res.text();
+  if (Buffer.byteLength(text, "utf8") > MAX_API_BODY_BYTES) {
+    throw Error("cyklokalendar API response exceeded size limit");
+  }
+  return JSON.parse(text) as T;
+}
+
 async function fetchAllRaces(): Promise<CyklokalendarRace[]> {
   const all: CyklokalendarRace[] = [];
   let total = Infinity;
   for (let offset = 0; offset < total; ) {
-    const res = await fetch(`https://cyklokalendar.cz/api/races?offset=${offset}`, {
+    const res = await fetchPublic(`https://cyklokalendar.cz/api/races?offset=${offset}`, {
       headers: HDR,
       signal: AbortSignal.timeout(15_000),
     });
     if (!res.ok) throw Error(`cyklokalendar API offset=${offset} HTTP ${res.status}`);
-    const body = (await res.json()) as { total?: number; races?: CyklokalendarRace[] };
+    const body = await readBoundedJson<{ total?: number; races?: CyklokalendarRace[] }>(res);
     if (typeof body.total === "number") total = body.total;
     const batch = body.races ?? [];
     if (!batch.length) break;
