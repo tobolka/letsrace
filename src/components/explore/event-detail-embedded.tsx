@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { RaceTimePlace } from "@/components/race/race-time-place";
 import { ChartNoAxesColumnIncreasing, Trophy, UserRound } from "lucide-react";
 import { googleDirectionsUrl, type DetailLink } from "@/components/explore/event-detail-model";
@@ -83,6 +84,9 @@ export function EmbeddedBody({
   // The place itself on Google Maps (the Navigate button plans the drive).
   // Where the regulations put the venue, once the whole race has arrived; the race's place until then.
   const full = useFullRace(event.slug);
+  const coverUrl = event.ogImageUrl ?? full?.ogImageUrl ?? event.series?.ogImageUrl ?? null;
+  const [coverFailed, setCoverFailed] = useState<string | null>(null);
+  const activeCover = coverUrl && coverFailed !== coverUrl ? coverUrl : null;
   const spot = raceDestination(full ?? event);
   const placeQuery = spot ? `${spot.lat},${spot.lng}` : placeLabel.trim();
   const driveUrl = spot?.fromVenue ? googleDirectionsUrl(spot, placeLabel) : directionsUrl;
@@ -188,16 +192,40 @@ export function EmbeddedBody({
     <div className="flex flex-col">
       {/* When and where, then what you can do with it. */}
       <div className="-mx-4 -mt-3 flex flex-col gap-4 px-4 pt-4 pb-5">
-        <RaceTimePlace
-          startDate={event.startDate}
-          dateLabel={dateLabel}
-          countdown={countdown}
-          placeLabel={placeLabel}
-          placeUrl={placeUrl}
-          onPlace={() => trackEnter("place")}
-          discChips={discChips}
-          formatLabel={t.formatLabel}
-        />
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <RaceTimePlace
+              startDate={event.startDate}
+              dateLabel={dateLabel}
+              countdown={countdown}
+              placeLabel={placeLabel}
+              placeUrl={placeUrl}
+              onPlace={() => trackEnter("place")}
+              discChips={discChips}
+              formatLabel={t.formatLabel}
+            />
+          </div>
+          {activeCover ? (
+            /* eslint-disable-next-line @next/next/no-img-element -- compact 3:2 race photo beside date/place */
+            <img
+              src={activeCover}
+              alt={event.name}
+              width={96}
+              height={64}
+              loading="eager"
+              decoding="async"
+              referrerPolicy="no-referrer"
+              className="h-16 w-24 shrink-0 rounded-lg bg-muted object-cover ring-1 ring-black/10 dark:ring-white/10"
+              onLoad={(e) => {
+                const img = e.currentTarget;
+                if (img.naturalWidth < 200 || img.naturalHeight < 100) {
+                  setCoverFailed(activeCover);
+                }
+              }}
+              onError={() => setCoverFailed(activeCover)}
+            />
+          ) : null}
+        </div>
 
       <RaceActions
         event={event}
