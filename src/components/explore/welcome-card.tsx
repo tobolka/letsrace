@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { ArrowLeft, ArrowRight, Flag, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { EventListItem } from "@/lib/events";
-import { countryDisplayName, PUBLIC_COUNTRY_CODES, sortCountryCodes } from "@/lib/geo/europe";
 import { asLocale, type Locale } from "@/lib/i18n/messages";
 import { disciplineColor } from "@/lib/map-visuals";
 import { ageCategoryMatch, matchesDisciplineFilter } from "@/lib/taxonomy";
@@ -13,12 +12,11 @@ import { cn } from "@/lib/utils";
 
 export type WelcomeFilterSelection = {
   disciplines: string[];
-  country: string[];
   levels: string[];
   categories: string[];
 };
 
-type Step = 0 | 1 | 2;
+type Step = 0 | 1;
 
 type LevelChoiceId = "amateur" | "kids_youth" | "elite" | "pro";
 
@@ -38,10 +36,7 @@ const COPY: Record<
     step1Title: string;
     step1Next: string;
     step2Title: string;
-    step2Hint: string;
-    step2Next: string;
-    step3Title: string;
-    step3Note: string;
+    step2Note: string;
     showRaces: string;
     racesForYou: (n: number) => string;
     disciplines: Record<(typeof DISCIPLINE_OPTIONS)[number]["id"], { label: string; desc: string }>;
@@ -53,12 +48,9 @@ const COPY: Record<
     back: "Zpět",
     multiHint: "Můžeš vybrat i víc možností.",
     step1Title: "Co jezdíš?",
-    step1Next: "Kde závodíš?",
-    step2Title: "Kde závodíš?",
-    step2Hint: "Vyber země, nebo nech prázdné pro celou Evropu.",
-    step2Next: "Na jaké úrovni?",
-    step3Title: "Na jaké úrovni jezdíš?",
-    step3Note: "Filtry můžeš kdykoli změnit v horní liště.",
+    step1Next: "Na jaké úrovni?",
+    step2Title: "Na jaké úrovni jezdíš?",
+    step2Note: "Filtry můžeš kdykoli změnit v horní liště.",
     showRaces: "Ukázat závody",
     racesForYou: (n) =>
       n === 1 ? "1 závod pro tebe" : n >= 2 && n <= 4 ? `${n} závody pro tebe` : `${n} závodů pro tebe`,
@@ -80,12 +72,9 @@ const COPY: Record<
     back: "Back",
     multiHint: "You can pick more than one.",
     step1Title: "What do you ride?",
-    step1Next: "Where do you race?",
-    step2Title: "Where do you race?",
-    step2Hint: "Pick countries, or leave empty for all of Europe.",
-    step2Next: "What level?",
-    step3Title: "What level do you race?",
-    step3Note: "You can adjust any filter in the top bar anytime.",
+    step1Next: "What level?",
+    step2Title: "What level do you race?",
+    step2Note: "You can adjust any filter in the top bar anytime.",
     showRaces: "Show races",
     racesForYou: (n) => (n === 1 ? "1 race for you" : `${n} races for you`),
     disciplines: {
@@ -106,15 +95,11 @@ const COPY: Record<
     back: "Späť",
     multiHint: "Môžeš vybrať aj viac možností.",
     step1Title: "Čo jazdíš?",
-    step1Next: "Kde pretekáš?",
-    step2Title: "Kde pretekáš?",
-    step2Hint: "Vyber krajiny alebo nechaj prázdne pre celú Európu.",
-    step2Next: "Na akej úrovni?",
-    step3Title: "Na akej úrovni jazdíš?",
-    step3Note: "Filtre môžeš kedykoľvek zmeniť v hornej lište.",
+    step1Next: "Na akej úrovni?",
+    step2Title: "Na akej úrovni jazdíš?",
+    step2Note: "Filtre môžeš kedykoľvek zmeniť v hornej lište.",
     showRaces: "Ukázať preteky",
-    racesForYou: (n) =>
-      n === 1 ? "1 pretek pre teba" : `${n} pretekov pre teba`,
+    racesForYou: (n) => (n === 1 ? "1 pretek pre teba" : `${n} pretekov pre teba`),
     disciplines: {
       road: { label: "Cesta", desc: "Gran fondá, cestné preteky, časovky" },
       mtb: { label: "MTB", desc: "Maratóny, XC, enduro, zjazd" },
@@ -133,12 +118,9 @@ const COPY: Record<
     back: "Wstecz",
     multiHint: "Możesz wybrać więcej niż jedną opcję.",
     step1Title: "Na czym jeździsz?",
-    step1Next: "Gdzie się ścigasz?",
-    step2Title: "Gdzie się ścigasz?",
-    step2Hint: "Wybierz kraje lub zostaw puste dla całej Europy.",
-    step2Next: "Jaki poziom?",
-    step3Title: "Na jakim poziomie startujesz?",
-    step3Note: "Filtry możesz w każdej chwili zmienić w górnym pasku.",
+    step1Next: "Jaki poziom?",
+    step2Title: "Na jakim poziomie startujesz?",
+    step2Note: "Filtry możesz w każdej chwili zmienić w górnym pasku.",
     showRaces: "Pokaż wyścigi",
     racesForYou: (n) => (n === 1 ? "1 wyścig dla Ciebie" : `${n} wyścigów dla Ciebie`),
     disciplines: {
@@ -159,12 +141,9 @@ const COPY: Record<
     back: "Zurück",
     multiHint: "Mehrfachauswahl möglich.",
     step1Title: "Was fährst du?",
-    step1Next: "Wo fährst du?",
-    step2Title: "Wo fährst du Rennen?",
-    step2Hint: "Wähle Länder oder lass es leer für ganz Europa.",
-    step2Next: "Welches Niveau?",
-    step3Title: "Auf welchem Niveau fährst du?",
-    step3Note: "Du kannst alle Filter jederzeit oben anpassen.",
+    step1Next: "Welches Niveau?",
+    step2Title: "Auf welchem Niveau fährst du?",
+    step2Note: "Du kannst alle Filter jederzeit oben anpassen.",
     showRaces: "Rennen anzeigen",
     racesForYou: (n) => `${n} Rennen für dich`,
     disciplines: {
@@ -187,8 +166,8 @@ function toggleIn<T>(list: T[], value: T): T[] {
 }
 
 /**
- * Interactive 3-step first-visit welcome card that sets initial map filters
- * (discipline, country, level/age) with a live matching race count.
+ * Interactive 2-step first-visit welcome card that sets initial map filters
+ * (discipline + level/age) with a live matching race count.
  *
  * Non-blocking and hidden on returning visits via `WELCOME_SEEN_BOOT_SCRIPT`
  * before React hydrates.
@@ -208,17 +187,11 @@ export function WelcomeCard({
 
   const [step, setStep] = useState<Step>(0);
   const [disciplines, setDisciplines] = useState<string[]>([]);
-  const [countries, setCountries] = useState<string[]>([]);
   const [levelChoices, setLevelChoices] = useState<LevelChoiceId[]>([]);
 
   useEffect(() => {
     if (seen) document.documentElement.dataset.welcomeSeen = "1";
   }, [seen]);
-
-  const sortedCountries = useMemo(
-    () => sortCountryCodes([...PUBLIC_COUNTRY_CODES], locale),
-    [locale],
-  );
 
   const selection = useMemo<WelcomeFilterSelection>(() => {
     const levels: string[] = [];
@@ -230,17 +203,13 @@ export function WelcomeCard({
         levels.push(ch);
       }
     }
-    return { disciplines, country: countries, levels, categories };
-  }, [disciplines, countries, levelChoices]);
+    return { disciplines, levels, categories };
+  }, [disciplines, levelChoices]);
 
   const matchCount = useMemo(() => {
     return events.filter((ev) => {
       if (selection.disciplines.length > 0 && !matchesDisciplineFilter(ev.disciplines, selection.disciplines)) {
         return false;
-      }
-      if (selection.country.length > 0) {
-        const cc = ev.location?.countryCode?.toUpperCase();
-        if (!cc || !selection.country.includes(cc)) return false;
       }
       if (selection.levels.length > 0 || selection.categories.length > 0) {
         const levelHit =
@@ -266,7 +235,6 @@ export function WelcomeCard({
   function finish() {
     if (
       selection.disciplines.length > 0 ||
-      selection.country.length > 0 ||
       selection.levels.length > 0 ||
       selection.categories.length > 0
     ) {
@@ -285,11 +253,11 @@ export function WelcomeCard({
       <div className="p-5">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-1.5" aria-hidden="true">
-            {([0, 1, 2] as const).map((i) => (
+            {([0, 1] as const).map((i) => (
               <span
                 key={i}
                 className={cn(
-                  "h-1.5 w-7 rounded-full transition-colors",
+                  "h-1.5 w-8 rounded-full transition-colors",
                   i <= step ? "bg-foreground" : "bg-muted",
                 )}
               />
@@ -351,47 +319,10 @@ export function WelcomeCard({
               })}
             </div>
           </div>
-        ) : step === 1 ? (
-          <div className="mt-3">
-            <h2 id="letsrace-welcome-title" className="text-lg font-bold tracking-tight">
-              {c.step2Title}
-            </h2>
-            <p className="mt-0.5 text-xs text-muted-foreground">{c.step2Hint}</p>
-            <div className="mt-3.5 flex flex-wrap gap-2">
-              {sortedCountries.map((code) => {
-                const selected = countries.includes(code);
-                return (
-                  <button
-                    key={code}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => setCountries((prev) => toggleIn(prev, code))}
-                    className={cn(
-                      "inline-flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors",
-                      selected
-                        ? "border-foreground bg-foreground text-background"
-                        : "border-border bg-card text-foreground hover:border-foreground/40",
-                    )}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element -- tiny local SVG flag */}
-                    <img
-                      src={`/flags/${code.toLowerCase()}.svg`}
-                      alt=""
-                      aria-hidden="true"
-                      width={16}
-                      height={12}
-                      className="h-3 w-4 shrink-0 rounded-[2px] object-cover ring-1 ring-black/10"
-                    />
-                    {countryDisplayName(code, locale)}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
         ) : (
           <div className="mt-3">
             <h2 id="letsrace-welcome-title" className="text-lg font-bold tracking-tight">
-              {c.step3Title}
+              {c.step2Title}
             </h2>
             <p className="mt-0.5 text-xs text-muted-foreground">{c.multiHint}</p>
             <div className="mt-3.5 grid grid-cols-2 gap-2.5">
@@ -419,30 +350,21 @@ export function WelcomeCard({
                 );
               })}
             </div>
-            <p className="mt-2.5 text-[11px] text-muted-foreground">{c.step3Note}</p>
+            <p className="mt-2.5 text-[11px] text-muted-foreground">{c.step2Note}</p>
           </div>
         )}
 
         <div className="mt-4 flex items-center justify-between gap-3 border-t pt-3.5">
           <div className="flex items-center gap-2">
             {step > 0 ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => setStep((s) => (s > 0 ? ((s - 1) as Step) : s))}
-              >
+              <Button type="button" size="sm" variant="outline" onClick={() => setStep(0)}>
                 <ArrowLeft className="size-3.5" />
                 {c.back}
               </Button>
             ) : null}
-            {step < 2 ? (
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => setStep((s) => ((s + 1) as Step))}
-              >
-                {step === 0 ? c.step1Next : c.step2Next}
+            {step === 0 ? (
+              <Button type="button" size="sm" onClick={() => setStep(1)}>
+                {c.step1Next}
                 <ArrowRight className="size-3.5" />
               </Button>
             ) : (

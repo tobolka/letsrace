@@ -647,7 +647,6 @@ export function ExploreShell({ initialEvents, messages, locale }: Props) {
         onApplyFilters={(sel) => {
           void setFilters({
             disciplines: sel.disciplines,
-            country: sel.country,
             levels: sel.levels,
             categories: sel.categories,
           });
