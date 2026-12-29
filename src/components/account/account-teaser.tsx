@@ -4,10 +4,11 @@ import { useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { addDays, differenceInCalendarDays, format, parseISO, startOfWeek } from "date-fns";
-import { Bell, CalendarDays, Check, Trash2 } from "lucide-react";
+import { Bell, Check, Trash2 } from "lucide-react";
 import { TeaserArt } from "@/components/account/teasers/teaser-art";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { dateFnsLocale } from "@/lib/i18n/dates";
+import { compactRaceDates, dateFnsLocale } from "@/lib/i18n/dates";
 import { asLocale, type Locale } from "@/lib/i18n/messages";
 import { teaserMessagesFor, type TeaserKey } from "@/lib/i18n/teasers";
 import {
@@ -234,51 +235,43 @@ export function AccountTeaser({ locale: rawLocale, kind }: { locale: string; kin
 
         <ul className="mt-5 divide-y divide-border/70 rounded-xl border bg-card">
           {guestPlan.map((item) => {
-            const hasDate = Boolean(item.startDate);
-            const day = hasDate ? format(parseISO(item.startDate!), "d", { locale: df }) : null;
-            const mon = hasDate ? format(parseISO(item.startDate!), "LLL", { locale: df }) : null;
+            const dateText = item.startDate ? compactRaceDates({ startDate: item.startDate }, locale) : null;
             return (
-              <li key={item.eventId} className="flex items-start gap-3 px-4 py-3.5">
-                <div className="flex w-10 shrink-0 flex-col items-center justify-center rounded-lg border bg-background py-1 text-center">
-                  {day && mon ? (
-                    <>
-                      <span className="text-sm font-semibold leading-none tabular-nums">{day}</span>
-                      <span className="mt-0.5 text-[10px] font-medium lowercase text-muted-foreground">{mon}</span>
-                    </>
-                  ) : (
-                    <CalendarDays className="my-1 size-4 text-muted-foreground/60" aria-hidden />
-                  )}
-                </div>
+              <li
+                key={item.eventId}
+                className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-accent/40"
+              >
+                <span aria-hidden className="my-0.5 w-[3px] shrink-0 self-stretch rounded-full bg-brand" />
 
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     {item.slug ? (
                       <Link
                         href={localePath(locale, `e/${item.slug}`)}
-                        className="text-sm font-semibold text-foreground underline-offset-4 hover:underline"
+                        className="text-sm font-medium text-foreground underline-offset-4 hover:underline"
                       >
                         {item.name}
                       </Link>
                     ) : (
-                      <span className="text-sm font-semibold text-foreground">{item.name}</span>
+                      <span className="text-sm font-medium text-foreground">{item.name}</span>
                     )}
                     <button
                       type="button"
                       onClick={() => setRaceStatus(item.eventId, NEXT_STATUS[item.status])}
-                      className="rounded-md border border-border/80 bg-muted/60 px-2 py-0.5 text-[11px] font-medium text-foreground/80 transition-colors hover:bg-muted"
+                      className="inline-flex cursor-pointer"
                     >
-                      {gc.statuses[item.status]}
+                      <Badge variant="secondary" className="px-2 py-0 text-[11px] font-medium hover:bg-accent">
+                        {gc.statuses[item.status]}
+                      </Badge>
                     </button>
                   </div>
-                  {(item.startDate || item.place) ? (
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      {item.startDate ? format(parseISO(item.startDate), "d. M. yyyy", { locale: df }) : ""}
-                      {item.startDate && item.place ? " · " : ""}
-                      {item.place ?? ""}
+                  {(dateText || item.place) ? (
+                    <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
+                      {[dateText, item.place].filter(Boolean).join(" · ")}
                     </p>
                   ) : null}
                   {item.note.trim() ? (
-                    <p className="mt-1.5 rounded-md bg-muted/50 px-2.5 py-1.5 text-xs text-foreground/90">
+                    <p className="mt-1 text-xs text-muted-foreground/90">
                       {item.note}
                     </p>
                   ) : null}
