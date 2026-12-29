@@ -193,8 +193,8 @@ export function Studio({ drafts, today }: { drafts: SocialDraft[]; today: string
               </div>
               {active && (
                 <p className="text-xs text-muted-foreground">
-                  Po schválení se zařadí do fronty na Facebook. Denně vyjde nejvýš jeden příspěvek a jedna
-                  Story. Platí do {date(d.expires_on)} včetně.
+                  V 18 hodin vyjde první schválený návrh. Denně nejvýš jeden příspěvek nebo jedna Story. Platí
+                  do {date(d.expires_on)} včetně.
                 </p>
               )}
               <div className="mt-auto flex flex-wrap items-center gap-2 border-t pt-4">

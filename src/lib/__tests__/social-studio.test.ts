@@ -20,3 +20,10 @@ it("distinguishes the price deadline from the race year", () => {
   expect(text).toContain("300 Kč do 31. 12. 2026, pak 400 Kč");
   expect(text).toContain("2. 1. 2027");
 });
+
+import { socialDiscipline } from "../social-discipline";
+it("names the sport in mixed selections without repeating the road label", () => {
+  expect(socialDiscipline(["road", "road_race"])).toBe("Silnice");
+  const discipline = socialDiscipline(["mtb", "xcm", "gravel"]);
+  expect(makeCaption("fees", [{ ...first, discipline }])).toContain("MTB / Gravel · Praha");
+});

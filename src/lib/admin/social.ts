@@ -1,3 +1,4 @@
+import { socialDiscipline } from "@/lib/social-discipline";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -31,6 +32,7 @@ export const socialItems = z
       name: z.string(),
       date: z.string(),
       place: z.string(),
+      discipline: z.string().optional(),
       price: z.string().optional(),
       next: z.string().optional(),
       deadline: z.string().optional(),
@@ -48,7 +50,7 @@ export function makeCaption(topic: Topic, items: SocialItem[]) {
     ...items.map((r) =>
       [
         `🚲 ${localDate(r.date)} ${r.date.slice(0, 4)} · ${r.name}`,
-        r.place,
+        [r.discipline, r.place].filter(Boolean).join(" · "),
         r.deadline && `${r.price} do ${localDate(r.deadline)} ${r.deadline.slice(0, 4)}, pak ${r.next}`,
         `https://letsrace.cz/cs/zavod/${r.slug}`,
       ]
@@ -77,6 +79,7 @@ export async function candidates(topic: Topic, now: Date, slugs?: string[]): Pro
         name: event.name,
         date: event.startDate,
         place: racePlace(event) || "",
+        discipline: socialDiscipline(event.disciplines),
         price: formatFeeAmount(offer.currentAmount, offer.currency, "cs"),
         next: formatFeeAmount(offer.nextAmount!, offer.currency, "cs"),
         deadline: offer.deadline,
@@ -84,7 +87,7 @@ export async function candidates(topic: Topic, now: Date, slugs?: string[]): Pro
   }
   let q = createServerSupabase()
     .from("events")
-    .select("slug,name,start_date,location:locations!inner(municipality,name,country_code)")
+    .select("slug,name,start_date,disciplines,location:locations!inner(municipality,name,country_code)")
     .eq("visibility", "public")
     .in("status", ["scheduled", "registration_open"])
     .eq("location.country_code", "CZ")
@@ -99,6 +102,7 @@ export async function candidates(topic: Topic, now: Date, slugs?: string[]): Pro
     name: r.name,
     slug: r.slug,
     date: r.start_date,
+    discipline: socialDiscipline(r.disciplines ?? []),
     place: r.location?.municipality || r.location?.name || "",
   }));
 }

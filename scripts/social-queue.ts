@@ -37,23 +37,21 @@ async function queue() {
   const { data } = await db
     .from("social_drafts")
     .select("*")
-    .in("status", ["sending", "check", "published", "approved"])
+    .or(
+      `status.in.(sending,check,approved),and(status.eq.published,updated_at.gte.${new Date(+now - 48 * 3600000).toISOString()})`,
+    )
     .order("updated_at")
     .order("id")
     .throwOnError();
-  const available = ["feed", "story"].flatMap((format) => {
-    const rows = data.filter((d) => d.format === format);
-    if (
-      rows.some(
-        (d) =>
-          d.status === "sending" ||
-          d.status === "check" ||
-          (d.status === "published" && pragueIsoDate(new Date(d.updated_at)) === today),
-      )
-    )
-      return [];
-    return rows.filter((d) => d.status === "approved" && d.expires_on >= today).slice(0, 1);
-  });
+  const blocked = data.some(
+    (d) =>
+      d.status === "sending" ||
+      d.status === "check" ||
+      (d.status === "published" && pragueIsoDate(new Date(d.updated_at)) === today),
+  );
+  const available = blocked
+    ? []
+    : data.filter((d) => d.status === "approved" && d.expires_on >= today).slice(0, 1);
   if (command === "next")
     return {
       available: available.map(({ id, format }) => ({ id, format })),
