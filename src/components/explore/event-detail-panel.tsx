@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronUp, X } from "lucide-react";
 import type { EventListItem } from "@/lib/events";
 import { messagesFor } from "@/lib/i18n/messages";
@@ -73,6 +73,15 @@ export function EventDetailPanel({
     topY,
   });
   const m = buildDetailModel(event, locale, t);
+  const coverUrl = event.ogImageUrl ?? event.series?.ogImageUrl ?? null;
+  const iconUrl = event.iconUrl ?? event.series?.iconUrl ?? null;
+  const [coverFailed, setCoverFailed] = useState<string | null>(null);
+  const [iconFailed, setIconFailed] = useState<string | null>(null);
+  const [smallIconSrc, setSmallIconSrc] = useState<string | null>(null);
+
+  const activeCover = coverUrl && coverFailed !== coverUrl ? coverUrl : null;
+  const activeIcon = iconUrl && iconFailed !== iconUrl ? iconUrl : null;
+  const isTinyIcon = Boolean(activeIcon && smallIconSrc === activeIcon);
 
   // A day's list is replaced by its race card. Its focused button disappears,
   // so hand focus to the newly loaded card, including when it arrives lazily.
@@ -171,6 +180,65 @@ export function EventDetailPanel({
             }
       }
     >
+      {activeCover ? (
+        <div
+          className={cn(
+            "relative shrink-0 overflow-hidden bg-muted",
+            embedded ? "mx-4 mt-1 h-16 rounded-lg" : "h-[84px] w-full",
+            !embedded && !anchored && "cursor-grab touch-none select-none",
+            dragging && "cursor-grabbing",
+          )}
+          {...headerProps}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element -- external race cover image */}
+          <img
+            src={activeCover}
+            alt={event.name}
+            loading="eager"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            className="h-full w-full object-cover"
+            onLoad={(e) => {
+              const img = e.currentTarget;
+              if (img.naturalWidth < 200 || img.naturalHeight < 100) {
+                setCoverFailed(activeCover);
+              }
+            }}
+            onError={() => setCoverFailed(activeCover)}
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-black/15"
+          />
+          {!embedded ? (
+            <div className="absolute right-2 top-2 flex items-center gap-1">
+              {onExpand ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  className="rounded-full bg-background/85 text-foreground shadow-xs backdrop-blur-sm hover:bg-background"
+                  onClick={onExpand}
+                  aria-label={t.raceExpand}
+                >
+                  <ChevronUp />
+                </Button>
+              ) : null}
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className="rounded-full bg-background/85 text-foreground shadow-xs backdrop-blur-sm hover:bg-background"
+                onClick={closePanel}
+                aria-label={t.close}
+              >
+                <X />
+              </Button>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
       <CardHeader
         /*
          * A flex row, centred, not the card's default grid. That grid always lays out
@@ -184,7 +252,8 @@ export function EventDetailPanel({
         className={cn(
           "flex shrink-0 flex-row items-center gap-2 border-b px-4 py-3 [.border-b]:pb-3",
           "grid-cols-none grid-rows-none",
-          embedded && "px-4 pt-0 pb-2 [.border-b]:pb-2",
+          activeCover && !embedded && "pt-2.5",
+          embedded && "px-4 pt-2 pb-2 [.border-b]:pb-2",
           !embedded && !anchored && "cursor-grab touch-none select-none",
           dragging && "cursor-grabbing",
         )}
@@ -193,20 +262,47 @@ export function EventDetailPanel({
         <CardTitle
           id="race-detail-title"
           className={cn(
-            "flex min-w-0 flex-1 items-stretch gap-2.5 leading-snug",
+            "flex min-w-0 flex-1 items-center gap-2.5 leading-snug",
             "font-semibold",
             embedded ? "text-[17px]" : "text-base",
           )}
         >
-          {/* The same rule the list card wears, so a race looks like itself
-              whether you are reading it in the list or in the panel — but
-              stretched, because this is the one place the whole name is
-              spelled out and it can run to two lines. */}
-          <span
-            aria-hidden
-            className="my-0.5 w-[3px] shrink-0 self-stretch rounded-full"
-            style={{ background: disciplineColor(event.disciplines) }}
-          />
+          {activeIcon ? (
+            <span
+              className={cn(
+                "flex shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border/80 bg-background shadow-2xs",
+                activeCover && !embedded ? "relative z-10 -mt-7 size-10 ring-2 ring-background" : "size-9",
+              )}
+              style={{ borderBottomWidth: 2, borderBottomColor: disciplineColor(event.disciplines) }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- external race logo */}
+              <img
+                src={activeIcon}
+                alt=""
+                loading="eager"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                className={cn("object-contain", isTinyIcon ? "size-5" : "size-full p-0.5")}
+                onLoad={(e) => {
+                  const img = e.currentTarget;
+                  if (img.naturalWidth > 0 && img.naturalWidth <= 32 && img.naturalHeight <= 32) {
+                    setSmallIconSrc(activeIcon);
+                  }
+                }}
+                onError={() => setIconFailed(activeIcon)}
+              />
+            </span>
+          ) : (
+            /* The same rule the list card wears, so a race looks like itself
+                whether you are reading it in the list or in the panel — but
+                stretched, because this is the one place the whole name is
+                spelled out and it can run to two lines. */
+            <span
+              aria-hidden
+              className="my-0.5 w-[3px] shrink-0 self-stretch rounded-full"
+              style={{ background: disciplineColor(event.disciplines) }}
+            />
+          )}
           {/* Whole on a phone: the sheet is the one place the name is spelled
               out, and a list row has already cut it short. */}
           <span
@@ -219,32 +315,34 @@ export function EventDetailPanel({
           </span>
         </CardTitle>
         {/* Negative margins keep the close target from setting the title row's height. */}
-        <CardAction className="col-auto row-auto -my-2 -mr-2 ml-auto flex shrink-0 items-center self-center justify-self-auto">
-          {onExpand ? (
+        {!activeCover || embedded ? (
+          <CardAction className="col-auto row-auto -my-2 -mr-2 ml-auto flex shrink-0 items-center self-center justify-self-auto">
+            {onExpand ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-11"
+                onClick={onExpand}
+                aria-label={t.raceExpand}
+              >
+                <ChevronUp />
+              </Button>
+            ) : null}
+            {/* On a phone the cross is the way out that does not depend on a
+                gesture, so it gets a whole thumb's worth of target. */}
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              className="size-11"
-              onClick={onExpand}
-              aria-label={t.raceExpand}
+              className={embedded ? "size-11" : undefined}
+              onClick={closePanel}
+              aria-label={t.close}
             >
-              <ChevronUp />
+              <X />
             </Button>
-          ) : null}
-          {/* On a phone the cross is the way out that does not depend on a
-              gesture, so it gets a whole thumb's worth of target. */}
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className={embedded ? "size-11" : undefined}
-            onClick={closePanel}
-            aria-label={t.close}
-          >
-            <X />
-          </Button>
-        </CardAction>
+          </CardAction>
+        ) : null}
       </CardHeader>
 
       <CardContent
