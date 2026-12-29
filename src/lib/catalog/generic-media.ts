@@ -23,6 +23,7 @@
 type Rule = { why: string; host: RegExp; path: RegExp };
 
 const RULES: readonly Rule[] = [
+  { why: "Cyklokalendar preview and branding", host: /(^|\.)cyklokalendar\.cz$/, path: /^\// },
   { why: "Webnode default icon", host: /(^|\.)webnode\.[a-z.]+$/, path: /^\/favicon16\.svg$/ },
   { why: "Webnode default icon (Webnode image CDN)", host: /^duyn491kcolsw\.cloudfront\.net$/, path: /^\/files\/2s\/2sd\/2sd9d9\.ico$/ },
   { why: "Wix default favicon", host: /^static\.parastorage\.com$/, path: /^\/client\/pfavico\.ico$/ },
@@ -35,6 +36,7 @@ const RULES: readonly Rule[] = [
   { why: "RaceTime platform image", host: /^racetime\.sk$/, path: /^\/assets\/img\/(stopwatch\.png|default\.jpg)$/ },
   { why: "Winningtime sign-up platform icon", host: /^iscrizioni\.winningtime\.it$/, path: /^\/icon\.svg$/ },
   { why: "Swiss Cycling calendar brand (one listing page for every race)", host: /^www\.swiss-cycling\.ch$/, path: /^\/app\/uploads\/(2025\/03\/cropped-Favicon_48x48px|2021\/05\/Swiss_Cycling_Logo_CMYK\.jpg)/ },
+  { why: "Cycling Austria placeholder", host: /^(www\.)?cyclingaustria\.at$/, path: /^\/images\/Design\/cycling-austria-event-platzhalter-\d+\.jpg$/i },
   { why: "Cycling Austria calendar brand (one listing page for every race)", host: /^cyclingaustria\.at$/, path: /^\/images\/Design\/(apple-touch-icon\.png|socialmedia-preview-cyclingaustria\.jpg)$/ },
   { why: "bikeboard calendar icon (listing pages)", host: /^bikeboard\.at$/, path: /^\/favicon\.ico$/ },
   { why: "Sportchallenge platform icon and category icons", host: /^(www\.)?sportchallenge\.cz$/, path: /^\/(favicon\.png|img\/icons\/)/ },
@@ -76,4 +78,10 @@ export function isGenericMediaUrl(url: string | null | undefined): boolean {
 export function genericMediaSha256Reason(sha256Hex: string | null | undefined): string | null {
   if (!sha256Hex) return null;
   return GENERIC_SHA256.get(sha256Hex.toLowerCase()) ?? null;
+}
+
+/** Some organisers use a transparent wordmark as their social preview. */
+export function isLogoFile(url: string): boolean {
+  const name = url.split(/[?#]/, 1)[0].split("/").pop() ?? "";
+  return /(?:^|[-_.])(logo|favicon|apple-touch-icon)(?:[-_.0-9]|$)/i.test(name);
 }

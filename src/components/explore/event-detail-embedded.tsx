@@ -12,6 +12,7 @@ import { useRiders } from "@/lib/riders";
 import { RaceWeather, RaceWeatherTab } from "@/components/race/race-weather";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RaceActions } from "@/components/race/race-actions";
+import { RacePlanNoteCard } from "@/components/race/race-plan-note-card";
 import { Button } from "@/components/ui/button";
 import type { EventListItem } from "@/lib/events";
 import { formatRaceDateLong } from "@/lib/i18n/dates";
@@ -35,6 +36,7 @@ import { raceDestination } from "@/lib/race-links";
  * comes the rest of what the race page knows, as it arrives.
  */
 export function EmbeddedBody({
+  full,
   event,
   locale,
   placeLabel,
@@ -53,6 +55,7 @@ export function EmbeddedBody({
   showOnMap = false,
   variant = "sheet",
 }: {
+  full: EventListItem | null | undefined;
   variant?: "sheet" | "card";
   /** Opened from the list or the calendar: a tile takes the race to the map. */
   showOnMap?: boolean;
@@ -81,7 +84,6 @@ export function EmbeddedBody({
   const countdown = event.status === "cancelled" ? null : daysUntilLabel(event.startDate, locale);
   // The place itself on Google Maps (the Navigate button plans the drive).
   // Where the regulations put the venue, once the whole race has arrived; the race's place until then.
-  const full = useFullRace(event.slug);
   const spot = raceDestination(full ?? event);
   const placeQuery = spot ? `${spot.lat},${spot.lng}` : placeLabel.trim();
   const driveUrl = spot?.fromVenue ? googleDirectionsUrl(spot, placeLabel) : directionsUrl;
@@ -186,7 +188,7 @@ export function EmbeddedBody({
   return (
     <div className="flex flex-col">
       {/* When and where, then what you can do with it. */}
-      <div className="-mx-4 -mt-3 flex flex-col gap-4 px-4 pt-4 pb-5">
+      <div className="flex flex-col gap-4 pb-5">
         <RaceTimePlace
           startDate={event.startDate}
           dateLabel={dateLabel}
@@ -208,6 +210,16 @@ export function EmbeddedBody({
         directionsUrl={driveUrl}
         mapHref={onMap ? mapHref : ""}
         carryFilters
+      />
+      <RacePlanNoteCard
+        eventId={event.id}
+        raceName={event.name}
+        slug={event.slug}
+        startDate={event.startDate}
+        place={placeLabel || null}
+        locale={asLocale(locale)}
+        onlyWhenSaved
+        compact
       />
       <CardRiderLine event={event} locale={locale} />
       {event.status === "cancelled" ? null : <SameDayNote race={event} locale={locale} />}

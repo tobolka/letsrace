@@ -13,6 +13,7 @@ import { eventPagePath } from "@/lib/event-url";
 import type { EventListItem } from "@/lib/events";
 import { messagesFor } from "@/lib/i18n/messages";
 import { localePath } from "@/lib/localized-paths";
+import { racePlace } from "@/lib/race-place";
 import { BAR_ICON, BAR_ICON_ROW } from "@/components/shell/bar-icon";
 import { cn } from "@/lib/utils";
 
@@ -126,9 +127,9 @@ export function RaceActions({
     switch (action) {
       case "plan":
         return tiles ? (
-          <SaveRaceButton key={action} eventId={event.id} raceName={event.name} locale={locale} variant="tile" className={TILE} />
+          <SaveRaceButton key={action} eventId={event.id} raceName={event.name} slug={event.slug} startDate={event.startDate} place={racePlace(event)} locale={locale} variant="tile" className={TILE} />
         ) : (
-          <SaveRaceButton key={action} eventId={event.id} raceName={event.name} locale={locale} variant={layout === "row" ? "compact" : "full"} className={layout === "row" ? undefined : fill} />
+          <SaveRaceButton key={action} eventId={event.id} raceName={event.name} slug={event.slug} startDate={event.startDate} place={racePlace(event)} locale={locale} variant={layout === "row" ? "compact" : "full"} className={layout === "row" ? undefined : fill} />
         );
       case "map":
         if (!hasMap) return null;

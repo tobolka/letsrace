@@ -1,6 +1,11 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { toast } from "sonner";
+import { useState, useSyncExternalStore } from "react";
+import { AlertDialog } from "@/components/ui/alert-dialog";
+import { PlanDiscardContent } from "@/components/account/plan-discard-button";
+import { Segmented, SegmentedItem } from "@/components/ui/segmented";
+import { Textarea } from "@/components/ui/textarea";
 import {
   readRaceNote,
   readRaceStatus,
@@ -9,58 +14,66 @@ import {
   subscribeGuestPlan,
   type GuestRaceStatus,
 } from "@/lib/guest-plan";
-import { getSavedRaces, getServerSavedRaces, saveRace, subscribeSavedRaces } from "@/lib/saved-races";
+import {
+  getSavedRaces,
+  getServerSavedRaces,
+  removeLocalSavedRace,
+  saveRace,
+  subscribeSavedRaces,
+} from "@/lib/saved-races";
 import { cn } from "@/lib/utils";
-import type { Locale } from "@/lib/i18n/messages";
+import { messagesFor, type Locale } from "@/lib/i18n/messages";
+
+type CardStatus = "none" | GuestRaceStatus;
 
 const COPY: Record<
   Locale,
   {
+    none: string;
     maybe: string;
     going: string;
     registered: string;
     placeholder: string;
-    savedLocally: string;
   }
 > = {
   cs: {
+    none: "Nejedu",
     maybe: "Možná",
     going: "Jedu",
     registered: "Přihlášeno",
     placeholder: "Poznámka: ubytování, odvoz, cílový čas…",
-    savedLocally: "Uloženo v tomto prohlížeči",
+  },
+  en: {
+    none: "Not going",
+    maybe: "Maybe",
+    going: "Going",
+    registered: "Entered",
+    placeholder: "Note: accommodation, transport, target time…",
   },
   sk: {
+    none: "Nejdem",
     maybe: "Možno",
     going: "Idem",
-    registered: "Prihlásené",
+    registered: "Prihlásený",
     placeholder: "Poznámka: ubytovanie, odvoz, cieľový čas…",
-    savedLocally: "Uložené v tomto prehliadači",
   },
   pl: {
+    none: "Nie jadę",
     maybe: "Może",
     going: "Jadę",
     registered: "Zapisany",
     placeholder: "Notatka: nocleg, dojazd, cel czasowy…",
-    savedLocally: "Zapisane w tej przeglądarce",
   },
   de: {
+    none: "Nicht dabei",
     maybe: "Vielleicht",
     going: "Bin dabei",
-    registered: "Angemeldet",
+    registered: "Gemeldet",
     placeholder: "Notiz: Unterkunft, Anreise, Zielzeit…",
-    savedLocally: "In diesem Browser gespeichert",
-  },
-  en: {
-    maybe: "Maybe",
-    going: "Going",
-    registered: "Entered",
-    placeholder: "Note: hotel, travel, target time…",
-    savedLocally: "Saved in this browser",
   },
 };
 
-const STATUSES: GuestRaceStatus[] = ["maybe", "going", "registered"];
+const STATUSES: CardStatus[] = ["none", "maybe", "going", "registered"];
 
 export function RacePlanNoteCard({
   eventId,
@@ -69,6 +82,8 @@ export function RacePlanNoteCard({
   startDate,
   place,
   locale,
+  onlyWhenSaved = false,
+  compact = false,
 }: {
   eventId: string;
   raceName: string;
@@ -76,7 +91,11 @@ export function RacePlanNoteCard({
   startDate: string;
   place?: string | null;
   locale: Locale;
+  /** On the map card: stay hidden until the race is added to the plan. */
+  onlyWhenSaved?: boolean;
+  compact?: boolean;
 }) {
+  const [confirmId, setConfirmId] = useState<string | null>(null);
   const c = COPY[locale] ?? COPY.en;
   const { authed, ids } = useSyncExternalStore(subscribeSavedRaces, getSavedRaces, getServerSavedRaces);
   const inPlan = ids.has(eventId);
@@ -96,12 +115,30 @@ export function RacePlanNoteCard({
     () => "",
   );
 
-  const activeStatus = status ?? (inPlan ? "going" : null);
+  if (!mounted) return null;
+  if (onlyWhenSaved && !inPlan) return null;
 
-  async function pickStatus(next: GuestRaceStatus) {
-    setRaceStatus(eventId, next);
+  const activeStatus: CardStatus = inPlan ? (status ?? "going") : "none";
+  const showNote = activeStatus !== "none" || note.trim().length > 0;
+
+  async function pickStatus(next: CardStatus) {
+    if (next === "none") {
+      if (inPlan && authed) {
+        const { createBrowserSupabase } = await import("@/lib/supabase/browser");
+        const { removeFromPlan } = await import("@/lib/planner-db");
+        const supabase = createBrowserSupabase();
+        const { data } = await supabase.auth.getUser();
+        if (!data.user || !(await removeFromPlan({ supabase, userId: data.user.id, eventId }))) {
+          toast.error(messagesFor(locale).saveFailed);
+          return;
+        }
+      }
+      setRaceStatus(eventId, null);
+      if (inPlan) removeLocalSavedRace(eventId);
+      return;
+    }
     if (!inPlan) {
-      await saveRace({
+      const result = await saveRace({
         eventId,
         name: raceName,
         slug,
@@ -110,50 +147,51 @@ export function RacePlanNoteCard({
         status: next,
         locale,
       });
+      if (result !== "saved") return;
     }
+    setRaceStatus(eventId, next);
   }
-
-  function handleNoteChange(value: string) {
-    setRaceNote(eventId, value);
-  }
-
-  if (!mounted) return null;
 
   return (
-    <div className="mt-5 rounded-xl border border-amber-200/80 bg-amber-50/70 p-3.5 dark:border-amber-900/50 dark:bg-amber-950/20">
-      <div className="grid grid-cols-3 gap-1 rounded-lg border border-border/80 bg-background p-1">
-        {STATUSES.map((st) => {
-          const active = activeStatus === st;
-          return (
-            <button
-              key={st}
-              type="button"
-              aria-pressed={active}
-              onClick={() => void pickStatus(st)}
-              className={cn(
-                "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
-                active
-                  ? "bg-foreground text-background shadow-xs"
-                  : "text-foreground/80 hover:bg-muted/70 hover:text-foreground",
-              )}
-            >
-              {c[st]}
-            </button>
-          );
-        })}
-      </div>
+    <div className="@container">
+      <Segmented
+        className="w-full max-@[19rem]:grid max-@[19rem]:h-auto max-@[19rem]:grid-cols-2"
+        value={activeStatus}
+        aria-label={messagesFor(locale).planFilterStatus}
+        onValueChange={(v) => {
+          if (v === "none" && authed && inPlan) setConfirmId(eventId);
+          else void pickStatus(v as CardStatus);
+        }}
+      >
+        {STATUSES.map((st) => (
+          <SegmentedItem
+            key={st}
+            value={st}
+            className="flex-auto px-1 text-xs max-@[19rem]:min-h-9 @[28rem]:text-sm"
+          >
+            {c[st]}
+          </SegmentedItem>
+        ))}
+      </Segmented>
 
-      <textarea
-        value={note}
-        onChange={(e) => handleNoteChange(e.target.value)}
-        placeholder={c.placeholder}
-        rows={2}
-        maxLength={1000}
-        className="mt-2.5 w-full resize-y rounded-lg border border-border/80 bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
-      />
-
-      {authed === false && (inPlan || note.trim().length > 0) ? (
-        <p className="mt-1.5 text-xs text-muted-foreground">{c.savedLocally}</p>
+      {confirmId === eventId && authed ? (
+        <AlertDialog open onOpenChange={(open) => { if (!open) setConfirmId(null); }}>
+          <PlanDiscardContent locale={locale} eventName={raceName} onConfirm={() => void pickStatus("none")} />
+        </AlertDialog>
+      ) : null}
+      {showNote ? (
+        <Textarea
+          value={note}
+          onChange={(e) => setRaceNote(eventId, e.target.value)}
+          rows={compact ? 1 : 2}
+          maxLength={1000}
+          placeholder={c.placeholder}
+          aria-label={c.placeholder}
+          className={cn(
+            "bg-background",
+            compact ? "mt-2 min-h-10" : "mt-2 min-h-16",
+          )}
+        />
       ) : null}
     </div>
   );

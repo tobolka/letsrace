@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { format, parseISO } from "date-fns";
 import { ImageResponse } from "next/og";
 import { dateFnsLocale } from "@/lib/i18n/dates";
@@ -13,6 +15,29 @@ export const SOCIAL_CARD_SIZE = { width: 1080, height: 1080 };
 
 const wordmark = `data:image/svg+xml;base64,${Buffer.from(WORDMARK_SVG, "utf8").toString("base64")}`;
 
+type SatoriFont = { name: string; data: ArrayBuffer; weight: 400 | 600 | 700; style: "normal" };
+let cachedFonts: SatoriFont[] | null | undefined;
+
+function loadGeistFonts(): SatoriFont[] | undefined {
+  if (cachedFonts !== undefined) return cachedFonts ?? undefined;
+  try {
+    const dir = join(process.cwd(), "node_modules/geist/dist/fonts/geist-sans");
+    const read = (file: string) => {
+      const buf = readFileSync(join(dir, file));
+      return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+    };
+    cachedFonts = [
+      { name: "Geist", data: read("Geist-Regular.ttf"), weight: 400, style: "normal" },
+      { name: "Geist", data: read("Geist-SemiBold.ttf"), weight: 600, style: "normal" },
+      { name: "Geist", data: read("Geist-Bold.ttf"), weight: 700, style: "normal" },
+    ];
+    return cachedFonts;
+  } catch {
+    cachedFonts = null;
+    return undefined;
+  }
+}
+
 function resolveLocale(raw?: string | null): Locale {
   return raw && locales.includes(raw as Locale) ? (raw as Locale) : defaultLocale;
 }
@@ -20,6 +45,7 @@ function resolveLocale(raw?: string | null): Locale {
 const COPY: Record<
   Locale,
   {
+    eyebrow: string;
     headlineLead: string;
     headlineAccent: string;
     subtitle: (n: number) => string;
@@ -32,6 +58,7 @@ const COPY: Record<
   }
 > = {
   cs: {
+    eyebrow: "SEZÓNA 2027 · LEVNĚJŠÍ STARTOVNÉ",
     headlineLead: "Brzy zdraží",
     headlineAccent: "startovné",
     subtitle: (n) => `${n} závodů, kde se vyplatí přihlásit včas`,
@@ -43,6 +70,7 @@ const COPY: Record<
     empty: "Zatím bez závodů s blížícím se zdražením.",
   },
   en: {
+    eyebrow: "2027 SEASON · EARLY-BIRD FEES",
     headlineLead: "Early-bird",
     headlineAccent: "ending soon",
     subtitle: (n) => `${n} races where entry fees rise soon`,
@@ -54,6 +82,7 @@ const COPY: Record<
     empty: "No upcoming early-bird fee deadlines right now.",
   },
   sk: {
+    eyebrow: "SEZÓNA 2027 · LACNEJŠIE ŠTARTOVNÉ",
     headlineLead: "Čoskoro zdražie",
     headlineAccent: "štartovné",
     subtitle: (n) => `${n} pretekov, kde sa oplatí prihlásiť včas`,
@@ -65,6 +94,7 @@ const COPY: Record<
     empty: "Zatiaľ bez pretekov s blížiacim sa zdražením.",
   },
   pl: {
+    eyebrow: "SEZON 2027 · TAŃSZE WPISOWE",
     headlineLead: "Wkrótce drożej",
     headlineAccent: "wpisowe",
     subtitle: (n) => `${n} wyścigów z kończącym się tańszym progiem`,
@@ -76,6 +106,7 @@ const COPY: Record<
     empty: "Brak nadchodzących podwyżek wpisowego.",
   },
   de: {
+    eyebrow: "SAISON 2027 · FRÜHBUCHER",
     headlineLead: "Frühbucher",
     headlineAccent: "endet bald",
     subtitle: (n) => `${n} Rennen, bei denen das Startgeld bald steigt`,
@@ -137,6 +168,8 @@ export async function renderEarlyBirdSocialCard(opts: {
   const headlineLead = opts.headlineLead?.trim() || c.headlineLead;
   const headlineAccent = opts.headlineAccent?.trim() || c.headlineAccent;
   const subtitle = opts.subtitle?.trim() || c.subtitle(races.length);
+  const shortUrl = `letsrace.cz/${locale}/${collectionPath(locale, "early-bird", opts.countryCode)}`;
+  const fonts = loadGeistFonts();
 
   return new ImageResponse(
     (
@@ -147,27 +180,71 @@ export async function renderEarlyBirdSocialCard(opts: {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          padding: "56px 56px 44px 56px",
-          background: "#1c1917",
-          color: "#fafaf9",
-          fontFamily: "ui-sans-serif, system-ui, sans-serif",
+          padding: "52px 60px 44px 60px",
+          background: "#f7f7f5",
+          color: "#111111",
+          fontFamily: fonts ? "Geist, sans-serif" : "ui-sans-serif, system-ui, sans-serif",
+          borderTop: "8px solid #c81e1e",
         }}
       >
-        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 16, fontSize: 64, fontWeight: 900, letterSpacing: "-0.03em", lineHeight: 1.05 }}>
-            <span>{headlineLead}</span>
-            <span style={{ color: "#f59e0b" }}>{headlineAccent}</span>
-          </div>
-          <div style={{ fontSize: 26, color: "#d6d3d1", fontWeight: 500 }}>
-            {subtitle}
+        {/* Top brand bar */}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- ImageResponse renders PNG */}
+          <img src={wordmark} alt="Let's Race" width={206} height={31} />
+          <div
+            style={{
+              fontSize: 16,
+              fontWeight: 600,
+              letterSpacing: "0.1em",
+              color: "#71717a",
+            }}
+          >
+            {c.eyebrow}
           </div>
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 14, flex: 1, justifyContent: "center", marginTop: 24, marginBottom: 24 }}>
+        {/* Editorial headline */}
+        <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 28 }}>
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: 16,
+              fontSize: 60,
+              fontWeight: 700,
+              letterSpacing: "-0.04em",
+              lineHeight: 1.05,
+              color: "#111111",
+            }}
+          >
+            <span>{headlineLead}</span>
+            <span style={{ color: "#c81e1e" }}>{headlineAccent}</span>
+          </div>
+          <div style={{ fontSize: 23, color: "#52525b", fontWeight: 400 }}>{subtitle}</div>
+        </div>
+
+        {/* Unified Let's Race editorial list card */}
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            background: "#ffffff",
+            border: "1px solid #e4e4e7",
+            borderRadius: 22,
+            marginTop: 28,
+            marginBottom: 24,
+            flex: 1,
+            justifyContent: races.length === 0 ? "center" : "flex-start",
+            overflow: "hidden",
+            boxShadow: "0 2px 12px rgba(0, 0, 0, 0.04)",
+          }}
+        >
           {races.length === 0 ? (
-            <div style={{ fontSize: 28, color: "#a8a29e" }}>{c.empty}</div>
+            <div style={{ fontSize: 24, color: "#71717a", textAlign: "center", padding: 40 }}>
+              {c.empty}
+            </div>
           ) : (
-            races.map(({ event, offer }) => {
+            races.map(({ event, offer }, idx) => {
               const accent = disciplineColor(event.disciplines);
               const startDay = format(parseISO(event.startDate), "d", { locale: df });
               const startMon = format(parseISO(event.startDate), "LLL", { locale: df });
@@ -187,44 +264,87 @@ export async function renderEarlyBirdSocialCard(opts: {
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "space-between",
-                    background: "#fafaf9",
-                    color: "#1c1917",
-                    borderRadius: 18,
-                    padding: "16px 24px",
+                    padding: "18px 28px",
                     gap: 20,
+                    flex: 1,
+                    borderTop: idx > 0 ? "1px solid #f0f0f2" : "none",
                   }}
                 >
                   <div style={{ display: "flex", alignItems: "center", gap: 20, flex: 1, minWidth: 0 }}>
-                    <div
-                      style={{
-                        display: "flex",
-                        flexDirection: "column",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        width: 72,
-                        height: 72,
-                        borderRadius: 12,
-                        border: "2px solid #e7e5e4",
-                        borderTop: `7px solid ${accent}`,
-                        background: "#ffffff",
-                        flexShrink: 0,
-                      }}
-                    >
-                      <span style={{ fontSize: 28, fontWeight: 900, lineHeight: 1 }}>{startDay}</span>
-                      <span style={{ fontSize: 16, fontWeight: 600, color: "#78716c", marginTop: 2 }}>{startMon}</span>
+                    {/* Signature Let's Race vertical discipline bar + clean date */}
+                    <div style={{ display: "flex", alignItems: "center", gap: 14, flexShrink: 0, width: 92 }}>
+                      <div
+                        style={{
+                          width: 4,
+                          height: 46,
+                          borderRadius: 99,
+                          background: accent,
+                          flexShrink: 0,
+                        }}
+                      />
+                      <div style={{ display: "flex", flexDirection: "column" }}>
+                        <span style={{ fontSize: 26, fontWeight: 700, lineHeight: 1.05, color: "#111111" }}>
+                          {startDay}.
+                        </span>
+                        <span style={{ fontSize: 16, fontWeight: 600, color: "#71717a", marginTop: 2 }}>
+                          {startMon}
+                        </span>
+                      </div>
                     </div>
+
                     <div style={{ display: "flex", flexDirection: "column", minWidth: 0, flex: 1 }}>
-                      <div style={{ fontSize: 27, fontWeight: 800, lineHeight: 1.15, color: "#1c1917", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                      <div
+                        style={{
+                          fontSize: 24,
+                          fontWeight: 600,
+                          lineHeight: 1.2,
+                          letterSpacing: "-0.02em",
+                          color: "#111111",
+                          whiteSpace: "nowrap",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                        }}
+                      >
                         {event.name}
                       </div>
-                      <div style={{ fontSize: 20, color: "#57534e", marginTop: 4, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                      <div
+                        style={{
+                          fontSize: 18,
+                          fontWeight: 400,
+                          color: "#71717a",
+                          marginTop: 4,
+                          whiteSpace: "nowrap",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                        }}
+                      >
                         {subLine}
                       </div>
                     </div>
                   </div>
+
                   <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", flexShrink: 0 }}>
-                    <div style={{ fontSize: 30, fontWeight: 900, color: "#1c1917", lineHeight: 1.1 }}>{cur}</div>
-                    <div style={{ fontSize: 20, fontWeight: 700, color: "#b45309", marginTop: 3 }}>{next}</div>
+                    <div
+                      style={{
+                        fontSize: 27,
+                        fontWeight: 700,
+                        letterSpacing: "-0.02em",
+                        color: "#111111",
+                        lineHeight: 1.1,
+                      }}
+                    >
+                      {cur}
+                    </div>
+                    <div
+                      style={{
+                        fontSize: 17,
+                        fontWeight: 600,
+                        color: "#c81e1e",
+                        marginTop: 4,
+                      }}
+                    >
+                      {next}
+                    </div>
                   </div>
                 </div>
               );
@@ -232,13 +352,13 @@ export async function renderEarlyBirdSocialCard(opts: {
           )}
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", borderTop: "2px solid #292524", paddingTop: 22 }}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- ImageResponse renders PNG */}
-          <img src={wordmark} alt="Let's Race" width={232} height={35} />
-          <div style={{ fontSize: 24, fontWeight: 600, color: "#a8a29e" }}>letsrace.cz</div>
+        {/* Clean editorial footer */}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <div style={{ fontSize: 19, fontWeight: 600, color: "#52525b" }}>{shortUrl}</div>
+          <div style={{ fontSize: 17, fontWeight: 400, color: "#a1a1aa" }}>letsrace.cz</div>
         </div>
       </div>
     ),
-    { ...SOCIAL_CARD_SIZE, headers: opts.headers },
+    { ...SOCIAL_CARD_SIZE, ...(fonts ? { fonts } : {}), headers: opts.headers },
   );
 }

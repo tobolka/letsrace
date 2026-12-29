@@ -261,10 +261,10 @@ async function Race({ locale, event }: { locale: Locale; event: EventListItem })
             const glyph = DISCIPLINE_FAMILY_ICONS[disciplineIcon(event.disciplines)];
             return (
               <ProfileHero
-                coverUrl={event.ogImageUrl}
+                coverUrl={event.ogImageUrl ?? event.series?.ogImageUrl}
                 coverAlt={unshout(event.name)}
                 coverBadge={<><Bike aria-hidden />{t.colName}</>}
-                iconUrl={event.iconUrl}
+                iconUrl={event.iconUrl ?? event.series?.iconUrl}
                 accentColor={accent}
                 fallbackIcon={glyph ? (
                   <span aria-hidden className="size-7 sm:size-9" style={{ backgroundColor: accent, mask: `url(${glyph}) center / contain no-repeat` }} />

@@ -1,16 +1,15 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronUp, X } from "lucide-react";
 import type { EventListItem } from "@/lib/events";
 import { messagesFor } from "@/lib/i18n/messages";
-import { disciplineColor } from "@/lib/map-visuals";
+import { RaceMedia } from "@/components/race/race-media";
+import { useFullRace } from "./race-more-details";
 import { Button } from "@/components/ui/button";
 import {
   Card,
-  CardAction,
   CardContent,
-  CardHeader,
   CardTitle,
 } from "@/components/ui/card";
 import { track } from "@/lib/analytics";
@@ -72,6 +71,10 @@ export function EventDetailPanel({
     leftX,
     topY,
   });
+  const full = useFullRace(event.slug);
+  const [collapsed, setCollapsed] = useState(false);
+  const heading = useRef<HTMLDivElement>(null);
+  const grab = !embedded && !anchored && (dragging ? "cursor-grabbing" : "cursor-grab touch-none select-none");
   const m = buildDetailModel(event, locale, t);
 
   // A day's list is replaced by its race card. Its focused button disappears,
@@ -90,6 +93,10 @@ export function EventDetailPanel({
       if (row) focusKeyboardItem(row);
     };
   }, [embedded, anchored, cardRef]);
+
+  useLayoutEffect(() => {
+    if (heading.current?.parentElement) heading.current.parentElement.scrollTop = 0;
+  }, [event.id]);
 
   function closePanel() {
     const card = cardRef.current;
@@ -171,115 +178,67 @@ export function EventDetailPanel({
             }
       }
     >
-      <CardHeader
-        /*
-         * A flex row, centred, not the card's default grid. That grid always lays out
-         * two rows and lets the close button span both, so the button centred
-         * across a header the title only ever filled the top half of — which
-         * is why the name sat visibly above the cross next to it.
-         *
-         * twMerge drops `grid` for `flex` but keeps grid-rows / grid-cols
-         * leftovers; clear them so CardAction's col-start cannot fight the row.
-         */
-        className={cn(
-          "flex shrink-0 flex-row items-center gap-2 border-b px-4 py-3 [.border-b]:pb-3",
-          "grid-cols-none grid-rows-none",
-          embedded && "px-4 pt-0 pb-2 [.border-b]:pb-2",
-          !embedded && !anchored && "cursor-grab touch-none select-none",
-          dragging && "cursor-grabbing",
-        )}
-        {...headerProps}
-      >
-        <CardTitle
-          id="race-detail-title"
-          className={cn(
-            "flex min-w-0 flex-1 items-stretch gap-2.5 leading-snug",
-            "font-semibold",
-            embedded ? "text-[17px]" : "text-base",
-          )}
-        >
-          {/* The same rule the list card wears, so a race looks like itself
-              whether you are reading it in the list or in the panel — but
-              stretched, because this is the one place the whole name is
-              spelled out and it can run to two lines. */}
-          <span
-            aria-hidden
-            className="my-0.5 w-[3px] shrink-0 self-stretch rounded-full"
-            style={{ background: disciplineColor(event.disciplines) }}
-          />
-          {/* Whole on a phone: the sheet is the one place the name is spelled
-              out, and a list row has already cut it short. */}
-          <span
-            className={cn(
-              "min-w-0 flex-1 break-words",
-              !embedded && "[display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:3] overflow-hidden",
-            )}
-          >
-            {event.name}
-          </span>
-        </CardTitle>
-        {/* Negative margins keep the close target from setting the title row's height. */}
-        <CardAction className="col-auto row-auto -my-2 -mr-2 ml-auto flex shrink-0 items-center self-center justify-self-auto">
-          {onExpand ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="size-11"
-              onClick={onExpand}
-              aria-label={t.raceExpand}
-            >
-              <ChevronUp />
-            </Button>
-          ) : null}
-          {/* On a phone the cross is the way out that does not depend on a
-              gesture, so it gets a whole thumb's worth of target. */}
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className={embedded ? "size-11" : undefined}
-            onClick={closePanel}
-            aria-label={t.close}
-          >
-            <X />
-          </Button>
-        </CardAction>
-      </CardHeader>
-
       <CardContent
-        /*
-         * Tighter on a phone. The sheet is half a small screen, and at desktop
-         * spacing four facts and a chip row filled all of it — you had to drag
-         * the sheet up to find out whether a race had an entry link.
-         */
         className={cn(
-          "scroll-fade-y min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain",
+          "scroll-fade-b min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4",
           embedded
-            ? "px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            : "subtle-scroll pl-4 pr-5 pt-3 pb-4 [scrollbar-gutter:stable]",
+            ? "pb-[max(1rem,env(safe-area-inset-bottom))] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            : "subtle-scroll pb-4",
         )}
-        inert={dragging || undefined}
+        onScroll={e => setCollapsed(e.currentTarget.scrollTop >= (heading.current?.offsetHeight ?? Infinity))}
       >
-        <EmbeddedBody
-          variant={embedded ? "sheet" : "card"}
-          event={event}
-          locale={locale}
-          placeLabel={m.placeLabel}
-          directionsUrl={m.directionsUrl}
-          primary={m.primary}
-          whoChips={m.whoChips}
-          ageHintFor={m.ageHintFor}
-          levelLabel={m.levelLabel}
-          levelHelp={m.levelHelp}
-          discChips={m.discChips}
-          onSelectSeries={onSelectSeries}
-          trackEnter={trackEnter}
-          trustText={m.trustText}
-          trustLow={m.trust === "low"}
-          checkedText={m.checkedText && event.lastSeenAt ? m.checkedText : null}
-          showOnMap={showOnMap}
-        />
+        <div className="sticky top-0 z-10 -mx-4 h-0">
+          <div
+            className={cn("flex items-center justify-end gap-1 p-2", collapsed && "border-b bg-card pl-4", collapsed && grab, !collapsed && "pointer-events-none [&>button]:pointer-events-auto")}
+            {...(collapsed ? headerProps : {})}
+          >
+            {collapsed && <span aria-hidden className="mr-auto truncate text-sm font-semibold">{event.name}</span>}
+            {onExpand && (
+              <Button type="button" variant="ghost" size="icon" className="size-11 rounded-full bg-card/95 shadow-sm" onClick={onExpand} aria-label={t.raceExpand}>
+                <ChevronUp />
+              </Button>
+            )}
+            <Button type="button" variant="ghost" size="icon"
+              className={cn("size-8 rounded-full", embedded && "size-11", !collapsed && "bg-card/95 shadow-sm")}
+              onClick={closePanel} aria-label={t.close}>
+              <X />
+            </Button>
+          </div>
+        </div>
+        <div ref={heading} data-slot="card-header" className={cn("pt-4 pb-3", grab)} {...headerProps}>
+          <RaceMedia
+            compact
+            expandedControls={!!onExpand}
+            cover={event.ogImageUrl ?? full?.ogImageUrl ?? event.series?.ogImageUrl}
+            icon={event.iconUrl ?? full?.iconUrl ?? event.series?.iconUrl}
+          >
+            <CardTitle id="race-detail-title" className="text-[19px] leading-tight font-semibold tracking-tight text-pretty wrap-anywhere">
+              {event.name}
+            </CardTitle>
+          </RaceMedia>
+        </div>
+        <div inert={dragging || undefined}>
+          <EmbeddedBody
+            full={full}
+            variant={embedded ? "sheet" : "card"}
+            event={event}
+            locale={locale}
+            placeLabel={m.placeLabel}
+            directionsUrl={m.directionsUrl}
+            primary={m.primary}
+            whoChips={m.whoChips}
+            ageHintFor={m.ageHintFor}
+            levelLabel={m.levelLabel}
+            levelHelp={m.levelHelp}
+            discChips={m.discChips}
+            onSelectSeries={onSelectSeries}
+            trackEnter={trackEnter}
+            trustText={m.trustText}
+            trustLow={m.trust === "low"}
+            checkedText={m.checkedText && event.lastSeenAt ? m.checkedText : null}
+            showOnMap={showOnMap}
+          />
+        </div>
       </CardContent>
 
 

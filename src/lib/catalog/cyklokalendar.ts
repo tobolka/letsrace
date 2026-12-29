@@ -1,3 +1,4 @@
+import { isCyklokalendarUrl, isFederationEventWebsite } from "@/lib/watcher/public-url";
 import type { Discipline, ParsedEvent } from "@/lib/domain";
 import type { PracticalDetails } from "@/lib/practical-details";
 
@@ -109,6 +110,7 @@ function publicUrl(u: string | null | undefined): string | undefined {
   try {
     const parsed = new URL(s);
     if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password) return undefined;
+    if (isCyklokalendarUrl(s)) return undefined;
     return parsed.toString();
   } catch {
     return undefined;
@@ -144,7 +146,12 @@ export function cyklokalendarParsedEvent(item: CyklokalendarRace): ParsedEvent |
 
   const primaryUrl = publicUrl(item.url);
   const regulationsUrl = primaryUrl && isPdfUrl(primaryUrl) ? primaryUrl : undefined;
-  const websiteUrl = primaryUrl && !isPdfUrl(primaryUrl) && isNonSocialWebsite(primaryUrl) ? primaryUrl : undefined;
+  const federationPages = new Set((item.sources ?? [])
+    .map(source => publicUrl(source.url))
+    .filter((url): url is string => !!url && isFederationEventWebsite(url)));
+  const websiteUrl = primaryUrl && !isPdfUrl(primaryUrl) && isNonSocialWebsite(primaryUrl)
+    ? primaryUrl
+    : federationPages.size === 1 ? [...federationPages][0] : undefined;
   const registrationUrl = publicUrl(item.registrationUrl);
   const regOpens = item.registrationOpens && ISO_DATE.test(item.registrationOpens.slice(0, 10))
     ? item.registrationOpens.slice(0, 10)

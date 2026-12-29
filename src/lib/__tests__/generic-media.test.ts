@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { genericMediaSha256Reason, genericMediaReason, isGenericMediaUrl } from "@/lib/catalog/generic-media";
+import { genericMediaSha256Reason, genericMediaReason, isGenericMediaUrl, isLogoFile } from "@/lib/catalog/generic-media";
 import { isPlaceholderMediaUrl, verifyImageUrl } from "@/lib/catalog/site-media";
 
 describe("isGenericMediaUrl: site-builder defaults", () => {
@@ -105,4 +105,9 @@ describe("the collector uses the same check", () => {
     ).resolves.toBe(true);
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
+});
+
+it("recognises logo filenames without ruling out photos from a logo directory", () => {
+  expect(isLogoFile("https://rsv-finsterwalde.de/wp-content/uploads/2026/02/Logo_weiss.png")).toBe(true);
+  expect(isLogoFile("https://example.org/logo/peloton.jpg?logo=1")).toBe(false);
 });

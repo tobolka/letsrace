@@ -25,6 +25,9 @@ const AuthDialog = dynamic(() => import("@/components/account/auth-dialog").then
 export function SaveRaceButton({
   eventId,
   raceName,
+  slug,
+  startDate,
+  place,
   locale,
   variant = "icon",
   className,
@@ -33,6 +36,9 @@ export function SaveRaceButton({
 }: {
   eventId: string;
   raceName: string;
+  slug?: string;
+  startDate?: string;
+  place?: string | null;
   locale: string;
   /**
    * `icon` for the map card and browse rows; `full` for the race's own page;
@@ -83,7 +89,7 @@ export function SaveRaceButton({
           onClick={async () => {
             setBusy(true);
             try {
-              if ((await saveRace({ eventId, name: raceName, locale })) === "auth") setAuthOpen(true);
+              if ((await saveRace({ eventId, name: raceName, slug, startDate, place: place ?? undefined, locale })) === "auth") setAuthOpen(true);
             } finally {
               setBusy(false);
             }
@@ -124,7 +130,7 @@ export function SaveRaceButton({
               e.stopPropagation();
               setBusy(true);
               try {
-                const result = await saveRace({ eventId, name: raceName, locale });
+                const result = await saveRace({ eventId, name: raceName, slug, startDate, place: place ?? undefined, locale });
                 if (result === "auth") setAuthOpen(true);
                 else if (result === "saved") await onSaved?.();
               } finally {

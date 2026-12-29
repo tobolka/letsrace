@@ -205,10 +205,14 @@ export async function saveRace(race: {
   return "failed";
 }
 
-/** Remove a race from the local guest plan (when signed out). */
+/** Update the local snapshot after removal from the guest plan or account. */
 export function removeLocalSavedRace(eventId: string) {
-  removeGuestRace(eventId);
-  if (!userId) {
+  if (userId) {
+    const ids = new Set(state.ids);
+    ids.delete(eventId);
+    set({ authed: true, ids });
+  } else {
+    removeGuestRace(eventId);
     set({ authed: false, ids: new Set(getGuestPlan().map((e) => e.eventId)) });
   }
 }

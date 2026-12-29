@@ -22,7 +22,9 @@ export const RELEASE_NOTES: ReleaseNote[] = [
     date: "2026-12-29",
     items: {
       cs: [
-        "Při první návštěvě ti krátký průvodce pomůže rovnou nastavit disciplínu a úroveň nad mapou.",
+        "I bez přihlášení můžeš měnit účast přímo v seznamu a tabulce svého plánu a prohlížet si závody v kalendáři.",
+        "Na mapě i na stránkách závodů a seriálů teď vidíš fotku přes celou šířku a logo, pokud jsou k dispozici.",
+        "Při první návštěvě si můžeš na mapě rovnou vybrat disciplíny a kategorie.",
         "Přibyl přehled závodů, kterým brzy zdraží startovné, a pokud máš takový závod ve svém plánu, pošleme ti 3 dny před zdražením upozornění e-mailem.",
         "Závody si teď můžeš ukládat do svého plánu i bez přihlášení – zůstanou v tomto prohlížeči a po přihlášení se přenesou do účtu i s e-mailovým hlídáním změn.",
         "U každého závodu si můžeš nastavit stav Možná, Jedu nebo Přihlášeno a připsat vlastní poznámku třeba k ubytování nebo odvozu.",
@@ -31,7 +33,9 @@ export const RELEASE_NOTES: ReleaseNote[] = [
         "České závody si teď můžeš procházet i rozdělené podle krajů a měsíců sezóny.",
       ],
       en: [
-        "A short first-visit guide now lets you pick your disciplines and racing level to pre-filter the map right away.",
+        "Even without signing in, you can update your attendance in the list or table and view saved races on the calendar.",
+        "Map cards, race pages and series pages now show a full-width photo and logo when available.",
+        "On your first visit, you can filter the map by discipline and age group.",
         "A new Early-bird page lists races whose entry fee is about to rise, and saved races in your plan now send an email reminder 3 days before the price goes up.",
         "You can now save races to your plan without signing in — they stay in this browser and move to your account with email change alerts whenever you sign in.",
         "On any race page, you can mark it as Maybe, Going or Entered and add a personal note for accommodation, transport or goals.",

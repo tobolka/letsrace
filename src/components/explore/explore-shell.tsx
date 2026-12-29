@@ -63,12 +63,6 @@ const FeedbackModal = dynamic(
       default: m.FeedbackModal,
     })),
 );
-const AuthDialog = dynamic(
-  () =>
-    import("@/components/account/auth-dialog").then((m) => ({
-      default: m.AuthDialog,
-    })),
-);
 const MobileFiltersSheet = dynamic(
   () =>
     import("@/components/explore/mobile-filters-sheet").then((m) => ({
@@ -96,7 +90,6 @@ export function ExploreShell({ initialEvents, messages, locale }: Props) {
   const place = useUserOrigin();
   const [submitOpen, setSubmitOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
-  const [authOpen, setAuthOpen] = useState(false);
   const seriesList = useSeriesList();
   const listRef = useRef<HTMLDivElement>(null);
   const mobileListRef = useRef<HTMLDivElement>(null);
@@ -633,25 +626,20 @@ export function ExploreShell({ initialEvents, messages, locale }: Props) {
         <SubmitRaceModal open onClose={() => setSubmitOpen(false)} messages={messages} />
       ) : null}
       {feedbackOpen ? <FeedbackModal open onClose={() => setFeedbackOpen(false)} messages={messages} /> : null}
-      {authOpen ? (
-        <AuthDialog
-          open
-          onClose={() => setAuthOpen(false)}
-          onSuccess={() => setAuthOpen(false)}
+      {!selected && (
+        <WelcomeCard
+          loading={listLoading || listFailed}
+          messages={messages}
           locale={locale}
+          events={events}
+          onApplyFilters={(sel) => {
+            void setFilters({
+              disciplines: sel.disciplines,
+              categories: sel.categories,
+            });
+          }}
         />
-      ) : null}
-      <WelcomeCard
-        locale={locale}
-        events={events}
-        onApplyFilters={(sel) => {
-          void setFilters({
-            disciplines: sel.disciplines,
-            levels: sel.levels,
-            categories: sel.categories,
-          });
-        }}
-      />
+      )}
     </div>
   );
 }

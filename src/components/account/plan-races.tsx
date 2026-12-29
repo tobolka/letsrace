@@ -29,6 +29,7 @@ export function PlanRaces({
   hasPast,
   past = false,
   notes,
+  guestStatuses,
   members,
   busyId,
   onStatusChange,
@@ -43,6 +44,7 @@ export function PlanRaces({
   past?: boolean;
   /** What each race is waiting for, by event id. */
   notes?: Record<string, string>;
+  guestStatuses?: Record<string, React.ReactNode>;
   members: PlannerMember[];
   busyId: string | null;
   onStatusChange: (eventId: string, memberId: string, status: PlanMemberStatus) => void;
@@ -97,7 +99,7 @@ export function PlanRaces({
     <div data-keyboard-list style={{ ["--plan-cols" as string]: planColumns(members.length) }}>
       {/* The columns, named once: the race, then each rider. Phones have no
           columns — each row carries the rider's name itself. */}
-      <div
+      {members.length > 0 && <div
         className={`${PLAN_COLHEAD} hidden items-center pl-6 pr-4 md:grid md:gap-x-3 md:[grid-template-columns:var(--plan-cols)]`}
         role="row"
       >
@@ -108,14 +110,14 @@ export function PlanRaces({
           </span>
         ))}
         <span aria-hidden />
-      </div>
+      </div>}
       {upcoming.map((plan, i) => {
         const newMonth =
           i === 0 || plan.event.startDate.slice(0, 7) !== upcoming[i - 1]!.event.startDate.slice(0, 7);
         return (
           <Fragment key={plan.event.id}>
             {newMonth ? (
-              <h3 className={cn(PLAN_MONTH_BAND, "sticky top-0 z-[5]", PLAN_MONTH_STICKY, i > 0 && "border-t")}>
+              <h3 className={cn(PLAN_MONTH_BAND, "sticky top-0 z-[5]", members.length > 0 && PLAN_MONTH_STICKY, i > 0 && "border-t")}>
                 {format(parseISO(plan.event.startDate), "LLLL yyyy", { locale: df })}
               </h3>
             ) : (
@@ -127,6 +129,7 @@ export function PlanRaces({
               members={members}
               muted={past}
               note={notes?.[plan.event.id]}
+              guestStatus={guestStatuses?.[plan.event.id]}
               busy={busyId === plan.event.id}
               onStatusChange={(memberId, status) => onStatusChange(plan.event.id, memberId, status)}
               onDiscard={() => onDiscard(plan.event.id)}

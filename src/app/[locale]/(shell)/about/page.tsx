@@ -1,18 +1,63 @@
 import type { Metadata } from "next";
+import { unstable_cache } from "next/cache";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DOC_WIDTH } from "@/components/account/panel";
 import { LegalLinks } from "@/components/legal/legal-doc";
+import { PUBLIC_CATALOGUE_TAG } from "@/lib/catalogue-cache";
 import { asLocale, locales, type Locale } from "@/lib/i18n/messages";
 import { localePath } from "@/lib/localized-paths";
 import { RELEASE_NOTES, releaseNoteHeadings, releaseNoteItems, type ReleaseNote } from "@/lib/release-notes";
 import { absoluteUrl, getSiteUrl, localeAlternates, localeOgImagePath, SITE_AUTHOR, SITE_NAME, SITE_PROFILES, socialCard } from "@/lib/seo";
+import { createServerSupabase } from "@/lib/supabase/server";
 import { widgetCopy } from "@/lib/widget";
 
 const CONTACT = "info@letsrace.cz";
 const UPDATED = RELEASE_NOTES[0]!.date;
-// Snapshot of distinct fetched watched_urls hosts and public, unmerged 2026 events.
-const SEASON_SNAPSHOT = { sites: 327, races: 4825, nextRaces: 2069 } as const;
+const SEASON_FALLBACK = { sites: 276, races2027: 3514, races2026: 4854, asOf: UPDATED } as const;
+
+const getLiveSeasonStats = unstable_cache(
+  async () => {
+    try {
+      const sb = createServerSupabase();
+      const [r2027, r2026, urls] = await Promise.all([
+        sb
+          .from("events")
+          .select("id", { count: "exact", head: true })
+          .eq("visibility", "public")
+          .is("merged_into_id", null)
+          .gte("start_date", "2027-01-01")
+          .lte("start_date", "2027-12-31"),
+        sb
+          .from("events")
+          .select("id", { count: "exact", head: true })
+          .eq("visibility", "public")
+          .is("merged_into_id", null)
+          .gte("start_date", "2026-01-01")
+          .lte("start_date", "2026-12-31"),
+        sb.from("watched_urls").select("url").not("last_fetched_at", "is", null).limit(5000),
+      ]);
+      const hosts = new Set<string>();
+      for (const row of urls.data ?? []) {
+        try {
+          hosts.add(new URL(row.url).hostname.replace(/^www\./, ""));
+        } catch {
+          // ignore malformed url
+        }
+      }
+      return {
+        sites: hosts.size || SEASON_FALLBACK.sites,
+        races2027: r2027.count ?? SEASON_FALLBACK.races2027,
+        races2026: r2026.count ?? SEASON_FALLBACK.races2026,
+        asOf: new Date().toISOString().slice(0, 10),
+      };
+    } catch {
+      return SEASON_FALLBACK;
+    }
+  },
+  ["about-season-stats-v1"],
+  { revalidate: 60 * 60 * 6, tags: [PUBLIC_CATALOGUE_TAG] },
+);
 
 type Doc = {
   title: string;
@@ -37,10 +82,10 @@ const DOCS: Record<Locale, Doc> = {
     title: "O projektu",
     intro: "Cyklistické závody z různých zdrojů na jedné mapě. Vzniklo to z docela obyčejné otázky: kam pojedeme o víkendu závodit?",
     updated: "Poslední změna",
-    season: "Sezóna 2026 · stav k 2. 12. 2026",
-    sites: "načtených webů",
-    races: "závodů v katalogu",
-    nextRaces: "Na rok 2027 už je v katalogu {n} plánovaných závodů. Další kalendáře průběžně přibývají.",
+    season: "Sezóna 2027 · aktualizováno {date}",
+    sites: "sledovaných webů",
+    races: "závodů na sezónu 2027",
+    nextRaces: "V archivu sezóny 2026 máme {n} závodů. Kalendáře na rok 2027 průběžně doplňujeme každý den.",
     browse: "Prohlédnout mapu závodů",
     sections: [
       {
@@ -83,10 +128,10 @@ const DOCS: Record<Locale, Doc> = {
     title: "About",
     intro: `${SITE_NAME} puts the bike races of Central Europe in one place, on a map and in a calendar.`,
     updated: "Last updated",
-    season: "2026 season · as of 2 December 2026",
-    sites: "websites read",
-    races: "races in the catalogue",
-    nextRaces: "The 2027 catalogue already has {n} scheduled races. More calendars are being published.",
+    season: "2027 season · updated {date}",
+    sites: "websites watched",
+    races: "races for the 2027 season",
+    nextRaces: "The 2026 archive holds {n} races. New 2027 calendars are added every day.",
     browse: "Explore the race map",
     sections: [
       {
@@ -129,10 +174,10 @@ const DOCS: Record<Locale, Doc> = {
     title: "O projekcie",
     intro: `${SITE_NAME} zbiera wyścigi rowerowe z Europy Środkowej w jednym miejscu, na mapie i w kalendarzu.`,
     updated: "Ostatnia zmiana",
-    season: "Sezon 2026 · stan na 2.12.2026",
-    sites: "przeczytanych serwisów",
-    races: "wyścigów w katalogu",
-    nextRaces: "W katalogu na 2027 rok jest już {n} zaplanowanych wyścigów. Kolejne kalendarze stopniowo się pojawiają.",
+    season: "Sezon 2027 · aktualizacja {date}",
+    sites: "śledzonych serwisów",
+    races: "wyścigów na sezon 2027",
+    nextRaces: "W archiwum sezonu 2026 jest {n} wyścigów. Kalendarze na 2027 rok uzupełniamy codziennie.",
     browse: "Zobacz mapę wyścigów",
     sections: [
       {
@@ -175,10 +220,10 @@ const DOCS: Record<Locale, Doc> = {
     title: "O projekte",
     intro: `${SITE_NAME} dáva cyklistické preteky zo strednej Európy na jedno miesto, na mapu a do kalendára.`,
     updated: "Posledná zmena",
-    season: "Sezóna 2026 · stav k 2. 12. 2026",
-    sites: "prečítaných webov",
-    races: "pretekov v katalógu",
-    nextRaces: "V katalógu na rok 2027 je už {n} plánovaných pretekov. Ďalšie kalendáre postupne pribúdajú.",
+    season: "Sezóna 2027 · aktualizované {date}",
+    sites: "sledovaných webov",
+    races: "pretekov na sezónu 2027",
+    nextRaces: "V archíve sezóny 2026 máme {n} pretekov. Kalendáre na rok 2027 dopĺňame každý deň.",
     browse: "Pozrieť mapu pretekov",
     sections: [
       {
@@ -221,10 +266,10 @@ const DOCS: Record<Locale, Doc> = {
     title: "Über das Projekt",
     intro: `${SITE_NAME} bringt die Radrennen Mitteleuropas an einen Ort, auf eine Karte und in einen Kalender.`,
     updated: "Zuletzt geändert",
-    season: "Saison 2026 · Stand 2.12.2026",
-    sites: "gelesene Websites",
-    races: "Rennen im Katalog",
-    nextRaces: "Für 2027 stehen bereits {n} geplante Rennen im Katalog. Weitere Kalender kommen nach und nach hinzu.",
+    season: "Saison 2027 · Stand {date}",
+    sites: "beobachtete Websites",
+    races: "Rennen für die Saison 2027",
+    nextRaces: "Im Archiv der Saison 2026 stehen {n} Rennen. Neue Kalender für 2027 kommen täglich hinzu.",
     browse: "Rennkarte ansehen",
     sections: [
       {
@@ -316,6 +361,11 @@ export default async function AboutPage({ params }: Props) {
   if (!locales.includes(raw as Locale)) notFound();
   const locale = raw as Locale;
   const doc = DOCS[locale];
+  const stats = await getLiveSeasonStats();
+  const statsDate = new Intl.DateTimeFormat(locale, { day: "numeric", month: "numeric", year: "numeric", timeZone: "UTC" }).format(
+    new Date(`${stats.asOf}T12:00:00Z`),
+  );
+  const seasonLabel = doc.season.replace("{date}", statsDate);
   const widget = widgetCopy(locale);
   const notesHeading = releaseNoteHeadings(locale);
   const site = getSiteUrl();
@@ -351,20 +401,20 @@ export default async function AboutPage({ params }: Props) {
             {doc.browse} <span aria-hidden="true" className="ml-2">↗</span>
           </a>
         </header>
-        <section aria-label={doc.season} className="border-b pb-7 md:pb-9">
-          <p className="mb-4 text-xs text-muted-foreground">{doc.season}</p>
+        <section aria-label={seasonLabel} className="border-b pb-7 md:pb-9">
+          <p className="mb-4 text-xs text-muted-foreground">{seasonLabel}</p>
           <div className="grid grid-cols-2 gap-5">
             <div>
-              <p className="text-4xl font-semibold tabular-nums tracking-tight md:text-5xl">{new Intl.NumberFormat(locale).format(SEASON_SNAPSHOT.sites)}</p>
+              <p className="text-4xl font-semibold tabular-nums tracking-tight md:text-5xl">{new Intl.NumberFormat(locale).format(stats.sites)}</p>
               <p className="mt-1 text-sm text-muted-foreground">{doc.sites}</p>
             </div>
             <div>
-              <p className="text-4xl font-semibold tabular-nums tracking-tight md:text-5xl">{new Intl.NumberFormat(locale).format(SEASON_SNAPSHOT.races)}</p>
+              <p className="text-4xl font-semibold tabular-nums tracking-tight md:text-5xl">{new Intl.NumberFormat(locale).format(stats.races2027)}</p>
               <p className="mt-1 text-sm text-muted-foreground">{doc.races}</p>
             </div>
           </div>
           <p className="mt-5 text-sm text-muted-foreground">
-            {doc.nextRaces.replace("{n}", new Intl.NumberFormat(locale).format(SEASON_SNAPSHOT.nextRaces))}
+            {doc.nextRaces.replace("{n}", new Intl.NumberFormat(locale).format(stats.races2026))}
           </p>
         </section>
         <div className="grid gap-x-10 gap-y-8 md:grid-cols-2">

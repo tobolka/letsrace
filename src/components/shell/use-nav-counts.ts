@@ -14,6 +14,7 @@ import {
   unseenDiscoverCount,
   type DiscoverHit,
 } from "@/lib/discover-seen";
+import { getGuestPlan, getServerGuestPlan, subscribeGuestPlan } from "@/lib/guest-plan";
 
 export type NavCounts = { action: number; alerts: number };
 
@@ -227,6 +228,11 @@ export function useNavCounts(
     getCountsSnapshot,
     getServerCountsSnapshot,
   );
+  const guestPlan = useSyncExternalStore(
+    subscribeGuestPlan,
+    getGuestPlan,
+    getServerGuestPlan,
+  );
   const seenAt = useSyncExternalStore(
     subscribeDiscoverSeen,
     () => readDiscoverSeen(effectiveUserId ?? snapshot.userId),
@@ -259,7 +265,9 @@ export function useNavCounts(
             action: snapshot.action,
             alerts: visitingDiscover ? 0 : unseenDiscoverCount(snapshot.hits, seenAt),
           }
-        : NONE,
-    [authed, snapshot.action, snapshot.hits, visitingDiscover, seenAt],
+        : authed === false && guestPlan.length > 0
+          ? { action: guestPlan.length, alerts: 0 }
+          : NONE,
+    [authed, guestPlan.length, snapshot.action, snapshot.hits, visitingDiscover, seenAt],
   );
 }
