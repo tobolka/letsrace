@@ -8,6 +8,7 @@ import {
   Flag,
   Inbox,
   LayoutDashboard,
+  Images,
   Map,
   Plus,
 } from "lucide-react";
@@ -49,13 +50,14 @@ type NavItem = {
 };
 
 /**
- * Three places, all of them the owner's: the list of what needs them, the
+ * The owner's workspace: the list of what needs them, the
  * riders who wrote in, and the races to look up or fix by hand. The machines'
  * queues have no page here; the agent and the Mac clear them.
  */
 const NAV: NavItem[] = [
   { href: "/admin", label: "Co potřebuje tebe", icon: LayoutDashboard, exact: true, count: "tasks" },
   { href: "/admin/inbox", label: "Zprávy od uživatelů", icon: Inbox, exact: false, count: "inbox" },
+  { href: "/admin/social", label: "Social Studio", icon: Images, exact: false },
   { href: "/admin/events", label: "Závody", icon: Flag, exact: false },
   { href: "/admin/events/new", label: "Přidat závod", icon: Plus, exact: true },
 ];
