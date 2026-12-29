@@ -1,0 +1,47 @@
+{
+  "source": "https://czechbmx.cz/event/events-by-year/2027",
+  "website": "https://czechbmx.cz/event/events-by-year/2027",
+  "races": [
+    {
+      "start": "2027-03-20",
+      "name": "Openseason 2027",
+      "previous": "openseason-2026",
+      "quote": "VZ OPENSEASON 2027 Datum: 20. března 2027 Bikrosclub Řepy Volný závod"
+    },
+    {
+      "start": "2027-04-10",
+      "name": "1. závod České ligy BMX",
+      "locationId": "50ddb254-7d55-4b08-bcb7-2950f3a3428f",
+      "disciplines": ["bmx"],
+      "quote": "ČL 1. závod České ligy Datum: 10. dubna 2027 CK Slavoj Terezín Česká liga"
+    },
+    {
+      "start": "2027-04-11",
+      "name": "2. závod České ligy BMX",
+      "locationId": "50ddb254-7d55-4b08-bcb7-2950f3a3428f",
+      "disciplines": ["bmx"],
+      "quote": "ČL 2. závod České ligy Datum: 11. dubna 2027 CK Slavoj Terezín Česká liga"
+    },
+    {
+      "start": "2027-04-10",
+      "name": "1. závod Moravské ligy BMX",
+      "locationId": "ff3d84d2-4aa3-48f2-ba28-c5d0ba6289ed",
+      "disciplines": ["bmx"],
+      "quote": "ML 1. závod Moravské ligy Datum: 10. dubna 2027 Bikros team Vyškov Moravská liga"
+    },
+    {
+      "start": "2027-10-02",
+      "name": "Velká cena BMX Prahy 8",
+      "locationId": "0598aacd-e426-457f-952c-787ffb7537f1",
+      "disciplines": ["bmx"],
+      "quote": "TJ Slovan Bohnice-BMX v režimu Volný závod. Datum závodu 2. říjen 2027 Pořadatel TJ SLOVAN BOHNICE-BMX"
+    },
+    {
+      "start": "2027-10-23",
+      "name": "ŽENDARACE 2027",
+      "locationId": "0598aacd-e426-457f-952c-787ffb7537f1",
+      "disciplines": ["bmx"],
+      "quote": "VZ ŽENDARACE 2027 Datum: 23. října 2027 Bikrosclub Řepy Volný závod"
+    }
+  ]
+}

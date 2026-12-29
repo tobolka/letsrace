@@ -1,0 +1,13 @@
+{
+  "source": "https://dolekop.com/kalendar",
+  "website": "https://dolekop.com/kalendar",
+  "races": [
+    {
+      "start": "2027-05-08",
+      "name": "OLBIKE DAY 2027",
+      "locationId": "c95d6c6b-e672-4347-8730-7eb1313c8cae",
+      "disciplines": ["bmx"],
+      "quote": "OLBIKE DAY 2027 Disciplína: Pumptrack Termín: sobota 8.5.2027 Lokalita: Olomouc"
+    }
+  ]
+}

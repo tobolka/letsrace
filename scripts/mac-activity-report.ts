@@ -58,6 +58,7 @@ const STEP: Record<string, string> = {
   dePlPortals: "Čte německé a polské portály (dsergebnis.de, b4sportonline.pl)",
   czTiming: "Čte české timing portály (Cykloman, Irontime, Sportovní servis)",
   czSeries: "Čte české seriály (SAL, ČP MTB, Enduro Série, SPAC)",
+  euRegional: "Čte regionální federace (WZKOL, Niedersachsen, Krono Service)",
   cyklokalendar: "Čte závody (cyklokalendar.cz)",
   movedRaces: "Slučuje rakouské závody přesunuté na jiný den",
   regulations: "Čte propozice a doplňuje údaje (AI)",

@@ -2103,7 +2103,7 @@ export type Messages = {
 };
 
 export function asLocale(locale: string): Locale {
-  return (locale as Locale) in messages ? (locale as Locale) : defaultLocale;
+  return Object.hasOwn(messages, locale) ? (locale as Locale) : defaultLocale;
 }
 
 export function messagesFor(locale: string) {

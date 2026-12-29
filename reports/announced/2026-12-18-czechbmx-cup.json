@@ -1,0 +1,28 @@
+{
+  "source": "https://czechbmx.cz/event/events-by-year/2027",
+  "website": "https://czechbmx.cz/event/events-by-year/2027",
+  "series": "cesky-pohar-bmx",
+  "races": [
+    {
+      "start": "2027-09-05",
+      "name": "allwyn BMX Mistrovství ČR družstev",
+      "locationId": "1058c41f-21f6-4f12-a3f6-e21c8125dbd9",
+      "disciplines": ["bmx"],
+      "quote": "TJ Favorit Brno v režimu Mistrovství ČR družstev. Datum závodu 5. září 2027 Pořadatel TJ FAVORIT BRNO"
+    },
+    {
+      "start": "2027-09-11",
+      "name": "9. závod allwyn BMX Český pohár",
+      "locationId": "ffa2347e-b665-4d23-9cfb-02a17d2fb981",
+      "disciplines": ["bmx"],
+      "quote": "závod BMX TEAM BRNO v režimu Český pohár. Datum závodu 11. září 2027 Pořadatel BMX TEAM BRNO"
+    },
+    {
+      "start": "2027-09-12",
+      "name": "10. závod allwyn BMX Český pohár",
+      "locationId": "ffa2347e-b665-4d23-9cfb-02a17d2fb981",
+      "disciplines": ["bmx"],
+      "quote": "závod BMX TEAM BRNO v režimu Český pohár. Datum závodu 12. září 2027 Pořadatel BMX TEAM BRNO"
+    }
+  ]
+}

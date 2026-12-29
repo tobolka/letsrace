@@ -7,6 +7,7 @@ import { parseUciCompetition } from "@/lib/watcher/extractors/uci-competition";
 import { uciDirectoryApi, uciDirectoryEvent, uciDirectoryId } from "@/lib/catalog/uci-directory";
 import { radsportEventsApiUrl, radsportEventsId, radsportEventsParsedEvent } from "@/lib/catalog/radsport-events";
 import { cyklokalendarApiUrl, cyklokalendarId, cyklokalendarParsedEvent, type CyklokalendarRace } from "@/lib/catalog/cyklokalendar";
+import { tribeEventApiUrl, tribeParsedEvent, tribeSourceFromExternalId, type TribeEventItem } from "@/lib/catalog/eu-regional-portals";
 import { parseEnduEvent } from "@/lib/catalog/eu-portals-extra";
 import { discoveryUrl } from "./plan";
 import type { Json } from "@/lib/supabase/database.types";
@@ -85,6 +86,20 @@ export async function validateReviewSource(row: ReviewRow, decision: ReviewDecis
     if (!parsed || parsed.evidence?.quote !== event.evidence?.quote || parsed.evidence?.version !== event.evidence?.version
       || !sameCandidateFacts(JSON.parse(JSON.stringify(parsed)) as Json, JSON.parse(JSON.stringify(event)) as Json)) {
       throw Error("cyklokalendar.cz item differs from current API");
+    }
+    return;
+  }
+  if ((row.payload as unknown as ParsedEvent).evidence?.method === "tribe_events") {
+    const event = row.payload as unknown as ParsedEvent;
+    const ref = tribeSourceFromExternalId(event.externalId);
+    if (!ref) throw Error("Not a supported Tribe Events calendar item");
+    const fresh = await read(tribeEventApiUrl(ref.key, ref.id), { fresh: true, accept: "application/json" });
+    if (fresh.status !== 200) throw Error(`Source unavailable: ${row.id} (HTTP ${fresh.status})`);
+    let parsed: ParsedEvent | null = null;
+    try { parsed = tribeParsedEvent(ref.key, JSON.parse(fresh.html) as TribeEventItem); } catch { parsed = null; }
+    if (!parsed || parsed.evidence?.quote !== event.evidence?.quote || parsed.evidence?.version !== event.evidence?.version
+      || !sameCandidateFacts(JSON.parse(JSON.stringify(parsed)) as Json, JSON.parse(JSON.stringify(event)) as Json)) {
+      throw Error("Tribe Events item differs from current API");
     }
     return;
   }

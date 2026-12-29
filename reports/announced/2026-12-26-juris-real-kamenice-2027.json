@@ -1,0 +1,21 @@
+{
+  "source": "https://www.mtbkamenicenl.cz/",
+  "website": "https://www.mtbkamenicenl.cz/",
+  "facebook": "https://www.facebook.com/mtbkamenice",
+  "races": [
+    {
+      "start": "2027-06-26",
+      "name": "JURIS REAL MTB Maraton Kamenice nad Lipou",
+      "quote": "SOBOTA 26. 6. 2027 · KAMENICE NAD LIPOU",
+      "locationId": "07367713-f86e-47f7-b3a8-8fabbe65ee93",
+      "disciplines": [
+        "xcm",
+        "gravel"
+      ],
+      "ageCategories": [
+        "kids"
+      ],
+      "registrationUrl": "https://onlineid.cz/detail/event/9c7149f7-3213-4ecb-b677-9cdfefb3d43c"
+    }
+  ]
+}

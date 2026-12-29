@@ -1,0 +1,16 @@
+{
+  "source": "https://ptime.cz/zavod?id=952",
+  "series": "gravel-bohemia-cup-2027",
+  "races": [
+    {
+      "start": "2027-07-10",
+      "name": "Gravel Silver Rush",
+      "quote": "Datum: sobota 10. 7. 2027",
+      "locationId": "4400dd82-345a-4bf2-854e-275d826b152b",
+      "disciplines": [
+        "gravel"
+      ],
+      "registrationUrl": "https://ptime.cz/registrace?id=952"
+    }
+  ]
+}

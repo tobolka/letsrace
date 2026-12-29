@@ -1,0 +1,21 @@
+{
+  "source": "https://www.blinduro.com/",
+  "website": "https://www.blinduro.com/",
+  "series": "blinduro-king-queen",
+  "races": [
+    {
+      "start": "2027-02-27",
+      "name": "Blinduro Zima",
+      "previous": "blinduro-zima-2026",
+      "quote": "Termíny pro rok 2027 SAVE THE DATES FOR SEASON 27.02. BLINDURO ZIMA; Slapy",
+      "locationId": "25dd069c-f0bc-4bd7-92b9-ca2456d5ce58"
+    },
+    {
+      "start": "2027-06-12",
+      "end": "2027-06-13",
+      "name": "Blinduro Fest",
+      "previous": "blinduro-fest-2026",
+      "quote": "Termíny pro rok 2027 SAVE THE DATES FOR SEASON 12-13.06. BLINDURO FEST; Červená Voda"
+    }
+  ]
+}

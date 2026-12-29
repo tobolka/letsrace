@@ -482,6 +482,7 @@ async function main(){
   await upkeep('dePlPortals','dePlPortalsAt',24*HOUR,'Čtu německé a polské portály (dsergebnis.de, b4sportonline.pl)',['scripts/harvest-de-pl-portals.ts','--apply'],420,{},true);
   await upkeep('czTiming','czTimingAt',24*HOUR,'Čtu české timing portály (Cykloman, Irontime, Sportovní servis)',['scripts/harvest-cz-timing.ts','--apply'],360,{},true);
   await upkeep('czSeries','czSeriesAt',24*HOUR,'Čtu české seriály (SAL, ČP MTB, Enduro Série, SPAC)',['scripts/harvest-cz-series.ts','--apply'],360,{},true);
+  await upkeep('euRegional','euRegionalAt',24*HOUR,'Čtu regionální federace a portály (WZKOL, Niedersachsen, Krono Service)',['scripts/harvest-eu-regional.ts','--apply'],360,{},true);
   await upkeep('cyklokalendar','cyklokalendarAt',24*HOUR,'Čtu závody z cyklokalendar.cz',['scripts/harvest-cyklokalendar.ts','--apply'],480,{},true);
   await upkeep('primaCup','primaCupAt',24*HOUR,'Čtu propozice seriálu Prima CUP',['scripts/harvest-primacup.ts','--apply'],300);
   // Cycling Austria keys a race by federation id and day, so a moved race comes back as a second race. One full read of
