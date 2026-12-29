@@ -6,10 +6,11 @@ import { listQualifyingHubs } from "@/lib/discipline-hubs";
 import { shouldHideFromMap } from "@/lib/event-visibility";
 import { formatPlaceName, splitPlace } from "@/lib/places";
 import { addDaysIso, seriesIn } from "@/lib/seo-race-copy";
+import { PUBLIC_COUNTRY_CODES } from "@/lib/geo/europe";
 import { createServerSupabase, hasServiceRole } from "@/lib/supabase/server";
 import { repairText } from "@/lib/text";
 
-export const SITE_INDEX_COUNTRIES = ["CZ", "SK", "PL", "DE", "AT", "IT", "CH"];
+export const SITE_INDEX_COUNTRIES = [...PUBLIC_COUNTRY_CODES];
 
 type SiteIndexSeries = { slug: string; name: string; rounds: number; next: string | null; iconUrl?: string | null };
 type SiteIndexSoon = {

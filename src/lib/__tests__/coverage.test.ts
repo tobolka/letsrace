@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   allowsUnlinkedPublicListing,
@@ -6,8 +8,10 @@ import {
   isPlaceSearchStopword,
   isPublicMapMarket,
   pickerCountryCodes,
+  PUBLIC_MAP_CODES,
   resolveCoveragePlace,
 } from "@/lib/coverage";
+import { inCountry } from "@/lib/seo";
 
 describe("coverage markets", () => {
   it("lets covered markets list without an enter link — the roadmap ones may not", () => {
@@ -65,5 +69,13 @@ describe("coverage markets", () => {
     expect(isPublicMapMarket("DK")).toBe(true);
     expect(isPublicMapMarket("GB")).toBe(false);
     expect(isPublicMapMarket("SI")).toBe(false);
+  });
+
+  it("provides a flag SVG and proper Czech preposition for every public map market", () => {
+    for (const code of PUBLIC_MAP_CODES) {
+      const flagPath = resolve(process.cwd(), "public/flags", `${code.toLowerCase()}.svg`);
+      expect(existsSync(flagPath), `missing flag SVG for ${code}`).toBe(true);
+      expect(inCountry(code, code, "cs")).not.toMatch(/^v zemi /);
+    }
   });
 });

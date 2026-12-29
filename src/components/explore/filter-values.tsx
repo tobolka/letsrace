@@ -135,6 +135,14 @@ export function FilterValues(props: FilterValuesProps) {
             onCheckedChange={() => props.onCountry(code)}
             className={itemClass}
           >
+            <img
+              src={`/flags/${code.toLowerCase()}.svg`}
+              alt=""
+              aria-hidden="true"
+              width={16}
+              height={12}
+              className="h-3 w-4 shrink-0 rounded-[2px] object-cover ring-1 ring-black/10"
+            />
             {countryDisplayName(code, locale)}
           </DropdownMenuCheckboxItem>
         ))}

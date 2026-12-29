@@ -186,11 +186,11 @@ export const hubCopy: Record<
 
 /** The countries we publish, with the preposition and case each language uses. */
 const IN_COUNTRY: Record<Locale, Record<string, string>> = {
-  en: { CZ: "in Czechia", SK: "in Slovakia", PL: "in Poland", DE: "in Germany", AT: "in Austria", CH: "in Switzerland", IT: "in Italy" },
-  cs: { CZ: "v Česku", SK: "na Slovensku", PL: "v Polsku", DE: "v Německu", AT: "v Rakousku", CH: "ve Švýcarsku", IT: "v Itálii" },
-  sk: { CZ: "v Česku", SK: "na Slovensku", PL: "v Poľsku", DE: "v Nemecku", AT: "v Rakúsku", CH: "vo Švajčiarsku", IT: "v Taliansku" },
-  pl: { CZ: "w Czechach", SK: "na Słowacji", PL: "w Polsce", DE: "w Niemczech", AT: "w Austrii", CH: "w Szwajcarii", IT: "we Włoszech" },
-  de: { CZ: "in Tschechien", SK: "in der Slowakei", PL: "in Polen", DE: "in Deutschland", AT: "in Österreich", CH: "in der Schweiz", IT: "in Italien" },
+  en: { CZ: "in Czechia", SK: "in Slovakia", PL: "in Poland", DE: "in Germany", AT: "in Austria", CH: "in Switzerland", IT: "in Italy", FR: "in France", NL: "in the Netherlands", BE: "in Belgium", DK: "in Denmark" },
+  cs: { CZ: "v Česku", SK: "na Slovensku", PL: "v Polsku", DE: "v Německu", AT: "v Rakousku", CH: "ve Švýcarsku", IT: "v Itálii", FR: "ve Francii", NL: "v Nizozemsku", BE: "v Belgii", DK: "v Dánsku" },
+  sk: { CZ: "v Česku", SK: "na Slovensku", PL: "v Poľsku", DE: "v Nemecku", AT: "v Rakúsku", CH: "vo Švajčiarsku", IT: "v Taliansku", FR: "vo Francúzsku", NL: "v Holandsku", BE: "v Belgicku", DK: "v Dánsku" },
+  pl: { CZ: "w Czechach", SK: "na Słowacji", PL: "w Polsce", DE: "w Niemczech", AT: "w Austrii", CH: "w Szwajcarii", IT: "we Włoszech", FR: "we Francji", NL: "w Holandii", BE: "w Belgii", DK: "w Danii" },
+  de: { CZ: "in Tschechien", SK: "in der Slowakei", PL: "in Polen", DE: "in Deutschland", AT: "in Österreich", CH: "in der Schweiz", IT: "in Italien", FR: "in Frankreich", NL: "in den Niederlanden", BE: "in Belgien", DK: "in Dänemark" },
 };
 
 /** "v Česku", "in der Schweiz" — or, for a country not in the table, the plain form. */

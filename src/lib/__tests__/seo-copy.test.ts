@@ -105,7 +105,8 @@ describe("hub words", () => {
     expect(inCountry("CZ", "Česko", "cs")).toBe("v Česku");
     expect(inCountry("CH", "Švýcarsko", "cs")).toBe("ve Švýcarsku");
     expect(inCountry("CH", "Schweiz", "de")).toBe("in der Schweiz");
-    expect(inCountry("FR", "Francie", "cs")).toBe("v zemi Francie");
+    expect(inCountry("FR", "Francie", "cs")).toBe("ve Francii");
+    expect(inCountry("ES", "Španělsko", "cs")).toBe("v zemi Španělsko");
   });
 
   it("counts in each language's plural forms", () => {

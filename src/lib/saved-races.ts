@@ -5,6 +5,13 @@ import { toast } from "sonner";
 import { ensureFavorite } from "@/lib/planner-db";
 import { messagesFor } from "@/lib/i18n/messages";
 import { localePath } from "@/lib/localized-paths";
+import {
+  clearGuestPlan,
+  getGuestPlan,
+  removeGuestRace,
+  upsertGuestRace,
+  type GuestRaceStatus,
+} from "@/lib/guest-plan";
 
 /**
  * Which races the visitor has in their plan, shared by every "add to plan"
@@ -68,7 +75,7 @@ function writePending(p: Pending | null) {
 let memoryPending: Pending | null = null;
 
 export function hasPendingSave(): boolean {
-  return Boolean(memoryPending ?? readPending());
+  return Boolean(memoryPending ?? readPending() ?? getGuestPlan().length > 0);
 }
 
 /** The app router's push, handed over by the components that use this store. */
@@ -104,18 +111,28 @@ async function add(eventId: string, source = "unknown", authRequired = false): P
 }
 
 async function flushPending() {
+  if (!userId) return;
   const p = memoryPending ?? readPending();
-  if (!p || !userId) return;
-  memoryPending = null;
-  writePending(null);
-  if (await add(p.eventId, p.source, true)) announce(p.name, p.locale);
-  else toast.error(messagesFor(p.locale).saveFailed);
+  if (p) {
+    memoryPending = null;
+    writePending(null);
+    if (await add(p.eventId, p.source, true)) announce(p.name, p.locale);
+    else toast.error(messagesFor(p.locale).saveFailed);
+  }
+  const guestEntries = [...getGuestPlan()];
+  if (guestEntries.length) {
+    let migrated = 0;
+    for (const entry of guestEntries) {
+      if (await add(entry.eventId, "guest_plan", true)) migrated++;
+    }
+    if (migrated > 0) clearGuestPlan();
+  }
 }
 
 async function sync(id: string | null) {
   userId = id;
   if (!id || !client) {
-    set({ authed: false, ids: new Set() });
+    set({ authed: false, ids: new Set(getGuestPlan().map((e) => e.eventId)) });
     return;
   }
   const { data } = await client.from("event_favorites").select("event_id").eq("user_id", id);
@@ -151,18 +168,34 @@ export const getSavedRaces = () => state;
 export const getServerSavedRaces = () => SERVER_STATE;
 
 /**
- * Add a race to the plan. "auth" means nobody is signed in: the race is now
- * waiting, and the caller should offer sign-in.
+ * Add a race to the plan. Signed-out visitors save immediately to this browser's
+ * local plan (zero friction) and sync automatically when they later sign in.
  */
-export async function saveRace(race: { eventId: string; name: string; locale: string }): Promise<"saved" | "failed" | "auth"> {
+export async function saveRace(race: {
+  eventId: string;
+  name: string;
+  locale: string;
+  slug?: string;
+  startDate?: string;
+  place?: string;
+  status?: GuestRaceStatus;
+}): Promise<"saved" | "failed" | "auth"> {
   await startSavedRaces();
   if (state.ids.has(race.eventId)) return "saved";
   const source = typeof window !== "undefined" ? analyticsSection(window.location.pathname)?.section ?? "unknown" : "unknown";
   if (!adding.has(race.eventId)) track("plan_save_requested", { race_id: race.eventId, source, auth_required: !userId });
   if (!userId) {
-    memoryPending = { ...race, source, at: Date.now() };
-    writePending(memoryPending);
-    return "auth";
+    upsertGuestRace({
+      eventId: race.eventId,
+      name: race.name,
+      slug: race.slug,
+      startDate: race.startDate,
+      place: race.place,
+      status: race.status,
+    });
+    set({ authed: false, ids: new Set(getGuestPlan().map((e) => e.eventId)) });
+    announce(race.name, race.locale);
+    return "saved";
   }
   if (await add(race.eventId, source)) {
     announce(race.name, race.locale);
@@ -170,4 +203,12 @@ export async function saveRace(race: { eventId: string; name: string; locale: st
   }
   toast.error(messagesFor(race.locale).saveFailed);
   return "failed";
+}
+
+/** Remove a race from the local guest plan (when signed out). */
+export function removeLocalSavedRace(eventId: string) {
+  removeGuestRace(eventId);
+  if (!userId) {
+    set({ authed: false, ids: new Set(getGuestPlan().map((e) => e.eventId)) });
+  }
 }
