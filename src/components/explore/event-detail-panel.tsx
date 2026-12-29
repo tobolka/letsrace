@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ChevronUp, X } from "lucide-react";
+import { Bike, ChevronUp, X } from "lucide-react";
 import type { EventListItem } from "@/lib/events";
 import { messagesFor } from "@/lib/i18n/messages";
 import { RaceMedia } from "@/components/race/race-media";
@@ -209,6 +209,7 @@ export function EventDetailPanel({
           <RaceMedia
             compact
             expandedControls={!!onExpand}
+            coverBadge={<><Bike aria-hidden />{t.colName}</>}
             cover={event.ogImageUrl ?? full?.ogImageUrl ?? event.series?.ogImageUrl}
             icon={event.iconUrl ?? full?.iconUrl ?? event.series?.iconUrl}
           >

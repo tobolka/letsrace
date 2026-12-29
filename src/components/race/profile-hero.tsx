@@ -36,15 +36,14 @@ export function ProfileHero({
 }) {
   return (
     <header className={cn("browse-intro", className)}>
-      <RaceMedia cover={coverUrl} icon={iconUrl} alt={coverAlt} fallbackIcon={fallbackIcon} accentColor={accentColor}>
-        <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5 [&>svg]:size-4">{coverBadge}</span>
+      <RaceMedia cover={coverUrl} coverBadge={coverBadge} icon={iconUrl} alt={coverAlt} fallbackIcon={fallbackIcon} accentColor={accentColor}>
+        <div className="flex items-center gap-2">
+          <h1 data-page-title className="min-w-0 text-[1.65rem] leading-[1.15] font-semibold tracking-tight text-balance wrap-anywhere sm:text-[2rem]">
+            {title}
+          </h1>
           {badge}
           {actions}
         </div>
-        <h1 data-page-title className="mt-1 text-[1.65rem] leading-[1.15] font-semibold tracking-tight text-balance wrap-anywhere sm:text-[2rem]">
-          {title}
-        </h1>
       </RaceMedia>
       {subtitle ? <div className="mt-4">{subtitle}</div> : null}
       {meta ? <div className="mt-4">{meta}</div> : null}

@@ -5,9 +5,10 @@ import { isLogoFile } from "@/lib/catalog/generic-media";
 import { cn } from "@/lib/utils";
 
 export function RaceMedia({
-  cover, icon, alt = "", compact = false, expandedControls, fallbackIcon, accentColor, children,
+  cover, coverBadge, icon, alt = "", compact = false, expandedControls, fallbackIcon, accentColor, children,
 }: {
   cover?: string | null;
+  coverBadge?: ReactNode;
   icon?: string | null;
   alt?: string;
   compact?: boolean;
@@ -54,17 +55,22 @@ export function RaceMedia({
             referrerPolicy="no-referrer"
             className={cn("block w-full bg-muted object-cover", compact ? "aspect-[2.55] max-h-44" : "aspect-[2.5] sm:aspect-[2.8]")}
             onLoad={({ currentTarget: img }) => {
+              // Keep riders near the foreground in the crop of 4:3 photos.
+              if (img.naturalWidth / img.naturalHeight <= 1.4) img.style.objectPosition = "50% 62%";
               if (img.naturalWidth < 200 || img.naturalHeight < 100) setFailedCover(cover);
-              const ratio = img.naturalWidth / img.naturalHeight;
-              if (ratio < 1.4 || ratio > 2.9) {
-                img.style.objectFit = "contain";
-                img.style.backgroundColor = "white";
-              }
             }}
             key={cover}
             onError={() => setFailedCover(cover)}
           />
           {logo}
+          {coverBadge && (
+            <span className={cn(
+              "absolute bottom-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-xs font-medium text-neutral-900 shadow-sm backdrop-blur-sm [&>svg]:size-3.5",
+              compact ? "right-4" : "right-3 sm:right-5 sm:bottom-5 sm:text-sm sm:[&>svg]:size-4",
+            )}>
+              {coverBadge}
+            </span>
+          )}
         </div>
       )}
       <div className={cn(
@@ -72,7 +78,14 @@ export function RaceMedia({
         compact && !showCover && (expandedControls ? "min-h-8 pr-22" : "min-h-7 pr-9"),
       )}>
         {!showCover && logo}
-        <div className="min-w-0 flex-1">{children}</div>
+        <div className="min-w-0 flex-1">
+          {!showCover && !compact && coverBadge && (
+            <span className="mb-1 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground [&>svg]:size-4">
+              {coverBadge}
+            </span>
+          )}
+          {children}
+        </div>
       </div>
     </div>
   );
