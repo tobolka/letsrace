@@ -7,6 +7,7 @@ import { formatFeeAmount, type EarlyBirdOffer } from "@/lib/early-bird";
 import { eventPagePath } from "@/lib/event-url";
 import { disciplineColor } from "@/lib/map-visuals";
 import { racePlace } from "@/lib/race-place";
+import { Badge } from "@/components/ui/badge";
 import { SaveRaceButton } from "@/components/race/save-race-button";
 
 const COPY: Record<
@@ -111,15 +112,12 @@ export function EarlyBirdRaceList({
               </Link>
               <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
                 {place ? <span className="truncate">{place}</span> : null}
-                <span
-                  className={
-                    urgent
-                      ? "inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-900 dark:bg-amber-950/60 dark:text-amber-200"
-                      : "inline-flex items-center rounded-full bg-muted px-2 py-0.5 font-medium text-foreground/80"
-                  }
+                <Badge
+                  variant={urgent ? "default" : "secondary"}
+                  className="px-2 py-0 text-[11px] font-medium"
                 >
                   {c.until(deadlineText)} · {urgency}
-                </span>
+                </Badge>
               </div>
             </div>
 
@@ -127,7 +125,7 @@ export function EarlyBirdRaceList({
               <div className="text-sm font-bold tabular-nums text-foreground sm:text-base">
                 {formatFeeAmount(offer.currentAmount, offer.currency, locale)}
               </div>
-              <div className="text-xs font-medium tabular-nums text-amber-700 dark:text-amber-400">
+              <div className="text-xs font-medium tabular-nums text-brand">
                 {offer.nextAmount != null
                   ? c.thenPrice(formatFeeAmount(offer.nextAmount, offer.currency, locale))
                   : c.thenHigher}

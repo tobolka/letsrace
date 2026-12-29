@@ -3,8 +3,11 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import type { Locale } from "@/lib/i18n/messages";
 
 const COPY: Record<
@@ -232,80 +235,84 @@ export function RaceReportDialog({
       </button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+        <DialogContent className="max-h-[90vh] overflow-y-auto overscroll-contain sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>{c.title}</DialogTitle>
           </DialogHeader>
-          <form onSubmit={onSubmit} className="space-y-4 text-sm">
-            <div>
-              <label className="mb-1 block font-medium">{c.noteLabel}</label>
-              <textarea
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                placeholder={c.notePlaceholder}
-                rows={3}
-                maxLength={3000}
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-ring"
-              />
-            </div>
+          <form onSubmit={onSubmit}>
+            <FieldGroup className="gap-4">
+              <Field>
+                <FieldLabel htmlFor="race-report-note">{c.noteLabel}</FieldLabel>
+                <Textarea
+                  id="race-report-note"
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  placeholder={c.notePlaceholder}
+                  rows={3}
+                  maxLength={3000}
+                />
+              </Field>
 
-            <div>
-              <label className="mb-1 block font-medium">{c.webLabel}</label>
-              <Input type="url" value={websiteUrl} onChange={(e) => setWebsiteUrl(e.target.value)} placeholder="https://" />
-            </div>
+              <Field>
+                <FieldLabel htmlFor="race-report-web">{c.webLabel}</FieldLabel>
+                <Input id="race-report-web" type="url" value={websiteUrl} onChange={(e) => setWebsiteUrl(e.target.value)} placeholder="https://" />
+              </Field>
 
-            <details className="rounded-lg border border-border/80 bg-surface/50 p-3">
-              <summary className="cursor-pointer font-medium select-none">{c.organiserSummary}</summary>
-              <div className="mt-3 space-y-3">
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="mb-1 block text-xs text-muted-foreground">{c.startDate}</label>
-                    <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+              <details className="rounded-lg border border-border/80 bg-surface/50 p-3">
+                <summary className="cursor-pointer text-sm font-medium select-none">{c.organiserSummary}</summary>
+                <FieldGroup className="mt-3 gap-3">
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field>
+                      <FieldLabel htmlFor="race-report-start" className="text-xs text-muted-foreground">{c.startDate}</FieldLabel>
+                      <Input id="race-report-start" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+                    </Field>
+                    <Field>
+                      <FieldLabel htmlFor="race-report-end" className="text-xs text-muted-foreground">{c.endDate}</FieldLabel>
+                      <Input id="race-report-end" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+                    </Field>
                   </div>
-                  <div>
-                    <label className="mb-1 block text-xs text-muted-foreground">{c.endDate}</label>
-                    <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field>
+                      <FieldLabel htmlFor="race-report-reg-open" className="text-xs text-muted-foreground">{c.regOpens}</FieldLabel>
+                      <Input id="race-report-reg-open" type="date" value={regOpens} onChange={(e) => setRegOpens(e.target.value)} />
+                    </Field>
+                    <Field>
+                      <FieldLabel htmlFor="race-report-reg-close" className="text-xs text-muted-foreground">{c.regCloses}</FieldLabel>
+                      <Input id="race-report-reg-close" type="date" value={regCloses} onChange={(e) => setRegCloses(e.target.value)} />
+                    </Field>
                   </div>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="mb-1 block text-xs text-muted-foreground">{c.regOpens}</label>
-                    <Input type="date" value={regOpens} onChange={(e) => setRegOpens(e.target.value)} />
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field>
+                      <FieldLabel htmlFor="race-report-time" className="text-xs text-muted-foreground">{c.startTime}</FieldLabel>
+                      <Input id="race-report-time" type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
+                    </Field>
+                    <Field>
+                      <FieldLabel htmlFor="race-report-fee" className="text-xs text-muted-foreground">{c.fee}</FieldLabel>
+                      <Input id="race-report-fee" value={fee} onChange={(e) => setFee(e.target.value)} placeholder="500 Kč" />
+                    </Field>
                   </div>
-                  <div>
-                    <label className="mb-1 block text-xs text-muted-foreground">{c.regCloses}</label>
-                    <Input type="date" value={regCloses} onChange={(e) => setRegCloses(e.target.value)} />
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="mb-1 block text-xs text-muted-foreground">{c.startTime}</label>
-                    <Input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs text-muted-foreground">{c.fee}</label>
-                    <Input value={fee} onChange={(e) => setFee(e.target.value)} placeholder="500 Kč" />
-                  </div>
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs text-muted-foreground">{c.routes}</label>
-                  <Input value={routes} onChange={(e) => setRoutes(e.target.value)} placeholder={c.routesPlaceholder} />
-                </div>
-                <label className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" checked={cancelled} onChange={(e) => setCancelled(e.target.checked)} className="size-4 rounded" />
-                  <span>{c.cancelled}</span>
-                </label>
-              </div>
-            </details>
+                  <Field>
+                    <FieldLabel htmlFor="race-report-routes" className="text-xs text-muted-foreground">{c.routes}</FieldLabel>
+                    <Input id="race-report-routes" value={routes} onChange={(e) => setRoutes(e.target.value)} placeholder={c.routesPlaceholder} />
+                  </Field>
+                  <label className="flex items-center gap-2 text-sm">
+                    <Checkbox checked={cancelled} onCheckedChange={(v) => setCancelled(v === true)} />
+                    <span>{c.cancelled}</span>
+                  </label>
+                </FieldGroup>
+              </details>
 
-            <div>
-              <label className="mb-1 block font-medium">{c.emailLabel}</label>
-              <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" />
-            </div>
+              <Field>
+                <FieldLabel htmlFor="race-report-email">{c.emailLabel}</FieldLabel>
+                <Input id="race-report-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" autoComplete="email" />
+              </Field>
 
-            <Button type="submit" disabled={busy} className="w-full">
-              {busy ? c.sending : c.submit}
-            </Button>
+              <DialogFooter>
+                <Button type="submit" disabled={busy} aria-busy={busy}>
+                  {busy ? c.sending : c.submit}
+                </Button>
+              </DialogFooter>
+            </FieldGroup>
           </form>
         </DialogContent>
       </Dialog>

@@ -1,6 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { Segmented, SegmentedItem } from "@/components/ui/segmented";
+import { Textarea } from "@/components/ui/textarea";
 import {
   readRaceNote,
   readRaceStatus,
@@ -152,36 +154,32 @@ export function RacePlanNoteCard({
   return (
     <div
       className={cn(
-        "rounded-xl border border-amber-200/80 bg-amber-50/70 dark:border-amber-900/50 dark:bg-amber-950/20",
-        compact ? "p-2.5" : "mt-5 p-3.5",
+        "rounded-xl border transition-colors",
+        showNote
+          ? "border-amber-200/80 bg-amber-50/55 dark:border-amber-900/40 dark:bg-amber-950/20"
+          : "border-border bg-card",
+        compact ? "p-2.5" : "mt-4 p-3",
       )}
     >
-      <div className="grid grid-cols-4 gap-1 rounded-lg border border-border/80 bg-background p-1">
-        {STATUSES.map((st) => {
-          const active = activeStatus === st;
-          return (
-            <button
-              key={st}
-              type="button"
-              aria-pressed={active}
-              onClick={() => void pickStatus(st)}
-              className={cn(
-                "truncate rounded-md font-medium transition-colors",
-                compact ? "px-1.5 py-1 text-xs" : "px-2.5 py-1.5 text-sm",
-                active
-                  ? "bg-foreground text-background shadow-xs"
-                  : "text-foreground/75 hover:bg-muted hover:text-foreground",
-              )}
-            >
-              {c[st]}
-            </button>
-          );
-        })}
-      </div>
+      <Segmented
+        value={activeStatus}
+        onValueChange={(v) => void pickStatus(v as CardStatus)}
+        className="w-full"
+      >
+        {STATUSES.map((st) => (
+          <SegmentedItem
+            key={st}
+            value={st}
+            className={compact ? "px-1.5 text-xs" : undefined}
+          >
+            {c[st]}
+          </SegmentedItem>
+        ))}
+      </Segmented>
 
       {showNote ? (
         <>
-          <textarea
+          <Textarea
             value={note}
             onChange={(e) => setRaceNote(eventId, e.target.value)}
             rows={compact ? 2 : 3}
@@ -189,8 +187,8 @@ export function RacePlanNoteCard({
             placeholder={c.placeholder}
             aria-label={c.placeholder}
             className={cn(
-              "w-full resize-y rounded-lg border border-border/80 bg-background text-foreground placeholder:text-muted-foreground focus:border-foreground focus:outline-none",
-              compact ? "mt-2 px-2.5 py-1.5 text-xs" : "mt-2.5 px-3 py-2 text-sm",
+              "bg-background",
+              compact ? "mt-2 min-h-[58px] text-xs" : "mt-2.5 min-h-[76px] text-sm",
             )}
           />
           <p className="mt-1.5 text-[11px] text-muted-foreground">
