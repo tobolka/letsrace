@@ -170,7 +170,6 @@ async function Series({ locale, slug }: { locale: Locale; slug: string }) {
             coverBadge={<><Trophy aria-hidden />{t.seriesFilter}</>}
             iconUrl={data.series.iconUrl}
             accentColor={disciplineColor(data.series.disciplines.length ? data.series.disciplines : (data.events[0]?.disciplines ?? []))}
-            fallbackIcon={<Trophy className="size-7 text-muted-foreground" aria-hidden />}
             title={data.series.name}
             badge={
               data.series.organizerVerified ? (

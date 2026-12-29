@@ -11,7 +11,7 @@ const DRAG_MARGIN = 12;
 
 /** The card's own size, kept by the browser: someone who stretched it wants it stretched. */
 const SIZE_KEY = "letsrace:race-card-size";
-const MIN_W = 320;
+const MIN_W = 300;
 const MAX_W = 720;
 const MIN_H = 280;
 /** How near the map's side the pointer must come for the card to snap to it. */

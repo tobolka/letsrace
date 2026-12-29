@@ -23,7 +23,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
     items: {
       cs: [
         "I bez přihlášení můžeš měnit účast přímo v seznamu a tabulce svého plánu a prohlížet si závody v kalendáři.",
-        "Na mapě i na stránkách závodů a seriálů teď vidíš fotku přes celou šířku a logo, pokud jsou k dispozici.",
+        "Na mapě i na stránkách závodů a seriálů má teď hlavička jednotnou výšku s fotkou nebo barevným přechodem podle disciplíny a logem.",
         "Při první návštěvě si můžeš na mapě rovnou vybrat disciplíny a kategorie.",
         "Přibyl přehled závodů, kterým brzy zdraží startovné, a pokud máš takový závod ve svém plánu, pošleme ti 3 dny před zdražením upozornění e-mailem.",
         "Závody si teď můžeš ukládat do svého plánu i bez přihlášení – zůstanou v tomto prohlížeči a po přihlášení se přenesou do účtu i s e-mailovým hlídáním změn.",
@@ -34,7 +34,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
       ],
       en: [
         "Even without signing in, you can update your attendance in the list or table and view saved races on the calendar.",
-        "Map cards, race pages and series pages now show a full-width photo and logo when available.",
+        "Map cards, race pages and series pages now share a full-width header with a photo or discipline color gradient and logo when available.",
         "On your first visit, you can filter the map by discipline and age group.",
         "A new Early-bird page lists races whose entry fee is about to rise, and saved races in your plan now send an email reminder 3 days before the price goes up.",
         "You can now save races to your plan without signing in — they stay in this browser and move to your account with email change alerts whenever you sign in.",

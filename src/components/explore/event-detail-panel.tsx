@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Bike, ChevronUp, X } from "lucide-react";
+import { ChevronUp, X } from "lucide-react";
 import type { EventListItem } from "@/lib/events";
 import { messagesFor } from "@/lib/i18n/messages";
+import { disciplineColor } from "@/lib/map-visuals";
 import { RaceMedia } from "@/components/race/race-media";
 import { useFullRace } from "./race-more-details";
 import { Button } from "@/components/ui/button";
@@ -208,10 +209,9 @@ export function EventDetailPanel({
         <div ref={heading} data-slot="card-header" className={cn("pt-4 pb-3", grab)} {...headerProps}>
           <RaceMedia
             compact
-            expandedControls={!!onExpand}
-            coverBadge={<><Bike aria-hidden />{t.colName}</>}
             cover={event.ogImageUrl ?? full?.ogImageUrl ?? event.series?.ogImageUrl}
             icon={event.iconUrl ?? full?.iconUrl ?? event.series?.iconUrl}
+            accentColor={disciplineColor(event.disciplines)}
           >
             <CardTitle id="race-detail-title" className="text-[19px] leading-tight font-semibold tracking-tight text-pretty wrap-anywhere">
               {event.name}

@@ -2,12 +2,12 @@
 
 import { useRef, useState, useSyncExternalStore } from "react";
 
-/** A little narrower than it was, so the race card beside it can be wider. */
-export const DEFAULT_PANEL_W = 360;
-const MIN_PANEL_W = 320;
+/** Narrow enough that the list and the race card together leave room for the map on a 14" laptop. */
+export const DEFAULT_PANEL_W = 320;
+const MIN_PANEL_W = 288;
 const MAX_PANEL_W = 560;
 /** The race card floating over the map, beside the panel. */
-export const RACE_CARD_W = 384;
+export const RACE_CARD_W = 340;
 /** How long the panel takes to slide in or out; the map waits for it. */
 export const PANEL_SLIDE_MS = 240;
 const COLLAPSED_KEY = "letsrace:map-list-collapsed";

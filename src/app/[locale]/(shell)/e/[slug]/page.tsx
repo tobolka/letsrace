@@ -26,7 +26,7 @@ import { czRegionName, matchCzRegion } from "@/lib/geo/cz-hubs";
 import { fill, raceCopy, raceDescription, raceSummary, raceTitle, unshout } from "@/lib/seo-race-copy";
 import { RaceLinkList } from "@/components/seo/race-link-list";
 import { BrowseHeader } from "@/components/browse/browse-ui";
-import { disciplineColor, disciplineIcon, DISCIPLINE_FAMILY_ICONS } from "@/lib/map-visuals";
+import { disciplineColor } from "@/lib/map-visuals";
 import { browseCrumbs, browsePlace } from "@/lib/browse-trail";
 import { disciplineLeaves as disciplineLeavesOf, isHubDiscipline, listQualifyingHubs, type HubDiscipline } from "@/lib/discipline-hubs";
 import { dateFnsLocale } from "@/lib/i18n/dates";
@@ -256,20 +256,13 @@ async function Race({ locale, event }: { locale: Locale; event: EventListItem })
       />
       <div className="bg-surface">
         <div className="relative mx-auto max-w-3xl px-4 pb-6 pt-1 sm:px-6 sm:pt-4">
-          {(() => {
-            const accent = disciplineColor(event.disciplines);
-            const glyph = DISCIPLINE_FAMILY_ICONS[disciplineIcon(event.disciplines)];
-            return (
-              <ProfileHero
-                coverUrl={event.ogImageUrl ?? event.series?.ogImageUrl}
-                coverAlt={unshout(event.name)}
-                coverBadge={<><Bike aria-hidden />{t.colName}</>}
-                iconUrl={event.iconUrl ?? event.series?.iconUrl}
-                accentColor={accent}
-                fallbackIcon={glyph ? (
-                  <span aria-hidden className="size-7 sm:size-9" style={{ backgroundColor: accent, mask: `url(${glyph}) center / contain no-repeat` }} />
-                ) : <Bike className="size-7" style={{ color: accent }} aria-hidden />}
-                title={unshout(event.name)}
+          <ProfileHero
+            coverUrl={event.ogImageUrl ?? event.series?.ogImageUrl}
+            coverAlt={unshout(event.name)}
+            coverBadge={<><Bike aria-hidden />{t.colName}</>}
+            iconUrl={event.iconUrl ?? event.series?.iconUrl}
+            accentColor={disciplineColor(event.disciplines)}
+            title={unshout(event.name)}
                 badge={
                   event.organizerVerified ? (
                     <span title={oc.badgeHelp} aria-label={oc.badge}>
@@ -346,8 +339,6 @@ async function Race({ locale, event }: { locale: Locale; event: EventListItem })
                   </div>
                 }
               />
-            );
-          })()}
         </div>
       </div>
 

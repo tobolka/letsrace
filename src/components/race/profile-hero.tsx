@@ -10,7 +10,6 @@ export function ProfileHero({
   coverAlt,
   coverBadge,
   iconUrl,
-  fallbackIcon,
   accentColor,
   title,
   badge,
@@ -23,8 +22,7 @@ export function ProfileHero({
   coverAlt: string;
   coverBadge: ReactNode;
   iconUrl?: string | null;
-  fallbackIcon: ReactNode;
-  /** Tint for the fallback icon. */
+  /** Discipline color for the fallback banner gradient. */
   accentColor?: string;
   title: ReactNode;
   /** Optional inline badge (e.g. verified organiser shield) right after the title. */
@@ -36,7 +34,7 @@ export function ProfileHero({
 }) {
   return (
     <header className={cn("browse-intro", className)}>
-      <RaceMedia cover={coverUrl} coverBadge={coverBadge} icon={iconUrl} alt={coverAlt} fallbackIcon={fallbackIcon} accentColor={accentColor}>
+      <RaceMedia cover={coverUrl} coverBadge={coverBadge} icon={iconUrl} alt={coverAlt} accentColor={accentColor}>
         <div className="flex items-center gap-2">
           <h1 data-page-title className="min-w-0 text-[1.65rem] leading-[1.15] font-semibold tracking-tight text-balance wrap-anywhere sm:text-[2rem]">
             {title}
