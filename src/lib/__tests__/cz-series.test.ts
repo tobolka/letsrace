@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   enduroSerieParsedEvent,
+  isSalHostUrl,
   parseCzechDateRange,
   parseEnduroSerieCalendar,
   parsePoharMtbTable,
@@ -12,6 +13,7 @@ import {
   salPracticalDetails,
   spacParsedEvent,
 } from "@/lib/catalog/cz-series";
+import { fetchPublic } from "@/lib/http/safe-url";
 import { quoteStatesDate } from "@/lib/catalog/quoted-date";
 import { practicalDetailsSchema } from "@/lib/practical-details";
 
@@ -115,5 +117,36 @@ describe("Czech series readers (SAL, Pohár MTB, Enduro Série, SPAC)", () => {
     const ev = spacParsedEvent(rows[0]!);
     expect(ev.discipline).toEqual(["hill_climb"]);
     expect(quoteStatesDate(ev.evidence!.quote, "2027-09-18")).toBe(true);
+  });
+
+  it("restricts SAL detail links to https://amaterskaliga.cz and blocks private/redirect SSRF targets", async () => {
+    expect(isSalHostUrl("https://www.amaterskaliga.cz/zavody/2027/bilinska-casovka-skfb")).toBe(true);
+    expect(isSalHostUrl("https://amaterskaliga.cz/zavody/2027/bilinska-casovka-skfb")).toBe(true);
+    expect(isSalHostUrl("http://127.0.0.1/zavody/2027/ssrf")).toBe(false);
+    expect(isSalHostUrl("https://evil.example/zavody/2027/ssrf")).toBe(false);
+
+    const maliciousList = `<table>
+      <tr><td>17.04.2027</td><td><a href="http://127.0.0.1:8080/zavody/2027/loopback">Loopback</a></td></tr>
+      <tr><td>18.04.2027</td><td><a href="http://169.254.169.254/zavody/2027/meta">Metadata</a></td></tr>
+      <tr><td>19.04.2027</td><td><a href="https://evil.example/zavody/2027/offhost">Offhost</a></td></tr>
+      <tr><td>20.04.2027</td><td><a href="/zavody/2027/valid-race">Valid Race</a></td></tr>
+    </table>`;
+    const rows = parseSalList(maliciousList, "https://www.amaterskaliga.cz/zavody/2027");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.url).toBe("https://www.amaterskaliga.cz/zavody/2027/valid-race");
+
+    await expect(fetchPublic("http://127.0.0.1/zavody/2027/ssrf")).rejects.toThrow();
+    await expect(fetchPublic("http://169.254.169.254/latest/meta-data/")).rejects.toThrow();
+
+    const origFetch = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, {
+      status: 302,
+      headers: { location: "http://127.0.0.1/internal" },
+    })));
+    try {
+      await expect(fetchPublic("https://93.184.216.34/zavody/2027/redirect")).rejects.toThrow();
+    } finally {
+      vi.stubGlobal("fetch", origFetch);
+    }
   });
 });

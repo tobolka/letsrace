@@ -93,6 +93,16 @@ export type SalDetail = {
   rawRowText: string;
 };
 
+export function isSalHostUrl(url: string): boolean {
+  try {
+    const u = new URL(url);
+    const host = u.hostname.toLowerCase();
+    return u.protocol === "https:" && (host === "amaterskaliga.cz" || host === "www.amaterskaliga.cz");
+  } catch {
+    return false;
+  }
+}
+
 export function parseSalList(html: string, listUrl: string): SalListRow[] {
   const $ = load(html);
   const out: SalListRow[] = [];
@@ -104,7 +114,7 @@ export function parseSalList(html: string, listUrl: string): SalListRow[] {
     if (!date) return;
     const link = $(tr).find('a[href*="/zavody/"]').first();
     const href = resolveUrl(link.attr("href"), listUrl);
-    if (!href) return;
+    if (!href || !isSalHostUrl(href)) return;
     const slugMatch = href.match(/\/zavody\/(20\d{2}\/[^/?#]+)/i);
     if (!slugMatch) return;
     const slug = slugMatch[1]!.toLowerCase();

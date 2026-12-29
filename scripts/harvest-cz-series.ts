@@ -10,6 +10,7 @@
  */
 import {
   enduroSerieParsedEvent,
+  isSalHostUrl,
   parseEnduroSerieCalendar,
   parsePoharMtbTable,
   parseSalDetail,
@@ -20,6 +21,7 @@ import {
   salPracticalDetails,
   spacParsedEvent,
 } from "../src/lib/catalog/cz-series";
+import { fetchPublic } from "../src/lib/http/safe-url";
 import { differentInstalment } from "../src/lib/catalog/merge-duplicates";
 import { assessDuplicate, nameSimilarity } from "../src/lib/dedup";
 import type { ParsedEvent } from "../src/lib/domain";
@@ -36,7 +38,7 @@ import {
 const HDR = { "user-agent": "Mozilla/5.0 (compatible; LetsRace race calendar)" };
 
 async function fetchHtml(url: string): Promise<string | null> {
-  const res = await fetch(url, { headers: HDR, signal: AbortSignal.timeout(15_000) }).catch(() => null);
+  const res = await fetchPublic(url, { headers: HDR, signal: AbortSignal.timeout(15_000) }).catch(() => null);
   if (!res?.ok) return null;
   return await res.text();
 }
@@ -178,7 +180,7 @@ async function main() {
     if (!listHtml) continue;
     const listText = pageAsText(listHtml, listUrl).text;
     for (const row of parseSalList(listHtml, listUrl)) {
-      if (row.startDate < today) continue;
+      if (row.startDate < today || !isSalHostUrl(row.url)) continue;
       const detHtml = await fetchHtml(row.url);
       const detail = detHtml ? parseSalDetail(detHtml, row.url) : null;
       const ev = salParsedEvent(row, detail);
