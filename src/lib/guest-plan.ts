@@ -143,6 +143,8 @@ export function setRaceNote(eventId: string, note: string) {
   safeWriteJson(RACE_NOTES_KEY, all);
   if (cachedPlan.some((e) => e.eventId === eventId)) {
     writePlanList(cachedPlan.map((e) => (e.eventId === eventId ? { ...e, note: trimmed } : e)));
+  } else {
+    emit();
   }
 }
 
@@ -152,12 +154,15 @@ export function readRaceStatus(eventId: string): GuestRaceStatus | null {
   return v === "maybe" || v === "going" || v === "registered" ? v : null;
 }
 
-export function setRaceStatus(eventId: string, status: GuestRaceStatus) {
+export function setRaceStatus(eventId: string, status: GuestRaceStatus | null) {
   const all = safeReadJson<Record<string, GuestRaceStatus>>(RACE_STATUS_KEY, {});
-  all[eventId] = status;
+  if (status) all[eventId] = status;
+  else delete all[eventId];
   safeWriteJson(RACE_STATUS_KEY, all);
-  if (cachedPlan.some((e) => e.eventId === eventId)) {
+  if (status && cachedPlan.some((e) => e.eventId === eventId)) {
     writePlanList(cachedPlan.map((e) => (e.eventId === eventId ? { ...e, status } : e)));
+  } else {
+    emit();
   }
 }
 

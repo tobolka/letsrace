@@ -12,6 +12,7 @@ import { useRiders } from "@/lib/riders";
 import { RaceWeather, RaceWeatherTab } from "@/components/race/race-weather";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RaceActions } from "@/components/race/race-actions";
+import { RacePlanNoteCard } from "@/components/race/race-plan-note-card";
 import { Button } from "@/components/ui/button";
 import type { EventListItem } from "@/lib/events";
 import { formatRaceDateLong } from "@/lib/i18n/dates";
@@ -208,6 +209,16 @@ export function EmbeddedBody({
         directionsUrl={driveUrl}
         mapHref={onMap ? mapHref : ""}
         carryFilters
+      />
+      <RacePlanNoteCard
+        eventId={event.id}
+        raceName={event.name}
+        slug={event.slug}
+        startDate={event.startDate}
+        place={placeLabel || null}
+        locale={asLocale(locale)}
+        onlyWhenSaved
+        compact
       />
       <CardRiderLine event={event} locale={locale} />
       {event.status === "cancelled" ? null : <SameDayNote race={event} locale={locale} />}
