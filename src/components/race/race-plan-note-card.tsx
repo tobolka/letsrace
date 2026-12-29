@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { Segmented, SegmentedItem } from "@/components/ui/segmented";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import {
   readRaceNote,
@@ -31,8 +31,6 @@ const COPY: Record<
     going: string;
     registered: string;
     placeholder: string;
-    savedLocal: string;
-    savedAccount: string;
   }
 > = {
   cs: {
@@ -41,8 +39,6 @@ const COPY: Record<
     going: "Jedu",
     registered: "Přihlášeno",
     placeholder: "Poznámka: ubytování, odvoz, cílový čas…",
-    savedLocal: "Uloženo v tomto prohlížeči",
-    savedAccount: "Poznámka uložena v tomto prohlížeči",
   },
   en: {
     none: "Not going",
@@ -50,8 +46,6 @@ const COPY: Record<
     going: "Going",
     registered: "Entered",
     placeholder: "Note: accommodation, transport, target time…",
-    savedLocal: "Saved in this browser",
-    savedAccount: "Note saved in this browser",
   },
   sk: {
     none: "Nejdem",
@@ -59,8 +53,6 @@ const COPY: Record<
     going: "Idem",
     registered: "Prihlásený",
     placeholder: "Poznámka: ubytovanie, odvoz, cieľový čas…",
-    savedLocal: "Uložené v tomto prehliadači",
-    savedAccount: "Poznámka uložená v tomto prehliadači",
   },
   pl: {
     none: "Nie jadę",
@@ -68,8 +60,6 @@ const COPY: Record<
     going: "Jadę",
     registered: "Zapisany",
     placeholder: "Notatka: nocleg, dojazd, cel czasowy…",
-    savedLocal: "Zapisano w tej przeglądarce",
-    savedAccount: "Notatka zapisana w tej przeglądarce",
   },
   de: {
     none: "Nicht dabei",
@@ -77,8 +67,6 @@ const COPY: Record<
     going: "Bin dabei",
     registered: "Gemeldet",
     placeholder: "Notiz: Unterkunft, Anreise, Zielzeit…",
-    savedLocal: "In diesem Browser gespeichert",
-    savedAccount: "Notiz in diesem Browser gespeichert",
   },
 };
 
@@ -161,40 +149,33 @@ export function RacePlanNoteCard({
         compact ? "p-2.5" : "mt-4 p-3",
       )}
     >
-      <Segmented
-        value={activeStatus}
-        onValueChange={(v) => void pickStatus(v as CardStatus)}
-        className="w-full"
-      >
-        {STATUSES.map((st) => (
-          <SegmentedItem
-            key={st}
-            value={st}
-            className={compact ? "px-1.5 text-xs" : undefined}
-          >
-            {c[st]}
-          </SegmentedItem>
-        ))}
-      </Segmented>
+      <Tabs value={activeStatus} onValueChange={(v) => void pickStatus(v as CardStatus)}>
+        <TabsList className="w-full">
+          {STATUSES.map((st) => (
+            <TabsTrigger
+              key={st}
+              value={st}
+              className={compact ? "px-1.5 text-xs" : undefined}
+            >
+              {c[st]}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
 
       {showNote ? (
-        <>
-          <Textarea
-            value={note}
-            onChange={(e) => setRaceNote(eventId, e.target.value)}
-            rows={compact ? 2 : 3}
-            maxLength={1000}
-            placeholder={c.placeholder}
-            aria-label={c.placeholder}
-            className={cn(
-              "bg-background",
-              compact ? "mt-2 min-h-[58px] text-xs" : "mt-2.5 min-h-[76px] text-sm",
-            )}
-          />
-          <p className="mt-1.5 text-[11px] text-muted-foreground">
-            {authed ? c.savedAccount : c.savedLocal}
-          </p>
-        </>
+        <Textarea
+          value={note}
+          onChange={(e) => setRaceNote(eventId, e.target.value)}
+          rows={compact ? 2 : 3}
+          maxLength={1000}
+          placeholder={c.placeholder}
+          aria-label={c.placeholder}
+          className={cn(
+            "bg-background",
+            compact ? "mt-2 min-h-[58px] text-xs" : "mt-2.5 min-h-[76px] text-sm",
+          )}
+        />
       ) : null}
     </div>
   );
