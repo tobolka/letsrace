@@ -12,11 +12,10 @@ import { cn } from "@/lib/utils";
 
 export type WelcomeFilterSelection = {
   disciplines: string[];
-  levels: string[];
   categories: string[];
 };
 
-type LevelChoiceId = "amateur" | "kids_youth" | "elite";
+type AudienceChoiceId = "amateur" | "kids_youth" | "elite";
 
 const DISCIPLINE_OPTIONS = [
   { id: "road", color: disciplineColor(["road"]) },
@@ -31,7 +30,7 @@ const COPY: Record<
     filterHint: string;
     showFiltered: (n: number) => string;
     disciplines: Record<(typeof DISCIPLINE_OPTIONS)[number]["id"], string>;
-    levels: Record<LevelChoiceId, string>;
+    levels: Record<AudienceChoiceId, string>;
   }
 > = {
   cs: {
@@ -101,25 +100,24 @@ export function WelcomeCard({
   const seen = useSyncExternalStore(subscribeWelcome, readWelcomeSeen, () => false);
 
   const [disciplines, setDisciplines] = useState<string[]>([]);
-  const [levelChoices, setLevelChoices] = useState<LevelChoiceId[]>([]);
+  const [audienceChoices, setAudienceChoices] = useState<AudienceChoiceId[]>([]);
 
   useEffect(() => {
     if (seen) document.documentElement.dataset.welcomeSeen = "1";
   }, [seen]);
 
   const selection = useMemo<WelcomeFilterSelection>(() => {
-    const levels: string[] = [];
     const categories: string[] = [];
-    for (const ch of levelChoices) {
+    for (const ch of audienceChoices) {
       if (ch === "kids_youth") categories.push("kids", "youth");
-      else levels.push(ch);
+      else if (ch === "elite") categories.push("elite", "u23");
+      else categories.push("amateur");
     }
-    return { disciplines, levels, categories };
-  }, [disciplines, levelChoices]);
+    return { disciplines, categories };
+  }, [disciplines, audienceChoices]);
 
   const hasFilters =
     selection.disciplines.length > 0 ||
-    selection.levels.length > 0 ||
     selection.categories.length > 0;
 
   const matchCount = useMemo(() => {
@@ -128,16 +126,8 @@ export function WelcomeCard({
       if (selection.disciplines.length > 0 && !matchesDisciplineFilter(ev.disciplines, selection.disciplines)) {
         return false;
       }
-      if (selection.levels.length > 0 || selection.categories.length > 0) {
-        const levelHit =
-          selection.levels.length > 0 &&
-          (selection.levels.includes(ev.level) ||
-            (selection.levels.includes("amateur") &&
-              (ev.competitionType === "amateur" || ageCategoryMatch(ev, ["amateur"]) === "match")));
-        const catHit =
-          selection.categories.length > 0 &&
-          ageCategoryMatch(ev, selection.categories) === "match";
-        if (!levelHit && !catHit) return false;
+      if (selection.categories.length > 0 && !ageCategoryMatch(ev, selection.categories)) {
+        return false;
       }
       return true;
     }).length;
@@ -222,13 +212,13 @@ export function WelcomeCard({
           </div>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {(["amateur", "kids_youth", "elite"] as const).map((id) => {
-              const active = levelChoices.includes(id);
+              const active = audienceChoices.includes(id);
               return (
                 <button
                   key={id}
                   type="button"
                   aria-pressed={active}
-                  onClick={() => setLevelChoices((prev) => toggleIn(prev, id))}
+                  onClick={() => setAudienceChoices((prev) => toggleIn(prev, id))}
                   className={cn(
                     "rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
                     active
