@@ -115,3 +115,16 @@ describe("cyklokalendar.cz reader", () => {
     expect(pd.parking?.value.note).toBe("Parkoviště u stadionu");
   });
 });
+
+it("uses a unique official federation detail when the primary URL points back to Cyklokalendar", () => {
+  const url = "https://www.czechcyclingfederation.com/events/skoda-cup/";
+  const race = {
+    ...sampleRace,
+    url: cyklokalendarWebUrl(sampleRace.slug),
+    sources: [{ id: "cup", url }, { id: "index", url: "https://www.czechcyclingfederation.com/events/" }],
+  };
+  expect(cyklokalendarParsedEvent(race)?.websiteUrl).toBe(url);
+  expect(cyklokalendarParsedEvent({ ...race, sources: [...race.sources, {
+    id: "other", url: "https://www.czechcyclingfederation.com/events/other/",
+  }] })?.websiteUrl).toBeUndefined();
+});

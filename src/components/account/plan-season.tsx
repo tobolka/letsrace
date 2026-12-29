@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { CalendarDays, CalendarOff, History, List, MapPinned, Sheet, Undo2 } from "lucide-react";
-import { PlanAgenda } from "@/components/account/plan-agenda";
+import { GuestAgenda, PlanAgenda } from "@/components/account/plan-agenda";
 import { PlanMonthView } from "@/components/account/plan-month-view";
 import { PlanFeedSubscribe } from "@/components/account/plan-feed-subscribe";
 import { MonthToolbar } from "@/components/calendar/month-calendar";
@@ -43,6 +43,7 @@ export function PlanSeason({
   locale,
   plans,
   past,
+  guestStatuses,
   members,
   busyWeekdays,
   blocked,
@@ -59,6 +60,7 @@ export function PlanSeason({
   /** Every race in the plan, past and future — both views show both. */
   plans: EventPlan[];
   past: EventPlan[];
+  guestStatuses?: Record<string, React.ReactNode>;
   members: PlannerMember[];
   busyWeekdays: number[];
   blocked: Record<string, BlockedDay>;
@@ -80,7 +82,9 @@ export function PlanSeason({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {view === "list" ? (
+      {view === "list" && guestStatuses ? (
+        <GuestAgenda locale={locale} plans={plans} statuses={guestStatuses} notes={notes} />
+      ) : view === "list" ? (
         <>
           <PlanAgenda
             locale={locale}
@@ -130,13 +134,14 @@ export function PlanSeason({
         </>
       ) : (
         <PlanRaces
+          guestStatuses={guestStatuses}
           locale={locale}
           // Newest first in the history: the race you just rode is the one you
           // come to mark in.
           upcoming={view === "past" ? [...past].reverse() : upcoming}
           past={view === "past"}
           hasPast={past.length > 0}
-          notes={view === "past" ? undefined : notes}
+          notes={view === "past" && !guestStatuses ? undefined : notes}
           members={members}
           busyId={busyId}
           onStatusChange={onStatusChange}
@@ -244,15 +249,15 @@ export function PlanViewToggle({ locale }: { locale: string }) {
         value={view}
         onValueChange={(v) => void setView(v as (typeof VIEWS)[number])}
       >
-        <SegmentedItem value="upcoming" aria-label={t.planViewUpcoming}>
+        <SegmentedItem className="flex-auto" value="upcoming" aria-label={t.planViewUpcoming}>
           <List data-icon="inline-start" />
           <span className="max-sm:sr-only">{t.planViewUpcoming}</span>
         </SegmentedItem>
-        <SegmentedItem value="list" aria-label={t.planViewList}>
+        <SegmentedItem className="flex-auto" value="list" aria-label={t.planViewList}>
           <Sheet data-icon="inline-start" />
           <span className="max-sm:sr-only">{t.planViewList}</span>
         </SegmentedItem>
-        <SegmentedItem value="calendar" aria-label={t.planViewCalendar}>
+        <SegmentedItem className="flex-auto" value="calendar" aria-label={t.planViewCalendar}>
           <CalendarDays data-icon="inline-start" />
           <span className="max-sm:sr-only">{t.planViewCalendar}</span>
         </SegmentedItem>
@@ -263,7 +268,7 @@ export function PlanViewToggle({ locale }: { locale: string }) {
         value={view}
         onValueChange={(v) => void setView(v as (typeof VIEWS)[number])}
       >
-        <SegmentedItem value="past" aria-label={t.planViewPast}>
+        <SegmentedItem className="flex-auto" value="past" aria-label={t.planViewPast}>
           <History data-icon="inline-start" />
           <span className="max-sm:sr-only">{t.planViewPast}</span>
         </SegmentedItem>

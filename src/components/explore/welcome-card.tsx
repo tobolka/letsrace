@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { MapPin, Users, X } from "lucide-react";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { EventListItem } from "@/lib/events";
 import { asLocale, type Locale } from "@/lib/i18n/messages";
@@ -27,38 +27,32 @@ const DISCIPLINE_OPTIONS = [
 const COPY: Record<
   Locale,
   {
-    filterHint: string;
     showFiltered: (n: number) => string;
     disciplines: Record<(typeof DISCIPLINE_OPTIONS)[number]["id"], string>;
     levels: Record<AudienceChoiceId, string>;
   }
 > = {
   cs: {
-    filterHint: "Chceš si mapu rovnou vyfiltrovat?",
     showFiltered: (n) => `Ukázat závody (${n})`,
     disciplines: { road: "Silnice", mtb: "MTB", gravel: "Gravel", cyclocross: "Cyklokros" },
     levels: { amateur: "Hobby & amatér", kids_youth: "Děti a mládež", elite: "Elite" },
   },
   en: {
-    filterHint: "Filter the map right away:",
     showFiltered: (n) => `Show races (${n})`,
     disciplines: { road: "Road", mtb: "MTB", gravel: "Gravel", cyclocross: "Cyclocross" },
     levels: { amateur: "Amateur", kids_youth: "Kids & youth", elite: "Elite" },
   },
   sk: {
-    filterHint: "Chceš si mapu rovno vyfiltrovať?",
     showFiltered: (n) => `Ukázať preteky (${n})`,
     disciplines: { road: "Cesta", mtb: "MTB", gravel: "Gravel", cyclocross: "Cyklokros" },
     levels: { amateur: "Hobby & amatér", kids_youth: "Deti a mládež", elite: "Elite" },
   },
   pl: {
-    filterHint: "Odfiltruj mapę od razu:",
     showFiltered: (n) => `Pokaż wyścigi (${n})`,
     disciplines: { road: "Szosa", mtb: "MTB", gravel: "Gravel", cyclocross: "Przełaje" },
     levels: { amateur: "Amatorzy", kids_youth: "Dzieci i młodzież", elite: "Elita" },
   },
   de: {
-    filterHint: "Karte direkt filtern:",
     showFiltered: (n) => `Rennen zeigen (${n})`,
     disciplines: { road: "Straße", mtb: "MTB", gravel: "Gravel", cyclocross: "Cyclocross" },
     levels: { amateur: "Hobby & Amateur", kids_youth: "Kinder & Jugend", elite: "Elite" },
@@ -71,7 +65,7 @@ function toggleIn<T>(list: T[], value: T): T[] {
 
 /**
  * Compact, native Let's Race welcome card shown once on first visit:
- * editorial photo + short intro + optional 1-click discipline/level filter chips.
+ * editorial photo + short intro + optional 1-click discipline/age filter chips.
  *
  * Non-blocking and hidden on returning visits via `WELCOME_SEEN_BOOT_SCRIPT`
  * before React hydrates.
@@ -79,20 +73,22 @@ function toggleIn<T>(list: T[], value: T): T[] {
 export function WelcomeCard({
   messages,
   locale: rawLocale,
+  loading,
   events,
-  onSignIn,
   onApplyFilters,
 }: {
   messages: {
+    disciplines: string;
+    audience: string;
+    close: string;
     introTitle: string;
     introImageAlt: string;
     introBody: string;
-    introCta: string;
     introDismiss: string;
   };
   locale: string;
+  loading: boolean;
   events: EventListItem[];
-  onSignIn: () => void;
   onApplyFilters: (selection: WelcomeFilterSelection) => void;
 }) {
   const locale = asLocale(rawLocale);
@@ -148,7 +144,7 @@ export function WelcomeCard({
     <aside
       id="letsrace-welcome"
       aria-labelledby="letsrace-welcome-title"
-      className="pointer-events-auto fixed z-40 hidden overflow-hidden rounded-xl border bg-background/95 shadow-xl backdrop-blur md:bottom-6 md:right-6 md:block md:w-[22.5rem]"
+      className="pointer-events-auto fixed z-40 hidden max-h-[calc(100dvh-3rem)] overflow-y-auto overscroll-contain rounded-xl border bg-background shadow-lg md:right-6 md:bottom-6 md:block md:w-[23rem]"
     >
       <picture>
         <source type="image/avif" srcSet="/intro-race-v2.avif 1x, /intro-race-v2@2x.avif 2x" />
@@ -160,30 +156,30 @@ export function WelcomeCard({
           height={96}
           fetchPriority="high"
           decoding="async"
-          className="h-24 w-full object-cover outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
+          className="h-28 w-full object-cover outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
         />
       </picture>
       <Button
         type="button"
         variant="ghost"
         size="icon-sm"
-        aria-label={messages.introDismiss}
+        aria-label={messages.close}
         onClick={dismiss}
         className="absolute right-2 top-2 rounded-full bg-black/35 text-white [@media(hover:hover)_and_(pointer:fine)]:hover:bg-black/55 [@media(hover:hover)_and_(pointer:fine)]:hover:text-white"
       >
         <X />
       </Button>
 
-      <div className="p-4">
-        <p id="letsrace-welcome-title" className="text-sm font-semibold leading-snug text-balance">
+      <div className="p-5">
+        <p id="letsrace-welcome-title" className="text-xl leading-tight font-semibold tracking-tight text-balance">
           {messages.introTitle}
         </p>
-        <p className="mt-1 text-xs leading-relaxed text-pretty text-muted-foreground">
+        <p className="mt-1.5 text-sm leading-snug text-pretty text-muted-foreground">
           {messages.introBody}
         </p>
 
-        <div className="mt-3 border-t pt-3">
-          <p className="text-[11px] font-medium text-muted-foreground">{c.filterHint}</p>
+        <fieldset className="mt-5">
+          <legend className="text-xs font-medium">{messages.disciplines}</legend>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {DISCIPLINE_OPTIONS.map((opt) => {
               const active = disciplines.includes(opt.id);
@@ -194,7 +190,7 @@ export function WelcomeCard({
                   aria-pressed={active}
                   onClick={() => setDisciplines((prev) => toggleIn(prev, opt.id))}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
+                    "inline-flex items-center gap-1.5 min-h-8 rounded-lg border px-2 py-1 text-xs font-medium transition-colors",
                     active
                       ? "border-foreground bg-foreground text-background"
                       : "border-border bg-card text-foreground/85 hover:border-foreground/40",
@@ -203,14 +199,17 @@ export function WelcomeCard({
                   <span
                     aria-hidden="true"
                     className="size-2 rounded-full"
-                    style={{ backgroundColor: active ? "currentColor" : opt.color }}
+                    style={{ backgroundColor: opt.color }}
                   />
                   {c.disciplines[opt.id]}
                 </button>
               );
             })}
           </div>
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
+        </fieldset>
+        <fieldset className="mt-3.5">
+          <legend className="text-xs font-medium">{messages.audience}</legend>
+          <div className="mt-2 flex flex-wrap gap-1.5">
             {(["amateur", "kids_youth", "elite"] as const).map((id) => {
               const active = audienceChoices.includes(id);
               return (
@@ -220,7 +219,7 @@ export function WelcomeCard({
                   aria-pressed={active}
                   onClick={() => setAudienceChoices((prev) => toggleIn(prev, id))}
                   className={cn(
-                    "rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
+                    "min-h-8 rounded-lg border px-2 py-1 text-xs font-medium transition-colors",
                     active
                       ? "border-foreground bg-foreground text-background"
                       : "border-border bg-card text-foreground/85 hover:border-foreground/40",
@@ -231,30 +230,11 @@ export function WelcomeCard({
               );
             })}
           </div>
-        </div>
+        </fieldset>
 
-        <div className="mt-3.5 flex flex-wrap items-center gap-2">
-          {hasFilters ? (
-            <Button type="button" size="sm" onClick={applyAndDismiss}>
-              <MapPin /> {c.showFiltered(matchCount)}
-            </Button>
-          ) : (
-            <Button type="button" size="sm" onClick={dismiss}>
-              <MapPin /> {messages.introDismiss}
-            </Button>
-          )}
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            onClick={() => {
-              dismiss();
-              onSignIn();
-            }}
-          >
-            <Users /> {messages.introCta}
-          </Button>
-        </div>
+        <Button type="button" className="mt-5 w-full" onClick={applyAndDismiss}>
+          {hasFilters && !loading ? c.showFiltered(matchCount) : messages.introDismiss}
+        </Button>
       </div>
     </aside>
   );

@@ -95,7 +95,7 @@ export function EarlyBirdRaceList({
         return (
           <li
             key={event.id}
-            className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-accent/40 sm:gap-4"
+            className="flex items-center gap-2 px-3 py-3 sm:px-4 transition-colors hover:bg-accent/40 sm:gap-4"
           >
             <span
               aria-hidden
@@ -106,15 +106,15 @@ export function EarlyBirdRaceList({
             <div className="min-w-0 flex-1">
               <Link
                 href={eventPagePath(locale, event.slug)}
-                className="block truncate text-sm font-medium text-foreground underline-offset-4 hover:underline sm:text-[15px]"
+                className="block leading-snug wrap-anywhere text-sm font-medium text-foreground underline-offset-4 hover:underline sm:text-[15px]"
               >
                 {event.name}
               </Link>
               <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground tabular-nums">
                 <span>{[startText, place].filter(Boolean).join(" · ")}</span>
                 <Badge
-                  variant={urgent ? "default" : "secondary"}
-                  className="px-2 py-0 text-[11px] font-medium"
+                  variant="secondary"
+                  className={urgent ? "bg-brand/10 text-xs font-medium text-brand" : "text-xs font-medium"}
                 >
                   {c.until(deadlineText)} · {urgency}
                 </Badge>
@@ -122,7 +122,7 @@ export function EarlyBirdRaceList({
             </div>
 
             <div className="shrink-0 text-right">
-              <div className="text-sm font-bold tabular-nums text-foreground sm:text-base">
+              <div className="text-sm font-semibold tabular-nums text-foreground sm:text-base">
                 {formatFeeAmount(offer.currentAmount, offer.currency, locale)}
               </div>
               <div className="text-xs font-medium tabular-nums text-brand">

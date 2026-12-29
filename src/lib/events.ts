@@ -12,7 +12,7 @@ import {
   type Audience,
   type Discipline,
 } from "@/lib/domain";
-import { facebookPageUrl, publicRaceUrl, resolveEventOutboundUrls } from "@/lib/watcher/public-url";
+import { facebookPageUrl, isCyklokalendarUrl, publicRaceUrl, resolveEventOutboundUrls } from "@/lib/watcher/public-url";
 import {
   ageCategoryMatch,
   ageMatchRank,
@@ -689,7 +689,7 @@ async function timedPublicDetail(slug: string, prepared?: EventListItem) {
 
 async function publicEventDetailCache(slug: string, prepared?: EventListItem) {
   const snapshot = await unstable_cache(
-    timedPublicDetail.bind(null, slug, prepared), ["public-event-by-slug-v11", slug],
+    timedPublicDetail.bind(null, slug, prepared), ["public-event-by-slug-v12", slug],
     { revalidate: 900, tags: [PUBLIC_CATALOGUE_TAG, publicEventTag(slug)] },
   )();
   if (Date.now() - snapshot.readAt >= 900_000) return loadPublicEventBySlug(slug, prepared);
@@ -906,7 +906,7 @@ function sourcesFromRow(row: Record<string, unknown>): { url: string; kind: stri
   if (!sources?.some((s) => s.kind)) return undefined;
   const seen = new Set<string>();
   return sources.flatMap((s) => {
-    if (!s.source_url || seen.has(s.source_url)) return [];
+    if (!s.source_url || isCyklokalendarUrl(s.source_url) || seen.has(s.source_url)) return [];
     seen.add(s.source_url);
     return [{ url: s.source_url, kind: s.kind ?? "other" }];
   });

@@ -9,6 +9,7 @@ import { isRegulationsUrl } from "@/lib/watcher/regulations-url";
 
 /** Aggregator calendars — never show these as the race “Website” link. */
 const AGGREGATOR_HOSTS = [
+  "cyklokalendar.cz",
   "sumator.cz",
   "hynekmusil.cz",
   "eventivsport.com",
@@ -74,10 +75,37 @@ export function isAggregatorUrl(url: string | null | undefined): boolean {
   return hostMatches(url, AGGREGATOR_HOSTS);
 }
 
+/** These public pages identify a specific cup or race, unlike a federation calendar index. */
+export function isFederationEventWebsite(url: string): boolean {
+  try {
+    const u = new URL(url);
+    if (!isHttpUrl(url) || u.username || u.password) return false;
+    switch (u.hostname.replace(/^www\./, "")) {
+      case "czechcyclingfederation.com":
+        return /^\/events\/[a-z0-9-]+\/?$/i.test(u.pathname);
+      case "federciclismo.it":
+        return /^\/ricerca-gare\/dettaglio-gara\/?$/i.test(u.pathname)
+          && /^\d+$/.test(u.searchParams.get("raceid") ?? "");
+      case "cyclingaustria.at":
+        return u.pathname === "/index.php" && u.searchParams.get("option") === "com_events"
+          && u.searchParams.get("view") === "event" && /^[a-f0-9]+$/i.test(u.searchParams.get("id") ?? "");
+      default:
+        return false;
+    }
+  } catch {
+    return false;
+  }
+}
+
+export function isCyklokalendarUrl(url: string | null | undefined): boolean {
+  return hostMatches(url, ["cyklokalendar.cz"]);
+}
+
 export function isDumpListingUrl(url: string | null | undefined): boolean {
   if (!url) return false;
   if (HUB_OR_LOGIN.test(url)) return true;
   if (isAccountOrNewsletterUrl(url)) return true;
+  if (isFederationEventWebsite(url)) return false;
   return hostMatches(url, DUMP_HOSTS) || hostMatches(url, SOCIAL_HOSTS);
 }
 
@@ -161,7 +189,7 @@ const CALENDAR_PAGE_HOSTS = /(^|\.)(kalendar\.winspace\.cz|odjazd\.pl|kalendarzr
 
 export function isCalendarPage(url: string | null | undefined): boolean {
   try {
-    return CALENDAR_PAGE_HOSTS.test(new URL(url ?? "").hostname.replace(/^www\./, ""));
+    return isCyklokalendarUrl(url) || CALENDAR_PAGE_HOSTS.test(new URL(url ?? "").hostname.replace(/^www\./, ""));
   } catch {
     return false;
   }
@@ -227,7 +255,7 @@ export function calendarListingUrl(
 ): string | null {
   const urls = candidates
     .map((c) => (c || "").trim())
-    .filter((u) => u && isHttpUrl(u) && (isFederationRacePage(u) || !HUB_OR_LOGIN.test(u)));
+    .filter((u) => u && isHttpUrl(u) && !isCyklokalendarUrl(u) && (isFederationRacePage(u) || !HUB_OR_LOGIN.test(u)));
   if (!urls.length) return null;
   // The federation's own page about the race before any calendar's.
   urls.sort((a, b) => Number(isFederationRacePage(b)) - Number(isFederationRacePage(a)) || scoreListing(b) - scoreListing(a));

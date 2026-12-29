@@ -50,20 +50,31 @@ export function PlanDiscardButton({
           </Button>
         )}
       </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{t.planDiscardTitle}</AlertDialogTitle>
-          <AlertDialogDescription>
-            {eventName}. {t.planDiscardBody}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{t.cancel}</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" onClick={onConfirm}>
-            {t.planDiscard}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
+      <PlanDiscardContent locale={locale} eventName={eventName} onConfirm={onConfirm} />
     </AlertDialog>
+  );
+}
+
+export function PlanDiscardContent({ locale, eventName, onConfirm }: {
+  locale: string;
+  eventName: string;
+  onConfirm: () => void;
+}) {
+  const t = messagesFor(locale);
+  return (
+    <AlertDialogContent>
+      <AlertDialogHeader>
+        <AlertDialogTitle>{t.planDiscardTitle}</AlertDialogTitle>
+        <AlertDialogDescription>
+          {eventName}. {t.planDiscardBody}
+        </AlertDialogDescription>
+      </AlertDialogHeader>
+      <AlertDialogFooter>
+        <AlertDialogCancel>{t.cancel}</AlertDialogCancel>
+        <AlertDialogAction variant="destructive" onClick={onConfirm}>
+          {t.planDiscard}
+        </AlertDialogAction>
+      </AlertDialogFooter>
+    </AlertDialogContent>
   );
 }

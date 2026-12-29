@@ -10,7 +10,7 @@ import {
 } from "@/lib/catalog/generic-media";
 import { ACTIVE_EVENT_STATUSES } from "@/lib/event-visibility";
 import { fetchBot } from "@/lib/http/fetch";
-import { facebookPageUrl, hostOf, isAggregatorUrl } from "@/lib/watcher/public-url";
+import { facebookPageUrl, hostOf, isAggregatorUrl, isCyklokalendarUrl } from "@/lib/watcher/public-url";
 import { mapPool } from "@/lib/watcher/pool";
 import { isRegistrationPlatformUrl } from "@/lib/watcher/registration-url";
 import { extractCssMediaCandidates, extractSameOriginStylesheetUrls } from "@/lib/catalog/css-media";
@@ -867,6 +867,7 @@ export async function fetchPageMedia(
   opts?: { fetcher?: typeof fetchBot },
 ): Promise<PageMediaResult> {
   const fetcher = opts?.fetcher ?? fetchBot;
+  if (isCyklokalendarUrl(website)) return { status: "silent" };
   if (!isRegistrationPlatformUrl(website)) return fetchSiteMedia(website, needsOg, needsIcon, opts);
 
   let officialWebsite: string | null = null;
@@ -1055,7 +1056,7 @@ export async function fillEventSiteMedia(options?: FillSiteMediaOptions): Promis
     }
 
     if (!force) {
-      query = query.or("og_image_url.is.null,icon_url.is.null");
+      query = query.or("og_image_url.is.null,icon_url.is.null,og_image_url.ilike.*cyklokalendar.cz/*,icon_url.ilike.*cyklokalendar.cz/*");
     }
 
     const { data, error } = await query;
@@ -1071,8 +1072,8 @@ export async function fillEventSiteMedia(options?: FillSiteMediaOptions): Promis
 
       const override = Array.isArray(row.overrides) ? row.overrides[0] : row.overrides;
       const locked = new Set(override?.locked_fields ?? []);
-      const needsOg = !locked.has("og_image_url") && (force || row.og_image_url == null);
-      const needsIcon = !locked.has("icon_url") && (force || row.icon_url == null);
+      const needsOg = !locked.has("og_image_url") && (force || row.og_image_url == null || isCyklokalendarUrl(row.og_image_url));
+      const needsIcon = !locked.has("icon_url") && (force || row.icon_url == null || isCyklokalendarUrl(row.icon_url));
       if (!needsOg && !needsIcon) continue;
 
       const siteKey = normalizeSiteKey(row.website_url);
@@ -1215,7 +1216,7 @@ export async function fillSeriesSiteMedia(options?: FillSiteMediaOptions): Promi
 
     if (!force) {
       query = query
-        .or("og_image_url.is.null,icon_url.is.null")
+        .or("og_image_url.is.null,icon_url.is.null,og_image_url.ilike.*cyklokalendar.cz/*,icon_url.ilike.*cyklokalendar.cz/*")
         .or(`media_checked_at.is.null,media_checked_at.lt.${cutoffIso}`);
     }
 

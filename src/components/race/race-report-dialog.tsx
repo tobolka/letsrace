@@ -261,7 +261,7 @@ export function RaceReportDialog({
               <details className="rounded-lg border border-border/80 bg-surface/50 p-3">
                 <summary className="cursor-pointer text-sm font-medium select-none">{c.organiserSummary}</summary>
                 <FieldGroup className="mt-3 gap-3">
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid gap-3 min-[440px]:grid-cols-2">
                     <Field>
                       <FieldLabel htmlFor="race-report-start" className="text-xs text-muted-foreground">{c.startDate}</FieldLabel>
                       <Input id="race-report-start" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
@@ -271,7 +271,7 @@ export function RaceReportDialog({
                       <Input id="race-report-end" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
                     </Field>
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid gap-3 min-[440px]:grid-cols-2">
                     <Field>
                       <FieldLabel htmlFor="race-report-reg-open" className="text-xs text-muted-foreground">{c.regOpens}</FieldLabel>
                       <Input id="race-report-reg-open" type="date" value={regOpens} onChange={(e) => setRegOpens(e.target.value)} />
@@ -281,7 +281,7 @@ export function RaceReportDialog({
                       <Input id="race-report-reg-close" type="date" value={regCloses} onChange={(e) => setRegCloses(e.target.value)} />
                     </Field>
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid gap-3 min-[440px]:grid-cols-2">
                     <Field>
                       <FieldLabel htmlFor="race-report-time" className="text-xs text-muted-foreground">{c.startTime}</FieldLabel>
                       <Input id="race-report-time" type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} />

@@ -1,3 +1,4 @@
+import { isGenericMediaUrl } from "@/lib/catalog/generic-media";
 import { describe, expect, it } from "vitest";
 import {
   isAggregatorUrl,
@@ -172,4 +173,27 @@ it("keeps the Sobotka website once while preserving a separate regulations secti
   expect(resolveEventOutboundUrls({ websiteUrl, regulationsUrl })).toMatchObject({ websiteUrl, regulationsUrl: null });
   const section = regulationsUrl + "#propozice";
   expect(resolveEventOutboundUrls({ websiteUrl, regulationsUrl: section }).regulationsUrl).toBe(section);
+});
+
+describe("federation destinations from Cyklokalendář", () => {
+  const calendar = "https://cyklokalendar.cz/cs/race/velka-bites-brno-velke-bites-yk8jz5then";
+  const cup = "https://www.czechcyclingfederation.com/events/skoda-cup/";
+  it("uses the original race page and never falls back to the aggregator", () => {
+    expect(publicRaceUrl(cup, calendar)).toBe(cup);
+    expect(resolveEventOutboundUrls({ websiteUrl: calendar, sourceUrls: [cup] }).websiteUrl).toBe(cup);
+    expect(resolveEventOutboundUrls({ websiteUrl: calendar, sourceUrls: [calendar] })).toMatchObject({ websiteUrl: null, listingUrl: null });
+    expect(isGenericMediaUrl("https://cyklokalendar.cz/icons/apple-touch-icon.png")).toBe(true);
+    expect(isGenericMediaUrl("https://cyklokalendar.cz/preview/cs/yk8jz5then.png?v=123")).toBe(true);
+  });
+
+  it("accepts details, while keeping directories and login pages out", () => {
+    const it = "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/";
+    const at = "https://cyclingaustria.at/index.php?option=com_events&view=event";
+    for (const url of [it + "?raceid=183191", at + "&id=4E559FC4E8DA49A698F1BEF6DAACCBB2"]) {
+      expect(publicRaceUrl(url)).toBe(url);
+    }
+    for (const url of [it, at, "https://www.czechcyclingfederation.com/events/", "https://portal.czechcyclingfederation.com/events/skoda-cup/"]) {
+      expect(publicRaceUrl(url)).toBeNull();
+    }
+  });
 });

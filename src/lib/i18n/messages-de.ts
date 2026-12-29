@@ -130,9 +130,9 @@ export const de = {
   introTitle: "Alle Radrennen auf einer Karte",
   introImageAlt: "Mountainbike-Rennfahrer auf einer Waldstrecke",
   introBody:
-    "Straße, Gravel, MTB, Cyclocross und Kinderrennen in ganz Mitteleuropa. Melde dich an und plane die Saison für dich, deine Familie oder dein Team — wer fährt, wer gemeldet ist, wer bezahlt hat.",
+    "Wähle Disziplin oder Kategorie. Du kannst beides auf der Karte ändern.",
   introCta: "Anmelden",
-  introDismiss: "Nur schauen",
+  introDismiss: "Karte anzeigen",
   skipToList: "Zur Rennliste springen",
   signOut: "Abmelden",
   account: "Konto",

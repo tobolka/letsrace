@@ -2,6 +2,8 @@ import type { RiderRaceFacts } from "@/lib/rider-category";
 import { todayIso } from "@/lib/date-presets";
 
 export type PlannerEvent = {
+  series?: { name: string } | null;
+  uciClass?: string | null;
   id: string;
   name: string;
   startDate: string;

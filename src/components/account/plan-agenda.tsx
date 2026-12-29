@@ -361,3 +361,47 @@ function NoteCell({
     />
   );
 }
+
+/** Guests plan individual races, with no rider columns or unavailable days. */
+export function GuestAgenda({ locale, plans, statuses, notes }: {
+  locale: string;
+  plans: EventPlan[];
+  statuses: Record<string, React.ReactNode>;
+  notes?: Record<string, string>;
+}) {
+  const t = messagesFor(locale);
+  const df = dateFnsLocale(locale);
+  return (
+    <table className="w-full table-fixed border-separate border-spacing-0 text-left text-sm">
+      <thead>
+        <tr>
+          <th scope="col" className={cn(HEAD, "w-20 pl-4 md:w-32 md:pl-6")}>{t.date}</th>
+          <th scope="col" className={cn(HEAD, "px-2")}>{t.planRaceColumn}</th>
+          <th scope="col" className={cn(HEAD, "hidden w-1/5 px-2 lg:table-cell")}>{t.colPlace}</th>
+          <th scope="col" className={cn(HEAD, "hidden w-1/4 px-2 md:table-cell")}>{t.planNote}</th>
+          <th scope="col" className={cn(HEAD, "w-32 sm:w-44")}>{t.planFilterStatus}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {plans.map(({ event }) => (
+          <tr key={event.id} className="hover:bg-muted/50">
+            <th scope="row" className="border-b py-3 pl-4 text-xs font-medium tabular-nums md:pl-6 md:text-sm">
+              <time dateTime={event.startDate}>
+                {format(parseISO(event.startDate), "d. M.", { locale: df })}
+                <span className="block font-normal text-muted-foreground md:inline"> {event.startDate.slice(0, 4)}</span>
+              </time>
+            </th>
+            <td className="border-b px-2 py-3 text-xs wrap-anywhere sm:text-sm">
+              <Link href={eventMapPath(locale, event)} className="font-medium hover:underline">{event.name}</Link>
+              <span className="block text-muted-foreground lg:hidden">{event.place}</span>
+              <span className="mt-1 block empty:hidden md:hidden">{notes?.[event.id]}</span>
+            </td>
+            <td className={cn(CELL, "hidden wrap-anywhere lg:table-cell")}>{event.place}</td>
+            <td className={cn(CELL, "hidden text-muted-foreground wrap-anywhere md:table-cell")}>{notes?.[event.id]}</td>
+            <td className="border-b">{statuses[event.id]}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}

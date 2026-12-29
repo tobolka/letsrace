@@ -35,15 +35,15 @@ export function AuthDialog({
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
       <DialogContent className="gap-0 p-0 sm:max-w-3xl md:grid md:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)]">
-        <div className="flex flex-col gap-3 border-b bg-muted px-6 pt-6 pb-5 md:gap-0 md:border-r md:border-b-0 md:p-10">
-          <BrandMark size="sm" className="mb-4 md:mb-12" />
+        <div className="flex flex-col gap-2 border-b bg-muted p-5 md:gap-0 md:border-r md:border-b-0 md:p-8">
+          <BrandMark size="sm" className="mb-2 md:mb-8" />
           <DialogTitle className="text-xl leading-tight font-semibold tracking-tight text-balance md:text-3xl">
             {t.teaserTitle}
           </DialogTitle>
           <DialogDescription className="text-sm leading-relaxed text-pretty md:mt-4 md:text-base">
             {reason ?? t.teaserBody}
           </DialogDescription>
-          <ul className="mt-8 hidden flex-col gap-3 md:flex">
+          <ul className="mt-6 hidden flex-col gap-3 md:flex">
             {points.map((point) => (
               <li key={point} className="flex items-start gap-3 text-sm">
                 <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand">
@@ -54,7 +54,7 @@ export function AuthDialog({
             ))}
           </ul>
         </div>
-        <div className="px-6 py-6 md:p-10">
+        <div className="min-w-0 p-5 md:p-8">
           <AuthForm
             locale={locale}
             initialMode="login"

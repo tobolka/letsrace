@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { EventRowBody } from "@/components/explore/event-row-body";
 import { ExternalLink } from "lucide-react";
 import { PlanDiscardButton } from "@/components/account/plan-discard-button";
 import { PlanStatusToggle } from "@/components/account/plan-status-toggle";
@@ -36,6 +37,7 @@ export function PlanRow({
   busy,
   muted,
   note,
+  guestStatus,
   showDate = true,
   onStatusChange,
   onDiscard,
@@ -49,6 +51,7 @@ export function PlanRow({
   showDate?: boolean;
   /** What this race is waiting for, when it is being shown as a job. */
   note?: string;
+  guestStatus?: React.ReactNode;
   onStatusChange: (memberId: string, status: PlanMemberStatus) => void;
   onDiscard: () => void;
 }) {
@@ -75,7 +78,8 @@ export function PlanRow({
 
   const actions = (
     <>
-      {plan.event.registrationUrl ? (
+      {guestStatus}
+      {!guestStatus && plan.event.registrationUrl ? (
         <Button asChild variant="ghost" size="icon-sm" aria-label={t.register}>
           <a href={plan.event.registrationUrl} target="_blank" rel="noopener noreferrer">
             <ExternalLink />
@@ -91,6 +95,26 @@ export function PlanRow({
       />
     </>
   );
+
+  if (guestStatus) {
+    const { event } = plan;
+    return (
+      <div className="flex items-center gap-2 pr-2 md:pr-4">
+        <Link href={href} prefetch={false} data-keyboard-item className="race-row-link min-w-0 flex-1 pr-1! max-md:[&_.race-row-name]:line-clamp-2">
+          <EventRowBody
+            compact
+            event={{
+              ...event,
+              location: { municipality: event.place, name: null, countryCode: event.countryCode },
+            }}
+            locale={locale}
+            factsLabel={note}
+          />
+        </Link>
+        <div className="flex shrink-0 items-center gap-1">{actions}</div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -112,7 +136,7 @@ export function PlanRow({
           <Link
             href={href}
             data-keyboard-item
-            className="block truncate text-sm font-medium leading-snug hover:underline"
+            className="block text-sm font-medium leading-snug wrap-anywhere hover:underline"
           >
             {plan.event.name}
           </Link>
@@ -152,5 +176,6 @@ export function PlanRow({
 
 /** The column template the heading and every row share: race, one per rider, actions. */
 export function planColumns(memberCount: number): string {
+  if (!memberCount) return "minmax(0,1fr) auto";
   return `minmax(0,1fr) repeat(${memberCount}, minmax(9rem,11rem)) 5rem`;
 }
