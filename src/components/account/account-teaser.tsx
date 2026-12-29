@@ -4,33 +4,153 @@ import { useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { addDays, differenceInCalendarDays, format, parseISO, startOfWeek } from "date-fns";
-import { Check, Trash2 } from "lucide-react";
+import { Bell, CalendarDays, Check, Trash2 } from "lucide-react";
 import { TeaserArt } from "@/components/account/teasers/teaser-art";
 import { Button } from "@/components/ui/button";
 import { dateFnsLocale } from "@/lib/i18n/dates";
+import { asLocale, type Locale } from "@/lib/i18n/messages";
 import { teaserMessagesFor, type TeaserKey } from "@/lib/i18n/teasers";
-import { getGuestPlan, getServerGuestPlan, subscribeGuestPlan, type GuestRaceStatus } from "@/lib/guest-plan";
+import {
+  getGuestPlan,
+  getServerGuestPlan,
+  setRaceStatus,
+  subscribeGuestPlan,
+  type GuestRaceStatus,
+} from "@/lib/guest-plan";
 import { removeLocalSavedRace } from "@/lib/saved-races";
 import { localePath } from "@/lib/localized-paths";
+import { cn } from "@/lib/utils";
 
 const AuthDialog = dynamic(() =>
   import("@/components/account/auth-dialog").then((m) => ({ default: m.AuthDialog })),
 );
 
-/** Which promise a page of the profile makes to somebody who is not signed in. */
+/**
+ * Which promise a page of the profile makes to somebody who is not signed in.
+ * Matches both internal `/account/*` paths and localized public paths
+ * (`/cs/muj-plan/doporuceni`, `/cs/muj-plan/jezdci`, etc.).
+ */
 export function teaserForPath(pathname: string): TeaserKey {
-  if (/\/account\/(recommendations|alerts)/.test(pathname)) return "discover";
-  if (/\/account\/riders/.test(pathname)) return "riders";
+  if (/\/(recommendations|doporuceni|odporucania|rekomendacje|empfehlungen|alerts|upozorneni|upozornenia|powiadomienia|benachrichtigungen)(?:\/|$)/.test(pathname)) {
+    return "discover";
+  }
+  if (/\/(riders|jezdci|jazdci|zawodnicy|fahrer)(?:\/|$)/.test(pathname)) {
+    return "riders";
+  }
   return "plan";
 }
 
+const GUEST_PLAN_COPY: Record<
+  Locale,
+  {
+    title: string;
+    subtitle: (n: number) => string;
+    nextRace: string;
+    daysLeft: (n: number) => string;
+    today: string;
+    syncTitle: string;
+    syncBody: string;
+    syncCta: string;
+    remove: string;
+    statuses: Record<GuestRaceStatus, string>;
+    months: string[];
+  }
+> = {
+  cs: {
+    title: "Můj plán",
+    subtitle: (n) =>
+      n === 1
+        ? "1 uložený závod v tomto prohlížeči"
+        : n >= 2 && n <= 4
+          ? `${n} uložené závody v tomto prohlížeči`
+          : `${n} uložených závodů v tomto prohlížeči`,
+    nextRace: "Nejbližší závod",
+    daysLeft: (n) => (n === 1 ? "za 1 den" : n >= 2 && n <= 4 ? `za ${n} dny` : `za ${n} dní`),
+    today: "dnes",
+    syncTitle: "Hlídat změny a synchronizovat plán",
+    syncBody:
+      "Závody máš zatím uložené jen v tomto zařízení. Přihlas se a zdarma ti pošleme e-mail při přesunu, zrušení nebo 3 dny před zdražením startovného.",
+    syncCta: "Přihlásit a hlídat změny",
+    remove: "Odebrat z plánu",
+    statuses: { maybe: "Možná", going: "Jedu", registered: "Přihlášeno" },
+    months: ["led", "úno", "bře", "dub", "kvě", "čvn", "čvc", "srp", "zář", "říj", "lis", "pro"],
+  },
+  en: {
+    title: "My plan",
+    subtitle: (n) => (n === 1 ? "1 saved race in this browser" : `${n} saved races in this browser`),
+    nextRace: "Next race",
+    daysLeft: (n) => (n === 1 ? "in 1 day" : `in ${n} days`),
+    today: "today",
+    syncTitle: "Watch for changes and sync your plan",
+    syncBody:
+      "Your races are currently stored only in this browser. Sign in to sync across devices and get free emails if a race moves, cancels, or 3 days before entry fees rise.",
+    syncCta: "Sign in & watch changes",
+    remove: "Remove from plan",
+    statuses: { maybe: "Maybe", going: "Going", registered: "Entered" },
+    months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+  },
+  sk: {
+    title: "Môj plán",
+    subtitle: (n) =>
+      n === 1
+        ? "1 uložený pretek v tomto prehliadači"
+        : `${n} uložených pretekov v tomto prehliadači`,
+    nextRace: "Najbližšie preteky",
+    daysLeft: (n) => (n === 1 ? "o 1 deň" : n >= 2 && n <= 4 ? `o ${n} dni` : `o ${n} dní`),
+    today: "dnes",
+    syncTitle: "Strážiť zmeny a synchronizovať plán",
+    syncBody:
+      "Preteky máš zatiaľ uložené len v tomto zariadení. Prihlás sa a zadarmo ti pošleme e-mail pri presune, zrušení alebo 3 dni pred zdražením štartovného.",
+    syncCta: "Prihlásiť a strážiť zmeny",
+    remove: "Odobrať z plánu",
+    statuses: { maybe: "Možno", going: "Idem", registered: "Prihlásený" },
+    months: ["jan", "feb", "mar", "apr", "máj", "jún", "júl", "aug", "sep", "okt", "nov", "dec"],
+  },
+  pl: {
+    title: "Mój plan",
+    subtitle: (n) =>
+      n === 1 ? "1 zapisany wyścig w tej przeglądarce" : `${n} zapisanych wyścigów w tej przeglądarce`,
+    nextRace: "Najbliższy wyścig",
+    daysLeft: (n) => (n === 1 ? "za 1 dzień" : `za ${n} dni`),
+    today: "dziś",
+    syncTitle: "Pilnuj zmian i synchronizuj plan",
+    syncBody:
+      "Wyścigi są na razie zapisane tylko w tej przeglądarce. Zaloguj się, aby zsynchronizować plan i dostawać powiadomienia o zmianach terminu lub wzroście wpisowego.",
+    syncCta: "Zaloguj się i pilnuj zmian",
+    remove: "Usuń z planu",
+    statuses: { maybe: "Może", going: "Jadę", registered: "Zapisany" },
+    months: ["sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru"],
+  },
+  de: {
+    title: "Mein Plan",
+    subtitle: (n) =>
+      n === 1 ? "1 gespeichertes Rennen in diesem Browser" : `${n} gespeicherte Rennen in diesem Browser`,
+    nextRace: "Nächstes Rennen",
+    daysLeft: (n) => (n === 1 ? "in 1 Tag" : `in ${n} Tagen`),
+    today: "heute",
+    syncTitle: "Änderungen verfolgen und Plan synchronisieren",
+    syncBody:
+      "Deine Rennen sind bisher nur in diesem Browser gespeichert. Melde dich an, um sie zu synchronisieren und kostenlose Hinweise bei Terminänderungen oder Preisanstiegen zu erhalten.",
+    syncCta: "Anmelden & Änderungen verfolgen",
+    remove: "Aus dem Plan entfernen",
+    statuses: { maybe: "Vielleicht", going: "Bin dabei", registered: "Gemeldet" },
+    months: ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"],
+  },
+};
+
+const NEXT_STATUS: Record<GuestRaceStatus, GuestRaceStatus> = {
+  maybe: "going",
+  going: "registered",
+  registered: "maybe",
+};
+
 /**
  * What a page of the profile is for, shown to somebody who has not signed in.
- *
- * The picture of the feature beside the promise, what it gets you and the one
- * button.
+ * When a guest already saved races in this browser and opens "My plan", shows
+ * their clean local plan first in Let's Race's native visual language.
  */
-export function AccountTeaser({ locale, kind }: { locale: string; kind: TeaserKey }) {
+export function AccountTeaser({ locale: rawLocale, kind }: { locale: string; kind: TeaserKey }) {
+  const locale = asLocale(rawLocale);
   const m = teaserMessagesFor(locale);
   const copy = m.teasers[kind];
   const [open, setOpen] = useState(false);
@@ -40,128 +160,159 @@ export function AccountTeaser({ locale, kind }: { locale: string; kind: TeaserKe
   const weekdays = Array.from({ length: 7 }, (_, i) => format(addDays(monday, i), "EEEEE", { locale: df }));
 
   if (kind === "plan" && guestPlan.length > 0) {
+    const gc = GUEST_PLAN_COPY[locale];
     const todayIso = new Date().toISOString().slice(0, 10);
-    const nextRace = guestPlan.find((r) => (r.startDate ?? "") >= todayIso) ?? guestPlan[0]!;
-    const daysLeft = nextRace.startDate
+    const datedRaces = guestPlan.filter((r) => Boolean(r.startDate));
+    const nextRace = datedRaces.find((r) => r.startDate! >= todayIso) ?? datedRaces[0] ?? null;
+    const daysLeft = nextRace?.startDate
       ? Math.max(0, differenceInCalendarDays(parseISO(nextRace.startDate), parseISO(todayIso)))
       : null;
-    const isCs = locale === "cs";
-    const statusLabel: Record<GuestRaceStatus, string> = isCs
-      ? { maybe: "Možná", going: "Jedu", registered: "Přihlášeno" }
-      : { maybe: "Maybe", going: "Going", registered: "Entered" };
-    const monthLabels = isCs
-      ? ["led", "úno", "bře", "dub", "kvě", "čvn", "čvc", "srp", "zář", "říj", "lis", "pro"]
-      : ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     const monthCounts = Array.from({ length: 12 }, (_, idx) =>
-      guestPlan.filter((r) => r.startDate && Number(r.startDate.slice(5, 7)) === idx + 1).length,
+      datedRaces.filter((r) => Number(r.startDate!.slice(5, 7)) === idx + 1).length,
     );
 
     return (
-      <div className="mx-auto w-full max-w-3xl py-6">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-          {isCs ? "Můj plán" : "My plan"}
-        </h1>
+      <div className="mx-auto w-full max-w-3xl py-2 sm:py-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{gc.title}</h1>
+            <p className="mt-1 text-sm text-muted-foreground">{gc.subtitle(guestPlan.length)}</p>
+          </div>
+          <Button size="sm" onClick={() => setOpen(true)}>
+            <Bell className="size-3.5" aria-hidden />
+            {gc.syncCta}
+          </Button>
+        </div>
 
-        {nextRace && (
-          <div className="mt-5 flex items-center gap-5 rounded-2xl bg-stone-900 p-5 text-stone-100">
-            {daysLeft !== null && (
-              <div className="shrink-0 text-center">
-                <div className="text-3xl font-bold tabular-nums text-amber-400">{daysLeft}</div>
-                <div className="text-xs text-stone-300">
-                  {isCs ? (daysLeft === 1 ? "den do startu" : daysLeft >= 2 && daysLeft <= 4 ? "dny do startu" : "dní do startu") : "days to go"}
-                </div>
-              </div>
-            )}
+        {nextRace && daysLeft !== null ? (
+          <div className="mt-5 flex items-center justify-between gap-4 rounded-xl border bg-card px-4 py-3.5">
             <div className="min-w-0">
-              <div className="truncate text-lg font-semibold">
+              <div className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+                {gc.nextRace}
+              </div>
+              <div className="mt-0.5 truncate text-base font-semibold">
                 {nextRace.slug ? (
                   <Link href={localePath(locale, `e/${nextRace.slug}`)} className="hover:underline">
                     {nextRace.name}
                   </Link>
-                ) : nextRace.name}
+                ) : (
+                  nextRace.name
+                )}
               </div>
-              <div className="mt-0.5 text-sm text-stone-300">
-                {nextRace.startDate ? format(parseISO(nextRace.startDate), "PPP", { locale: df }) : ""}
+              <div className="mt-0.5 text-xs text-muted-foreground">
+                {format(parseISO(nextRace.startDate!), "EEEE d. MMMM yyyy", { locale: df })}
                 {nextRace.place ? ` · ${nextRace.place}` : ""}
               </div>
             </div>
+            <div className="shrink-0 rounded-lg bg-brand/10 px-3 py-1.5 text-right">
+              <div className="text-sm font-semibold tabular-nums text-brand">
+                {daysLeft === 0 ? gc.today : gc.daysLeft(daysLeft)}
+              </div>
+            </div>
           </div>
-        )}
+        ) : null}
 
-        <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50/80 p-5 dark:border-amber-900/50 dark:bg-amber-950/20">
-          <h2 className="text-base font-semibold">
-            {isCs ? "Kam ti máme psát, když se závod přesune nebo zruší?" : "Where should we email you if a race moves or is cancelled?"}
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {isCs
-              ? `Uložené závody (${guestPlan.length}) máš zatím jen v tomto zařízení. S účtem je uvidíš všude a hlídáme změny za tebe. Zdarma.`
-              : `Your ${guestPlan.length} saved race(s) are currently stored only in this browser. Sign in to sync across devices and get free change alerts.`}
-          </p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Button onClick={() => setOpen(true)}>
-              {isCs ? "Přihlásit a hlídat změny" : "Sign in & watch changes"}
+        {datedRaces.length > 0 ? (
+          <div className="mt-4 grid grid-cols-6 gap-1 rounded-xl border bg-card p-2 sm:grid-cols-12">
+            {gc.months.map((label, idx) => {
+              const count = monthCounts[idx] ?? 0;
+              return (
+                <div
+                  key={label}
+                  className={cn(
+                    "rounded-md px-1 py-1.5 text-center text-xs transition-colors",
+                    count > 0 ? "bg-brand/10 font-semibold text-brand" : "text-muted-foreground/70",
+                  )}
+                >
+                  <div>{label}</div>
+                  <div className="mt-0.5 tabular-nums">{count > 0 ? count : "·"}</div>
+                </div>
+              );
+            })}
+          </div>
+        ) : null}
+
+        <ul className="mt-5 divide-y divide-border/70 rounded-xl border bg-card">
+          {guestPlan.map((item) => {
+            const hasDate = Boolean(item.startDate);
+            const day = hasDate ? format(parseISO(item.startDate!), "d", { locale: df }) : null;
+            const mon = hasDate ? format(parseISO(item.startDate!), "LLL", { locale: df }) : null;
+            return (
+              <li key={item.eventId} className="flex items-start gap-3 px-4 py-3.5">
+                <div className="flex w-10 shrink-0 flex-col items-center justify-center rounded-lg border bg-background py-1 text-center">
+                  {day && mon ? (
+                    <>
+                      <span className="text-sm font-semibold leading-none tabular-nums">{day}</span>
+                      <span className="mt-0.5 text-[10px] font-medium lowercase text-muted-foreground">{mon}</span>
+                    </>
+                  ) : (
+                    <CalendarDays className="my-1 size-4 text-muted-foreground/60" aria-hidden />
+                  )}
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {item.slug ? (
+                      <Link
+                        href={localePath(locale, `e/${item.slug}`)}
+                        className="text-sm font-semibold text-foreground underline-offset-4 hover:underline"
+                      >
+                        {item.name}
+                      </Link>
+                    ) : (
+                      <span className="text-sm font-semibold text-foreground">{item.name}</span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setRaceStatus(item.eventId, NEXT_STATUS[item.status])}
+                      className="rounded-md border border-border/80 bg-muted/60 px-2 py-0.5 text-[11px] font-medium text-foreground/80 transition-colors hover:bg-muted"
+                    >
+                      {gc.statuses[item.status]}
+                    </button>
+                  </div>
+                  {(item.startDate || item.place) ? (
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {item.startDate ? format(parseISO(item.startDate), "d. M. yyyy", { locale: df }) : ""}
+                      {item.startDate && item.place ? " · " : ""}
+                      {item.place ?? ""}
+                    </p>
+                  ) : null}
+                  {item.note.trim() ? (
+                    <p className="mt-1.5 rounded-md bg-muted/50 px-2.5 py-1.5 text-xs text-foreground/90">
+                      {item.note}
+                    </p>
+                  ) : null}
+                </div>
+
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={gc.remove}
+                  onClick={() => removeLocalSavedRace(item.eventId)}
+                  className="shrink-0 text-muted-foreground hover:text-destructive"
+                >
+                  <Trash2 className="size-4" />
+                </Button>
+              </li>
+            );
+          })}
+        </ul>
+
+        <div className="mt-5 flex flex-col gap-3 rounded-xl border bg-surface/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold text-foreground">{gc.syncTitle}</h2>
+            <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{gc.syncBody}</p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <Button size="sm" onClick={() => setOpen(true)}>
+              {m.cta}
             </Button>
-            <Button asChild variant="ghost">
+            <Button asChild size="sm" variant="ghost">
               <Link href={`/${locale}`}>{m.browse}</Link>
             </Button>
           </div>
         </div>
-
-        <div className="mt-6 grid grid-cols-6 gap-1.5 sm:grid-cols-12">
-          {monthLabels.map((label, idx) => (
-            <div
-              key={label}
-              className={`rounded-lg border px-1.5 py-2 text-center text-xs ${
-                monthCounts[idx]! > 0
-                  ? "border-amber-300 bg-amber-50 font-semibold text-foreground dark:border-amber-800 dark:bg-amber-950/30"
-                  : "border-border/60 text-muted-foreground"
-              }`}
-            >
-              <div>{label}</div>
-              <div className="mt-0.5 tabular-nums">{monthCounts[idx] || "·"}</div>
-            </div>
-          ))}
-        </div>
-
-        <ul className="mt-6 divide-y divide-border rounded-2xl border bg-card">
-          {guestPlan.map((item) => (
-            <li key={item.eventId} className="flex items-start justify-between gap-3 p-4">
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  {item.slug ? (
-                    <Link href={localePath(locale, `e/${item.slug}`)} className="font-medium hover:underline">
-                      {item.name}
-                    </Link>
-                  ) : (
-                    <span className="font-medium">{item.name}</span>
-                  )}
-                  <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                    {statusLabel[item.status]}
-                  </span>
-                </div>
-                {(item.startDate || item.place) && (
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    {item.startDate ? format(parseISO(item.startDate), "PPP", { locale: df }) : ""}
-                    {item.place ? ` · ${item.place}` : ""}
-                  </p>
-                )}
-                {item.note.trim() && (
-                  <p className="mt-1.5 rounded-md bg-muted/60 px-2.5 py-1.5 text-xs text-foreground/90">
-                    {item.note}
-                  </p>
-                )}
-              </div>
-              <button
-                type="button"
-                aria-label={isCs ? "Odebrat z plánu" : "Remove from plan"}
-                onClick={() => removeLocalSavedRace(item.eventId)}
-                className="shrink-0 rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-destructive"
-              >
-                <Trash2 className="size-4" />
-              </button>
-            </li>
-          ))}
-        </ul>
 
         {open ? (
           <AuthDialog open onClose={() => setOpen(false)} onSuccess={() => setOpen(false)} locale={locale} />
@@ -171,9 +322,6 @@ export function AccountTeaser({ locale, kind }: { locale: string; kind: TeaserKe
   }
 
   return (
-    // The picture on the left, the promise on the right, centred on each
-    // other and in the page — a touch above true centre, where the eye puts
-    // it (the extra padding underneath). On a phone the picture stacks on top.
     <div className="m-auto grid w-full max-w-5xl items-center gap-10 py-4 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)] md:gap-16 lg:gap-24 md:pt-6 md:pb-16">
       <TeaserArt
         kind={kind}
@@ -182,11 +330,6 @@ export function AccountTeaser({ locale, kind }: { locale: string; kind: TeaserKe
         month={format(new Date(), "LLLL", { locale: df })}
       />
 
-      {/*
-        Three groups, spaced as groups: eyebrow, title and body tight to each
-        other; the points closer to the body than to the button; the button
-        with room of its own.
-      */}
       <div className="flex flex-col items-start">
         <span className="text-xs font-semibold tracking-[0.08em] text-brand uppercase">{copy.eyebrow}</span>
         <h1 className="mt-3 text-3xl leading-tight font-semibold tracking-tight text-balance md:text-4xl">

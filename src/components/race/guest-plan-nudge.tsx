@@ -84,12 +84,12 @@ export function GuestPlanNudge() {
   return (
     <>
       <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-3">
-        <div className="pointer-events-auto flex max-w-2xl items-center gap-3 rounded-2xl bg-stone-900 px-4 py-2.5 text-sm text-stone-100 shadow-lg ring-1 ring-white/10">
+        <div className="pointer-events-auto flex max-w-2xl items-center gap-3 rounded-xl border bg-background/95 px-4 py-2.5 text-sm text-foreground shadow-lg backdrop-blur">
           <span className="leading-snug">{c.text(guestPlan.length)}</span>
           <button
             type="button"
             onClick={() => setAuthOpen(true)}
-            className="shrink-0 rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-semibold text-stone-950 transition-colors hover:bg-amber-300"
+            className="shrink-0 rounded-lg bg-foreground px-3 py-1.5 text-xs font-semibold text-background transition-opacity hover:opacity-90"
           >
             {c.cta}
           </button>
@@ -97,7 +97,7 @@ export function GuestPlanNudge() {
             type="button"
             aria-label={c.dismiss}
             onClick={() => setDismissed(true)}
-            className="shrink-0 rounded-md p-1 text-stone-400 transition-colors hover:bg-white/10 hover:text-white"
+            className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <X className="size-4" />
           </button>

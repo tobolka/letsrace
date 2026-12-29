@@ -17,6 +17,8 @@ const RACE_STATUS_KEY = "letsrace:race-status-v1";
 
 const EMPTY_PLAN: readonly GuestPlanEntry[] = [];
 let cachedPlan: readonly GuestPlanEntry[] = EMPTY_PLAN;
+let cachedNotes: Record<string, string> = {};
+let cachedStatuses: Record<string, GuestRaceStatus> = {};
 let initialized = false;
 const listeners = new Set<() => void>();
 
@@ -56,6 +58,8 @@ function ensureInit() {
   if (initialized || typeof window === "undefined") return;
   initialized = true;
   cachedPlan = loadFromStorage();
+  cachedNotes = safeReadJson<Record<string, string>>(RACE_NOTES_KEY, {});
+  cachedStatuses = safeReadJson<Record<string, GuestRaceStatus>>(RACE_STATUS_KEY, {});
 }
 
 function writePlanList(next: GuestPlanEntry[]) {
@@ -131,16 +135,19 @@ export function clearGuestPlan() {
 
 /** Personal notes & status persist per race across guest and signed-in sessions in this browser. */
 export function readRaceNote(eventId: string): string {
-  const all = safeReadJson<Record<string, string>>(RACE_NOTES_KEY, {});
-  return typeof all[eventId] === "string" ? all[eventId]! : "";
+  ensureInit();
+  const v = cachedNotes[eventId];
+  return typeof v === "string" ? v : "";
 }
 
 export function setRaceNote(eventId: string, note: string) {
-  const all = safeReadJson<Record<string, string>>(RACE_NOTES_KEY, {});
+  ensureInit();
+  const next = { ...cachedNotes };
   const trimmed = note.slice(0, 1000);
-  if (trimmed.trim()) all[eventId] = trimmed;
-  else delete all[eventId];
-  safeWriteJson(RACE_NOTES_KEY, all);
+  if (trimmed.trim()) next[eventId] = trimmed;
+  else delete next[eventId];
+  cachedNotes = next;
+  safeWriteJson(RACE_NOTES_KEY, next);
   if (cachedPlan.some((e) => e.eventId === eventId)) {
     writePlanList(cachedPlan.map((e) => (e.eventId === eventId ? { ...e, note: trimmed } : e)));
   } else {
@@ -149,16 +156,18 @@ export function setRaceNote(eventId: string, note: string) {
 }
 
 export function readRaceStatus(eventId: string): GuestRaceStatus | null {
-  const all = safeReadJson<Record<string, GuestRaceStatus>>(RACE_STATUS_KEY, {});
-  const v = all[eventId];
+  ensureInit();
+  const v = cachedStatuses[eventId];
   return v === "maybe" || v === "going" || v === "registered" ? v : null;
 }
 
 export function setRaceStatus(eventId: string, status: GuestRaceStatus | null) {
-  const all = safeReadJson<Record<string, GuestRaceStatus>>(RACE_STATUS_KEY, {});
-  if (status) all[eventId] = status;
-  else delete all[eventId];
-  safeWriteJson(RACE_STATUS_KEY, all);
+  ensureInit();
+  const next = { ...cachedStatuses };
+  if (status) next[eventId] = status;
+  else delete next[eventId];
+  cachedStatuses = next;
+  safeWriteJson(RACE_STATUS_KEY, next);
   if (status && cachedPlan.some((e) => e.eventId === eventId)) {
     writePlanList(cachedPlan.map((e) => (e.eventId === eventId ? { ...e, status } : e)));
   } else {
@@ -168,6 +177,8 @@ export function setRaceStatus(eventId: string, status: GuestRaceStatus | null) {
 
 export function __resetGuestPlanForTests() {
   cachedPlan = EMPTY_PLAN;
+  cachedNotes = {};
+  cachedStatuses = {};
   initialized = false;
   listeners.clear();
 }

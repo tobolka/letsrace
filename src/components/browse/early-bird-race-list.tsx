@@ -135,7 +135,15 @@ export function EarlyBirdRaceList({
             </div>
 
             <div className="shrink-0">
-              <SaveRaceButton eventId={event.id} raceName={event.name} locale={locale} variant="icon" />
+              <SaveRaceButton
+                eventId={event.id}
+                raceName={event.name}
+                slug={event.slug}
+                startDate={event.startDate}
+                place={racePlace(event)}
+                locale={locale}
+                variant="icon"
+              />
             </div>
           </li>
         );

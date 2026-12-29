@@ -39,7 +39,17 @@ export function RaceItem({
           compact
         />
       </Link>
-      <SaveRaceButton eventId={race.id} raceName={race.name} locale={locale} variant="row" inPlan={inPlan} onSaved={onSaved} />
+      <SaveRaceButton
+        eventId={race.id}
+        raceName={race.name}
+        slug={race.slug}
+        startDate={race.startDate}
+        place={race.location?.municipality || race.location?.name || null}
+        locale={locale}
+        variant="row"
+        inPlan={inPlan}
+        onSaved={onSaved}
+      />
     </PlannedRaceRow>
   );
 }
