@@ -134,7 +134,7 @@ export async function renderDraft(draft: SocialDraft) {
                   textOverflow: "ellipsis",
                 }}
               >
-                {[item.deadline ? localDate(item.date) : "", item.place].filter(Boolean).join(" · ")}
+                {[item.deadline ? localDate(item.date) : "", item.discipline, item.place].filter(Boolean).join(" · ")}
               </div>
             </div>
             {item.price && (

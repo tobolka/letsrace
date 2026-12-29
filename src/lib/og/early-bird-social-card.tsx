@@ -1,3 +1,4 @@
+import { socialDiscipline } from "@/lib/social-discipline";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { format, parseISO } from "date-fns";
@@ -123,7 +124,7 @@ export function buildEarlyBirdPostText(opts: {
   const lines = opts.races.map(({ event, offer }) => {
     const startDate = format(parseISO(event.startDate), "d. M.", { locale: df });
     const deadline = format(parseISO(offer.deadline), "d. M.", { locale: df });
-    const place = racePlace(event);
+    const place = [socialDiscipline(event.disciplines, locale), racePlace(event)].filter(Boolean).join(" · ");
     const cur = formatFeeAmount(offer.currentAmount, offer.currency, locale);
     const next = offer.nextAmount != null ? c.thenPrice(formatFeeAmount(offer.nextAmount, offer.currency, locale)) : c.thenHigher;
     return `• ${startDate} ${event.name}${place ? ` (${place})` : ""} — ${cur} ${c.until(deadline)} (${next})`;
@@ -190,7 +191,7 @@ export async function renderEarlyBirdSocialCard(opts: {
       {races.map(({ event, offer }, i) => {
         const deadline = format(parseISO(offer.deadline), "d. M.", { locale: df });
         const date = format(parseISO(event.startDate), "d. M.", { locale: df });
-        const place = racePlace(event);
+        const place = [socialDiscipline(event.disciplines, locale), racePlace(event)].filter(Boolean).join(" · ");
         const price = formatFeeAmount(offer.currentAmount, offer.currency, locale);
         const next = offer.nextAmount == null ? c.thenHigher : c.thenPrice(formatFeeAmount(offer.nextAmount, offer.currency, locale));
         const nameSize = Math.min(dense ? 33 : 41, Math.max(28, 1140 / event.name.length));
