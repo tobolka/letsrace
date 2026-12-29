@@ -1,9 +1,18 @@
 import { paginateRaces, raceListPagePath } from "@/lib/race-list-pagination";
 import { RaceListPagination } from "@/components/seo/race-list-pagination";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { cache, Suspense } from "react";
 import { notFound } from "next/navigation";
 import { listHubEvents } from "@/lib/race-hub-data";
+import {
+  CZ_MONTHS,
+  CZ_REGIONS,
+  czMonthName,
+  czRegionName,
+  matchCzRegion,
+  MIN_CZ_SUBHUB_RACES,
+} from "@/lib/geo/cz-hubs";
 import {
   countryDisplayName,
   isListedCountry,
@@ -190,6 +199,61 @@ async function CountryHub({
             ))}
           </TileGrid>
         )}
+
+        {code === "CZ" && events.length > 0 && (() => {
+          const regionCounts = new Map<string, number>();
+          const monthCounts = new Map<number, number>();
+          for (const e of events) {
+            const reg = matchCzRegion(e.location);
+            if (reg) regionCounts.set(reg.slug, (regionCounts.get(reg.slug) ?? 0) + 1);
+            const m = Number(e.startDate.slice(5, 7));
+            if (m >= 1 && m <= 12) monthCounts.set(m, (monthCounts.get(m) ?? 0) + 1);
+          }
+          const regions = CZ_REGIONS.map((r) => ({ region: r, count: regionCounts.get(r.slug) ?? 0 })).filter((r) => r.count > 0);
+          const months = CZ_MONTHS.map((m) => ({ month: m, count: monthCounts.get(m.month) ?? 0 })).filter((m) => m.count >= MIN_CZ_SUBHUB_RACES);
+          return (
+            <>
+              {regions.length > 0 && (
+                <section className="mt-8">
+                  <h2 className="mb-3 text-base font-semibold">
+                    {{ cs: "Podle kraje", sk: "Podľa kraja", pl: "Według regionu", de: "Nach Region", en: "By region" }[locale]}
+                  </h2>
+                  <div className="flex flex-wrap gap-2">
+                    {regions.map(({ region, count }) => (
+                      <Link
+                        key={region.slug}
+                        href={`/${locale}/${hubPath(locale, code, region.slug)}`}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5 text-sm hover:border-foreground/30"
+                      >
+                        <span>{czRegionName(region, locale)}</span>
+                        <span className="text-xs text-muted-foreground">{count}</span>
+                      </Link>
+                    ))}
+                  </div>
+                </section>
+              )}
+              {months.length > 0 && (
+                <section className="mt-8">
+                  <h2 className="mb-3 text-base font-semibold">
+                    {{ cs: "Podle měsíce", sk: "Podľa mesiaca", pl: "Według miesiąca", de: "Nach Monat", en: "By month" }[locale]}
+                  </h2>
+                  <div className="flex flex-wrap gap-2">
+                    {months.map(({ month, count }) => (
+                      <Link
+                        key={month.slug}
+                        href={`/${locale}/${hubPath(locale, code, month.slug)}`}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5 text-sm hover:border-foreground/30"
+                      >
+                        <span>{czMonthName(month, locale)}</span>
+                        <span className="text-xs text-muted-foreground">{count}</span>
+                      </Link>
+                    ))}
+                  </div>
+                </section>
+              )}
+            </>
+          );
+        })()}
 
         {families.length === 0 && (
           <Empty className="mt-8 border-0 p-0 md:p-0">

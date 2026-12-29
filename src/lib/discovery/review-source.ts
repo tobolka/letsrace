@@ -6,6 +6,7 @@ import { parseSportsoftRegistration } from "@/lib/watcher/extractors/sportsoft";
 import { parseUciCompetition } from "@/lib/watcher/extractors/uci-competition";
 import { uciDirectoryApi, uciDirectoryEvent, uciDirectoryId } from "@/lib/catalog/uci-directory";
 import { radsportEventsApiUrl, radsportEventsId, radsportEventsParsedEvent } from "@/lib/catalog/radsport-events";
+import { cyklokalendarApiUrl, cyklokalendarId, cyklokalendarParsedEvent, type CyklokalendarRace } from "@/lib/catalog/cyklokalendar";
 import { parseEnduEvent } from "@/lib/catalog/eu-portals-extra";
 import { discoveryUrl } from "./plan";
 import type { Json } from "@/lib/supabase/database.types";
@@ -65,6 +66,25 @@ export async function validateReviewSource(row: ReviewRow, decision: ReviewDecis
     if (!parsed || parsed.evidence?.quote !== event.evidence?.quote || parsed.evidence?.version !== event.evidence?.version
       || !sameCandidateFacts(JSON.parse(JSON.stringify(parsed)) as Json, JSON.parse(JSON.stringify(event)) as Json)) {
       throw Error("radsport-events.de item differs from current API");
+    }
+    return;
+  }
+  if ((row.payload as unknown as ParsedEvent).evidence?.method === "cyklokalendar") {
+    const event = row.payload as unknown as ParsedEvent;
+    const id = event.externalId?.startsWith("cyklokalendar:")
+      ? event.externalId.slice("cyklokalendar:".length)
+      : cyklokalendarId(row.source_url);
+    if (!id) throw Error("Not a cyklokalendar.cz event");
+    const fresh = await read(cyklokalendarApiUrl(id), { fresh: true, accept: "application/json" });
+    if (fresh.status !== 200) throw Error(`Source unavailable: ${row.id} (HTTP ${fresh.status})`);
+    let parsed: ParsedEvent | null = null;
+    try {
+      const body = JSON.parse(fresh.html) as { race?: CyklokalendarRace };
+      parsed = body?.race ? cyklokalendarParsedEvent(body.race) : null;
+    } catch { parsed = null; }
+    if (!parsed || parsed.evidence?.quote !== event.evidence?.quote || parsed.evidence?.version !== event.evidence?.version
+      || !sameCandidateFacts(JSON.parse(JSON.stringify(parsed)) as Json, JSON.parse(JSON.stringify(event)) as Json)) {
+      throw Error("cyklokalendar.cz item differs from current API");
     }
     return;
   }

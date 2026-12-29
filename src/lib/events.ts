@@ -857,6 +857,12 @@ export async function listSitemapEvents(limit = 10000): Promise<
         .range(from, to),
     { max: limit, throwOnError: true },
   );
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const countryRank = (cc: string | undefined) => {
+    if (cc === "CZ") return 0;
+    if (cc === "SK" || cc === "PL" || cc === "DE" || cc === "AT" || cc === "CH" || cc === "IT") return 1;
+    return 2;
+  };
   return data
     .filter((row) => {
       if (shouldHideFromMap(row.name, row.status, row.visibility)) return false;
@@ -868,6 +874,18 @@ export async function listSitemapEvents(limit = 10000): Promise<
         registrationUrl: row.registration_url as string | null,
         location: countryCode ? { countryCode } : null,
       });
+    })
+    .sort((a, b) => {
+      const aPast = String(a.start_date) < todayIso ? 1 : 0;
+      const bPast = String(b.start_date) < todayIso ? 1 : 0;
+      if (aPast !== bPast) return aPast - bPast;
+      const aLoc = a.location as { country_code?: string } | { country_code?: string }[] | null;
+      const bLoc = b.location as { country_code?: string } | { country_code?: string }[] | null;
+      const aCc = Array.isArray(aLoc) ? aLoc[0]?.country_code : aLoc?.country_code;
+      const bCc = Array.isArray(bLoc) ? bLoc[0]?.country_code : bLoc?.country_code;
+      const rankDiff = countryRank(aCc) - countryRank(bCc);
+      if (rankDiff !== 0) return rankDiff;
+      return String(a.start_date).localeCompare(String(b.start_date)) || String(a.id).localeCompare(String(b.id));
     })
     .map((row) => ({
       slug: String(row.slug),

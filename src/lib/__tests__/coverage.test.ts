@@ -48,14 +48,21 @@ describe("coverage markets", () => {
     expect(codes.slice(0, 7)).toEqual(["CZ", "SK", "AT", "DE", "PL", "CH", "IT"]);
     expect(explorerWeight("cz")).toBe("home");
     expect(explorerWeight("it")).toBe("expanding");
-    expect(explorerWeight("fr")).toBe("other");
+    expect(explorerWeight("fr")).toBe("expanding");
+    expect(explorerWeight("nl")).toBe("expanding");
+    expect(explorerWeight("be")).toBe("expanding");
+    expect(explorerWeight("dk")).toBe("expanding");
+    expect(explorerWeight("gb")).toBe("other");
   });
 
-  it("offers core, neighbours and expanding Italy — listed Europe stays a reservation", () => {
+  it("offers core, neighbours and expanding markets — listed Europe stays a reservation", () => {
     expect(isPublicMapMarket("CZ")).toBe(true);
     expect(isPublicMapMarket("SK")).toBe(true);
     expect(isPublicMapMarket("IT")).toBe(true);
-    expect(isPublicMapMarket("FR")).toBe(false);
+    expect(isPublicMapMarket("FR")).toBe(true);
+    expect(isPublicMapMarket("NL")).toBe(true);
+    expect(isPublicMapMarket("BE")).toBe(true);
+    expect(isPublicMapMarket("DK")).toBe(true);
     expect(isPublicMapMarket("GB")).toBe(false);
     expect(isPublicMapMarket("SI")).toBe(false);
   });

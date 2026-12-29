@@ -3,6 +3,7 @@ import { locales, type Locale } from "@/lib/i18n/messages";
 import { listSitemapEvents, listSitemapSeries } from "@/lib/events";
 import { listQualifyingHubs } from "@/lib/discipline-hubs";
 import { PUBLIC_COUNTRY_CODES } from "@/lib/geo/europe";
+import { CZ_MONTHS, CZ_REGIONS } from "@/lib/geo/cz-hubs";
 import { absoluteUrl, localeAlternates } from "@/lib/seo";
 import { listCollectionSummaries } from "@/lib/race-collection-data";
 import { MIN_COLLECTION_RACES } from "@/lib/race-collections";
@@ -92,6 +93,18 @@ export default async function sitemap(props: { id: Promise<string> }): Promise<M
     // sitemap asks Google to index a page competing with its own parent.
     for (const hub of await listQualifyingHubs([...PUBLIC_COUNTRY_CODES])) {
       add((l) => hubPath(l, hub.countryCode, hub.discipline), undefined, "daily", 0.75);
+    }
+  }
+
+  {
+    // Czech regional hubs (14 regions) and main season months (April–October).
+    for (const region of CZ_REGIONS) {
+      add((l) => hubPath(l, "CZ", region.slug), undefined, "daily", 0.7, ["cs"]);
+    }
+    for (const month of CZ_MONTHS) {
+      if (month.month >= 4 && month.month <= 10) {
+        add((l) => hubPath(l, "CZ", month.slug), undefined, "daily", 0.7, ["cs"]);
+      }
     }
   }
 

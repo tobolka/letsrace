@@ -13,7 +13,7 @@ export async function CataloguePreview({ locale, view }: { locale: Locale; view:
   const events = await getCataloguePreview();
   const t = messages[locale];
   const rc = raceCopy[locale];
-  const copy = view === "map" ? { title: t.introTitle, description: seoCopy[locale].description } : catalogueViewSeo[locale][view];
+  const copy = view === "map" ? { title: seoCopy[locale].title, description: seoCopy[locale].description } : catalogueViewSeo[locale][view];
   const months = Map.groupBy(events, (event) => event.startDate.slice(0, 7));
   return (
     <section className="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-6">

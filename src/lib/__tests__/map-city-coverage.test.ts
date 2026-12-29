@@ -24,7 +24,9 @@ describe("map city coverage", () => {
     expect(new Set(labels.map((city) => city[5]))).toEqual(new Set(PUBLIC_MAP_CODES));
     expect(labels).toEqual(cities.filter((city) => PUBLIC_MAP_CODES.includes(String(city[5]))));
     expect(labels.some((city) => city[0] === "Kehl")).toBe(true);
-    for (const name of ["Strasbourg", "Paris", "London", "Budapest", "Ljubljana"]) {
+    expect(labels.some((city) => city[0] === "Strasbourg")).toBe(true);
+    expect(labels.some((city) => city[0] === "Paris")).toBe(true);
+    for (const name of ["London", "Budapest", "Ljubljana"]) {
       expect(labels.some((city) => city[0] === name)).toBe(false);
     }
   });

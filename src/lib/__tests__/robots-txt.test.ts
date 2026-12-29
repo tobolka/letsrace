@@ -24,18 +24,18 @@ describe("GET /robots.txt", () => {
     }
   });
 
-  it("allows public race endpoints before disallowing /api/ under User-agent: *", async () => {
+  it("disallows JSON API routes while keeping /api/races.ics allowed under User-agent: *", async () => {
     const text = await GET().text();
     const wildcard = text.split(/\n\n+/).find((s) => s.includes("User-agent: *")) ?? "";
     const lines = wildcard.split("\n");
     const disallowApiIdx = lines.indexOf("Disallow: /api/");
 
     expect(disallowApiIdx).toBeGreaterThan(-1);
-    for (const allowed of ["Allow: /api/events", "Allow: /api/series", "Allow: /api/races.ics"]) {
-      const idx = lines.indexOf(allowed);
-      expect(idx).toBeGreaterThan(-1);
-      expect(idx).toBeLessThan(disallowApiIdx);
-    }
+    expect(lines).not.toContain("Allow: /api/events");
+    expect(lines).not.toContain("Allow: /api/series");
+    const icsIdx = lines.indexOf("Allow: /api/races.ics");
+    expect(icsIdx).toBeGreaterThan(-1);
+    expect(icsIdx).toBeLessThan(disallowApiIdx);
   });
 
   it("blocks high-volume non-referring bots", async () => {

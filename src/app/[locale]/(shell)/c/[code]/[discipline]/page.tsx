@@ -15,6 +15,18 @@ import {
   MIN_RACES,
   type HubDiscipline,
 } from "@/lib/discipline-hubs";
+import {
+  czMonthHeading,
+  czMonthName,
+  czRegionHeading,
+  czRegionName,
+  findCzMonth,
+  findCzRegion,
+  matchCzRegion,
+  MIN_CZ_SUBHUB_RACES,
+  type CzMonth,
+  type CzRegion,
+} from "@/lib/geo/cz-hubs";
 import { disciplineLabel } from "@/lib/i18n/taxonomy";
 import { BrowseActions } from "@/components/browse/browse-actions";
 import { BrowseHeader, BrowseIntro } from "@/components/browse/browse-ui";
@@ -30,20 +42,87 @@ export const revalidate = 604800;
 
 type Props = { searchParams: Promise<{ page?: string | string[] }>; params: Promise<{ locale: string; code: string; discipline: string }> };
 
+type SubHub =
+  | { kind: "discipline"; slug: HubDiscipline }
+  | { kind: "cz_region"; slug: string; region: CzRegion }
+  | { kind: "cz_month"; slug: string; month: CzMonth };
+
+function resolveSubHub(code: string, rawSlug: string): SubHub | null {
+  const slug = rawSlug.toLowerCase();
+  if (isHubDiscipline(slug)) return { kind: "discipline", slug };
+  if (code === "CZ") {
+    const region = findCzRegion(slug);
+    if (region) return { kind: "cz_region", slug: region.slug, region };
+    const month = findCzMonth(slug);
+    if (month) return { kind: "cz_month", slug: month.slug, month };
+  }
+  return null;
+}
+
 async function load(rawLocale: string, rawCode: string, rawDiscipline: string) {
   const locale = (locales.includes(rawLocale as Locale) ? rawLocale : defaultLocale) as Locale;
   const code = rawCode.toUpperCase();
-  const discipline = rawDiscipline.toLowerCase();
-  if (!isListedCountry(code) || !isHubDiscipline(discipline)) return null;
+  if (!isListedCountry(code)) return null;
+  const sub = resolveSubHub(code, rawDiscipline);
+  if (!sub) return null;
 
   const today = new Date().toISOString().slice(0, 10);
-  const events = await listHubEvents({
-    countryCodes: [code],
-    disciplines: disciplineLeaves(discipline as HubDiscipline),
+  if (sub.kind === "discipline") {
+    const events = await listHubEvents({
+      countryCodes: [code],
+      disciplines: disciplineLeaves(sub.slug),
+      dateFrom: today,
+      dateTo: addDaysIso(today, 365),
+    });
+    return { locale, code, sub, events };
+  }
+
+  const allCz = await listHubEvents({
+    countryCodes: ["CZ"],
     dateFrom: today,
     dateTo: addDaysIso(today, 365),
   });
-  return { locale, code, discipline: discipline as HubDiscipline, events };
+  const events = sub.kind === "cz_region"
+    ? allCz.filter((e) => matchCzRegion(e.location)?.slug === sub.region.slug)
+    : allCz.filter((e) => Number(e.startDate.slice(5, 7)) === sub.month.month);
+  return { locale, code, sub, events };
+}
+
+function subHubCopy(locale: Locale, code: string, sub: SubHub, raceCount: number) {
+  const name = countryDisplayName(code, locale);
+  const where = inCountry(code, name, locale);
+  const races = counted(raceCount, "race", locale);
+  if (sub.kind === "discipline") {
+    const copy = disciplineCopy(locale, sub.slug);
+    return {
+      heading: fillCopy(copy.title, { in: where }),
+      description: fillCopy(copy.description, { in: where, races }),
+      crumbLabel: disciplineLabel(sub.slug, locale),
+      minRaces: MIN_RACES,
+    };
+  }
+  if (sub.kind === "cz_region") {
+    const heading = czRegionHeading(sub.region, locale);
+    const description = locale === "cs"
+      ? `${races} ${sub.region.inCs} na sezónu ${seasonLabel()} — silnice, MTB, gravel, cyklokros i dětské závody. Termíny, místa startu, kategorie a přihlášky.`
+      : `${races} ${sub.region.inEn} for ${seasonLabel()} — road, MTB, gravel, cyclocross and kids' races. Dates, venues, categories and entry links.`;
+    return {
+      heading,
+      description,
+      crumbLabel: czRegionName(sub.region, locale),
+      minRaces: MIN_CZ_SUBHUB_RACES,
+    };
+  }
+  const heading = czMonthHeading(sub.month, locale);
+  const description = locale === "cs"
+    ? `${races} v Česku ${sub.month.inCs} ${seasonLabel()} — přehled všech silničních, MTB, gravelových i dětských závodů s termíny, místy a odkazy na registraci.`
+    : `${races} in Czechia ${sub.month.inEn} ${seasonLabel()} — road, MTB, gravel and kids' cycling races with dates, venues and entry links.`;
+  return {
+    heading,
+    description,
+    crumbLabel: czMonthName(sub.month, locale),
+    minRaces: MIN_CZ_SUBHUB_RACES,
+  };
 }
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
@@ -53,14 +132,13 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   // `loading.tsx` streams, so this is where a real 404 status is still possible.
   if (!data) notFound();
 
-  const { locale, code, discipline, events } = data;
-  const where = inCountry(code, countryDisplayName(code, locale), locale);
-  const copy = disciplineCopy(locale, discipline);
-  const heading = `${fillCopy(copy.title, { in: where })} ${seasonLabel()} – ${raceCopy[locale].calendar}`;
-  const description = fillCopy(copy.description, { in: where, races: counted(events.length, "race", locale) });
+  const { locale, code, sub, events } = data;
+  const meta = subHubCopy(locale, code, sub, events.length);
+  const heading = `${meta.heading} ${seasonLabel()} – ${raceCopy[locale].calendar}`;
+  const description = meta.description;
   const { page } = paginateRaces(events, (await searchParams).page);
   const pagedHeading = page > 1 ? `${heading} (${page})` : heading;
-  const pagePath = (l: Locale) => raceListPagePath(hubPath(l, code, discipline), String(page));
+  const pagePath = (l: Locale) => raceListPagePath(hubPath(l, code, sub.slug), String(page));
   const path = pagePath(locale);
   const url = absoluteUrl(`/${locale}/${path}`);
   const ogTitle = `${pagedHeading} · ${SITE_NAME}`;
@@ -81,7 +159,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     }),
     // A hub thinner than the country page it splits off from competes with its
     // own parent. It stays reachable, it just does not ask to be indexed.
-    robots: events.length >= MIN_RACES ? undefined : { index: false, follow: true },
+    robots: events.length >= meta.minRaces ? undefined : { index: false, follow: true },
   };
 }
 
@@ -89,7 +167,8 @@ export default async function DisciplineHubPage({ params, searchParams }: Props)
   const { locale: rawLocale, code: rawCode, discipline: rawDiscipline } = await params;
   if (!locales.includes(rawLocale as Locale)) notFound();
   // Checked before the skeleton streams, so an unknown address is a real 404.
-  if (!isListedCountry(rawCode.toUpperCase()) || !isHubDiscipline(rawDiscipline.toLowerCase())) notFound();
+  const code = rawCode.toUpperCase();
+  if (!isListedCountry(code) || !resolveSubHub(code, rawDiscipline)) notFound();
   return (
     <Suspense fallback={<HubSkeleton />}>
       <DisciplineHub
@@ -116,26 +195,28 @@ async function DisciplineHub({
   const data = await load(rawLocale, rawCode, rawDiscipline);
   if (!data) return null;
 
-  const { locale, code, discipline, events } = data;
+  const { locale, code, sub, events } = data;
   const seriesCount = seriesIn(events, locale).length;
   const paginated = paginateRaces(events, (await searchParams).page);
   const t = messages[locale];
   const rc = raceCopy[locale];
   const name = countryDisplayName(code, locale);
-  const copy = disciplineCopy(locale, discipline);
   const where = inCountry(code, name, locale);
-  const heading = fillCopy(copy.title, { in: where });
+  const meta = subHubCopy(locale, code, sub, events.length);
+  const heading = meta.heading;
   const countryHeading = fillCopy(hubCopy[locale].countryTitle, { in: where });
   const today = new Date().toISOString().slice(0, 10);
-  const mapHref = `/${locale}?country=${code}&disciplines=${discipline}&dateFrom=${today}&dateTo=`;
+  const mapHref = sub.kind === "discipline"
+    ? `/${locale}?country=${code}&disciplines=${sub.slug}&dateFrom=${today}&dateTo=`
+    : `/${locale}?country=${code}&dateFrom=${today}&dateTo=`;
 
   return (
     <article className="min-h-full bg-background">
       <HubJsonLd
         locale={locale}
         title={heading}
-        description={fillCopy(copy.description, { in: where, races: counted(events.length, "race", locale) })}
-        path={raceListPagePath(hubPath(locale, code, discipline), String(paginated.page))}
+        description={meta.description}
+        path={raceListPagePath(hubPath(locale, code, sub.slug), String(paginated.page))}
         breadcrumb={[{ name: countryHeading, path: hubPath(locale, code) }]}
         events={paginated.events.map((e) => ({
           name: e.name,
@@ -150,16 +231,16 @@ async function DisciplineHub({
         crumbs={[
           { label: rc.browse, href: `/${locale}/${hubPath(locale)}` },
           { label: name, href: `/${locale}/${hubPath(locale, code)}` },
-          { label: disciplineLabel(discipline, locale) },
+          { label: meta.crumbLabel },
         ]}
         actions={
           <BrowseActions
             locale={locale}
             mapHref={mapHref}
             shareTitle={`${heading} ${seasonLabel()}`}
-            sharePath={`/${locale}/${hubPath(locale, code, discipline)}`}
+            sharePath={`/${locale}/${hubPath(locale, code, sub.slug)}`}
             location="discipline_hub"
-            slug={`${code.toLowerCase()}-${discipline}`}
+            slug={`${code.toLowerCase()}-${sub.slug}`}
           />
         }
       />
@@ -167,17 +248,7 @@ async function DisciplineHub({
         <div className="mx-auto max-w-3xl px-4 pb-8 pt-4 sm:px-6">
           <BrowseIntro
             title={`${heading} ${seasonLabel()}`}
-            description={(() => {
-              const races = counted(events.length, "race", locale);
-              const ser = seriesCount ? counted(seriesCount, "series", locale) : null;
-              return {
-                cs: `${races}${ser ? ` (${ser})` : ""} ${inCountry(code, name, locale)} na nadcházejících 12 měsíců — s termíny, místy, kategoriemi a odkazy na přihlášku.`,
-                sk: `${races}${ser ? ` (${ser})` : ""} ${inCountry(code, name, locale)} na najbližších 12 mesiacov — s termínmi, miestami, kategóriami a odkazmi na registráciu.`,
-                pl: `${races}${ser ? ` (${ser})` : ""} ${inCountry(code, name, locale)} na najbliższe 12 miesięcy — z terminami, miejscami, kategoriami i linkami do zapisów.`,
-                de: `${races}${ser ? ` (${ser})` : ""} ${inCountry(code, name, locale)} in den nächsten 12 Monaten — mit Terminen, Orten, Klassen und Anmeldelinks.`,
-                en: `${races}${ser ? ` across ${ser}` : ""} ${inCountry(code, name, locale)} over the next 12 months — with dates, venues, categories and entry links.`,
-              }[locale];
-            })()}
+            description={meta.description}
           />
         </div>
       </div>
@@ -200,7 +271,7 @@ async function DisciplineHub({
           <section className="mt-10">
             <h2 className="mb-3 text-lg font-semibold">{rc.allRaces}</h2>
             <RaceLinkList events={paginated.events} locale={locale} headingLevel="h3" />
-            <RaceListPagination page={paginated.page} pages={paginated.pages} path={`/${locale}/${hubPath(locale, code, discipline)}`} locale={locale} />
+            <RaceListPagination page={paginated.page} pages={paginated.pages} path={`/${locale}/${hubPath(locale, code, sub.slug)}`} locale={locale} />
           </section>
         ) : null}
 
