@@ -35,15 +35,20 @@ describe("sitemap cache stability", () => {
     vi.setSystemTime(new Date("2026-10-12T09:00:00Z"));
     expect(await build("hubs")).toEqual(hubs);
     expect(await build("races-cs")).toEqual(races);
-    expect(stamped(hubs, "2026-10-09T12:00:00.000Z")).toHaveLength(5);
+    expect(stamped(hubs, "2026-10-09T12:00:00.000Z")).toHaveLength(1);
     expect(stamped(races, "2026-10-10T12:00:00.000Z")).toHaveLength(1);
   });
 });
 
 describe("sitemap split", () => {
-  it("lists hubs in every language and races one language per file", async () => {
+  it("lists announced-locale hubs (with all-locale hreflang) and races one language per file", async () => {
     expect((await generateSitemaps()).map((s) => s.id)).toEqual(["hubs", "races-en", "races-cs", "races-pl", "races-sk", "races-de"]);
-    expect((await build("hubs")).some((entry) => entry.url.includes("test-race"))).toBe(false);
+    const hubs = await build("hubs");
+    expect(hubs.some((entry) => entry.url.includes("test-race"))).toBe(false);
+    expect(hubs.some((entry) => entry.url.endsWith("/cs/zavody/cz/mtb"))).toBe(true);
+    expect(hubs.some((entry) => entry.url.endsWith("/de/radrennen/cz/mtb"))).toBe(false);
+    const mtbHub = hubs.find((entry) => entry.url.endsWith("/cs/zavody/cz/mtb"));
+    expect(Object.keys(mtbHub?.alternates?.languages ?? {})).toContain("de");
     const cs = await build("races-cs");
     expect(cs.map((entry) => entry.url)).toEqual([expect.stringMatching(/\/cs\/zavod\/test-race$/)]);
     expect(Object.keys(cs[0].alternates?.languages ?? {})).toContain("de");

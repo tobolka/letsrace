@@ -6,6 +6,7 @@ import { Suspense, type ComponentProps, type RefObject } from "react";
 import { EventDetailPanel } from "@/components/explore/event-detail-lazy";
 import { ExploreRaceRows, type ExploreRaceRowsProps } from "@/components/explore/explore-race-rows";
 import { MobileTopBar } from "@/components/explore/mobile-top-bar";
+import { QuickHubsMenu } from "@/components/explore/quick-hubs-menu";
 import {
   COMPACT,
   DETAIL_FULL,
@@ -115,6 +116,7 @@ export function ExplorePhoneSheets({
             {listSnap === FULL ? <ChevronDown /> : <ChevronUp />}
           </Button>
         </div>
+        <QuickHubsMenu locale={locale} placement="mobile-strip" />
         <div
           id="race-list-mobile"
           ref={listRef}

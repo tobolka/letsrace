@@ -6,6 +6,7 @@ import { BrandMark } from "@/components/brand-mark";
 import { EventDetailPanel } from "@/components/explore/event-detail-lazy";
 import { ExploreRaceRows, type ExploreRaceRowsProps } from "@/components/explore/explore-race-rows";
 import { ListToolbar } from "@/components/explore/list-toolbar";
+import { QuickHubsMenu } from "@/components/explore/quick-hubs-menu";
 import { PANEL_SLIDE_MS, PanelResizeHandle, type PanelResize } from "@/components/explore/panel-resize";
 import { RaceCount } from "@/components/shell/race-count";
 import { BrandBar } from "@/components/shell/section-header";
@@ -92,6 +93,7 @@ export function ExploreDesktopPanel({
             <ExploreRaceRows variant="panel" locale={locale} messages={messages} {...rows} />
             </div>
           </div>
+          <QuickHubsMenu locale={locale} placement="desktop-footer" />
         </div>
         <PanelResizeHandle resize={panel} label={messages.resizePanel} />
         </div>

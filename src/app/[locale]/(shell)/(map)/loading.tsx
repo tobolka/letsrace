@@ -1,5 +1,6 @@
 import { BrandMark } from "@/components/brand-mark";
 import { ListSkeleton } from "@/components/explore/list-skeleton";
+import { QuickHubsMenu } from "@/components/explore/quick-hubs-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /**
@@ -15,7 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
  * panel against the same edge, the same 90px list rows. A skeleton that is nearly
  * right is worse than none — the swap becomes a flinch.
  */
-export default function Loading() {
+export default function Loading({ locale }: { locale?: string } = {}) {
   return (
     <div data-edge-to-edge-top className="absolute inset-0 overflow-hidden bg-background">
       <Skeleton className="absolute inset-0 rounded-none bg-muted" aria-hidden />
@@ -42,6 +43,7 @@ export default function Loading() {
           <div className="flex flex-1 flex-col overflow-hidden">
             <ListSkeleton rows={8} />
           </div>
+          {locale ? <QuickHubsMenu locale={locale} placement="desktop-footer" /> : null}
         </div>
       </div>
 
@@ -55,6 +57,7 @@ export default function Loading() {
             <Skeleton className="h-8 w-20 shrink-0 rounded-md" />
             <Skeleton className="ml-auto size-8 shrink-0 rounded-md" />
           </div>
+          {locale ? <QuickHubsMenu locale={locale} placement="mobile-strip" /> : null}
           <ListSkeleton rows={3} />
         </div>
       </div>

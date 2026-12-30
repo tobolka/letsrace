@@ -35,7 +35,7 @@ export function ExplorePage({ locale, initialEvents }: { locale: Locale; initial
             {/* The map's own shell is what people see while it loads; the
                 race list is for crawlers and screen readers, and is there in
                 the HTML without ever being drawn. */}
-            <MapLoading />
+            <MapLoading locale={locale} />
             <div className="sr-only keyboard-index">
               <CataloguePreview locale={locale} view="map" />
             </div>

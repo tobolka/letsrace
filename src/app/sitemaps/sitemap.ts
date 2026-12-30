@@ -8,7 +8,7 @@ import { absoluteUrl, localeAlternates } from "@/lib/seo";
 import { listCollectionSummaries } from "@/lib/race-collection-data";
 import { MIN_COLLECTION_RACES } from "@/lib/race-collections";
 import { collectionPath, hubPath, localePath } from "@/lib/localized-paths";
-import { SITEMAP_HUBS, SITEMAP_IDS, raceSitemapId } from "@/lib/sitemap-sections";
+import { ANNOUNCED_RACE_LOCALES, SITEMAP_HUBS, SITEMAP_IDS, raceSitemapId } from "@/lib/sitemap-sections";
 
 // Built at most once an hour and served from the cache: a crawler never waits on the
 // database, which a cold start could make slow enough for it to give up.
@@ -39,7 +39,7 @@ export default async function sitemap(props: { id: Promise<string> }): Promise<M
     lastModified: Date | undefined,
     changeFrequency: Freq,
     priority: number,
-    only: readonly Locale[] = locales,
+    only: readonly Locale[] = ANNOUNCED_RACE_LOCALES,
   ) => {
     const languages = localeAlternates(path);
     for (const l of only) {
@@ -66,9 +66,10 @@ export default async function sitemap(props: { id: Promise<string> }): Promise<M
   }
 
   // The bare domain is not listed: it redirects to a language.
-  // Generation time is not modification time. A moving timestamp rewrites
-  // this large sitemap even when the catalogue and its URLs are unchanged.
-  add("", undefined, "daily", 1);
+  // Keep all five locale homepages in the hub sitemap; deeper hubs follow
+  // ANNOUNCED_RACE_LOCALES so Google focuses its crawl budget on the core
+  // language first while still seeing every other locale via hreflang.
+  add("", undefined, "daily", 1, locales);
   add("list", undefined, "daily", 0.8);
   add("schedule", undefined, "daily", 0.8);
 
