@@ -45,21 +45,35 @@ async function main() {
   const { createServerSupabase } = await import("../src/lib/supabase/server");
   const { documentLinks } = await import("../src/lib/catalog/race-completeness");
   const db = createServerSupabase();
-  const entries = JSON.parse(readFileSync(rest[0]!, "utf8")) as { id: string; how: string; links?: { website?: string; regulations?: string; results?: string }; documents: string[]; facts: Record<string, unknown>; forceInstructions?: boolean }[];
+  const entries = JSON.parse(readFileSync(rest[0]!, "utf8")) as { id: string; how: string; links?: { website?: string; regulations?: string; registration?: string; results?: string }; registrationClosesAt?: { date: string; quote: string; sourceUrl: string }; media?: { ogImageUrl?: string; iconUrl?: string }; documents: string[]; facts: Record<string, unknown>; forceInstructions?: boolean }[];
   for (const entry of entries) {
-    const { data: row } = await db.from("events").select("id,name,start_date,end_date,public_revision,website_url,regulations_url,results_url,location:locations(venue,municipality)").eq("id", entry.id).maybeSingle();
+    const { data: row } = await db.from("events").select("id,name,start_date,end_date,public_revision,website_url,regulations_url,registration_url,results_url,registration_closes_at,og_image_url,icon_url,location:locations(venue,municipality)").eq("id", entry.id).maybeSingle();
     if (!row) { console.log(`${entry.id}: NENALEZENO`); continue; }
     const documents = [];
     for (const url of entry.documents) {
       let doc; try { doc = JSON.parse(readFileSync(join(dir, "documents", `${keyOf(url)}.json`), "utf8")); } catch { doc = await read(url); }
       if (doc) documents.push(doc);
     }
-    const context = { name: row.name, startDate: row.start_date, endDate: row.end_date, knownVenue: row.location?.venue ?? undefined, municipality: (entry as { municipality?: string }).municipality ?? null, ownUrls: [...entry.documents, row.website_url, row.regulations_url], documents, documentSettled: true };
+    const context = { name: row.name, startDate: row.start_date, endDate: row.end_date, knownVenue: row.location?.venue ?? undefined, municipality: (entry as { municipality?: string }).municipality ?? row.location?.municipality ?? null, ownUrls: [...entry.documents, row.website_url, row.regulations_url], documents, documentSettled: true };
     const checked = verifyPracticalExtraction({ facts: entry.facts }, context);
     const links_: ReturnType<typeof documentLinks> = entry.forceInstructions ? entry.documents.map(url => ({ kind: "instructions" as const, url })) : documentLinks(documents, { name: row.name, start_date: row.start_date, municipality: row.location?.municipality, website_url: row.website_url });
     if (links_.length) { const first = documents.find(document => document.url === links_[0]!.url)!; (checked.details as Record<string, unknown>).documents = { value: links_, sourceUrl: first.url, quote: first.text.replace(/\s+/g, " ").trim().slice(0, 200), checkedAt: new Date().toISOString(), editionYear: Number(row.start_date.slice(0, 4)), status: "current" }; }
     const saved = process.argv.includes("--dry") ? { status: "dry" } : await savePracticalDetails(row.id, row.public_revision, checked.details);
     const links = process.argv.includes("--dry") ? 0 : await saveFoundLinks(row, entry.links ?? {});
+    if (!process.argv.includes("--dry") && entry.registrationClosesAt?.date && /^\d{4}-\d{2}-\d{2}$/.test(entry.registrationClosesAt.date) && entry.registrationClosesAt.date <= row.start_date && !row.registration_closes_at) {
+      const { error: closeErr } = await db.from("events").update({ registration_closes_at: entry.registrationClosesAt.date }).eq("id", row.id);
+      if (!closeErr) {
+        await db.from("event_facts").insert({ event_id: row.id, field: "registration_closes_at", value: entry.registrationClosesAt.date, previous: null, source_url: entry.registrationClosesAt.sourceUrl, quote: entry.registrationClosesAt.quote.slice(0, 300).padEnd(8, "."), method: "session_reading", version: "1" });
+      }
+    }
+    if (!process.argv.includes("--dry") && entry.media) {
+      const mediaPatch: { og_image_url?: string; icon_url?: string } = {};
+      if (entry.media.ogImageUrl && /^https:\/\//.test(entry.media.ogImageUrl) && !row.og_image_url) mediaPatch.og_image_url = entry.media.ogImageUrl;
+      if (entry.media.iconUrl && /^https:\/\//.test(entry.media.iconUrl) && !row.icon_url) mediaPatch.icon_url = entry.media.iconUrl;
+      if (Object.keys(mediaPatch).length) {
+        await db.from("events").update(mediaPatch).eq("id", row.id);
+      }
+    }
     const line = { id: row.id, name: row.name, start_date: row.start_date, how: entry.how, documents: entry.documents, expected: Object.fromEntries(Object.entries(checked.details).map(([field, fact]) => [field, (fact as { value: unknown }).value])), links: entry.links, refused: checked.reasons };
     if (!process.argv.includes("--dry")) appendFileSync(join(dir, "golden.jsonl"), `${JSON.stringify(line)}\n`);
     console.log(`${row.name.slice(0, 44)}: přijato ${Object.keys(checked.details).join(",") || "-"} | odmítnuto ${JSON.stringify(checked.reasons)} | ${JSON.stringify(saved).slice(0, 90)} | odkazy ${links}`);

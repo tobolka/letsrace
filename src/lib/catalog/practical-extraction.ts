@@ -375,11 +375,11 @@ export function verifyPracticalExtraction(raw: unknown, context: { name: string;
     } else if (field === "fees") {
       const rows = practicalValueSchemas.fees.parse(value.data).filter(v => {
         const itemDoc = context.documents.find(d => d.url === (v.sourceUrl ?? doc.url)), q = v.sourceQuote ?? fact.quote;
-        return itemDoc && rowDocumentOK(itemDoc) && q.length >= 5 && contains(itemDoc.text, q) && (labelSupported(q, v.label) || labelAbovePrice(itemDoc.text, q, v.label)) && !isPrizeOrTicket(q) && !isAddOn(v.label) && !isNotCycling(v.label) && !(multiSport && !namesCycling(v.label)) && (feeQuoteSupports(q, v.amount, v.currency, v.validUntil) || deadlineElsewhere(q, v.amount, v.currency, v.validUntil) || tableWithoutCurrency(q, fact.quote, itemDoc.text, v.amount, v.currency) || czechDashPrice(q, v.amount, v.currency));
+        return itemDoc && rowDocumentOK(itemDoc) && q.length >= 5 && contains(itemDoc.text, q) && (labelSupported(q, v.label) || labelAbovePrice(itemDoc.text, q, v.label)) && !isPrizeOrTicket(q) && !isAddOn(v.label) && !isNotCycling(v.label) && !(multiSport && !namesCycling(v.label)) && (feeQuoteSupports(q, v.amount, v.currency, v.validUntil, year) || deadlineElsewhere(q, v.amount, v.currency, v.validUntil) || tableWithoutCurrency(q, fact.quote, itemDoc.text, v.amount, v.currency) || czechDashPrice(q, v.amount, v.currency));
       }).map(v => {
         const q = v.sourceQuote ?? fact.quote, itemDoc = context.documents.find(d => d.url === (v.sourceUrl ?? doc.url));
         const { validUntil, url, ...rest } = v;
-        const deadlineStands = validUntil && feeQuoteSupports(q, v.amount, v.currency, validUntil);
+        const deadlineStands = Boolean(validUntil && (feeQuoteSupports(q, v.amount, v.currency, validUntil, year) || (itemDoc && tableHeaderSupportsDeadline(itemDoc.text, q, v.amount, v.currency, validUntil, year))));
         const linkStands = url && (itemDoc?.links.includes(url) || url === itemDoc?.url);
         return { ...rest, ...(deadlineStands ? { validUntil } : {}), ...(linkStands ? { url } : {}) };
       }).map(v => ({ ...v, sourceQuote: storedQuote(v.sourceQuote ?? fact.quote, v.label), sourceUrl: v.sourceUrl ?? doc.url, checkedAt: context.now ?? new Date().toISOString() }));
@@ -419,13 +419,14 @@ export function editionYearSupported(text: string, year: number): boolean {
 const currencyToken = String.raw`(?:CZK|EURO|EUR|PLN|CHF|GBP|Kč|Kc|zł|zl|SFr\.?|Fr\.|€)`;
 const currencyAliases: Record<string, string> = { "KČ": "CZK", "KC": "CZK", "ZŁ": "PLN", "ZL": "PLN", "EURO": "EUR", "SFR": "CHF", "FR": "CHF", "€": "EUR" };
 const currencyIn = new RegExp(currencyToken, "iu");
-const priceNumber = String.raw`(?:\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+)(?:[,.]\d{1,2})?`;
+const priceNumber = String.raw`(?:\d{1,3}(?:[ \u00a0\u202f.]\d{3})+|\d+)(?:[,.]\d{1,2})?`;
 const priceTokens = new RegExp(String.raw`(?<![\p{L}\p{N}.,])(?:(?<value>${priceNumber})(?:[,.]-)?\s*(?<unit>${currencyToken})(?!\p{L})|(?<prefix>${currencyToken})\s*(?<prefixedValue>${priceNumber})(?![\p{L}\p{N}]|[.,]\d))`, "giu");
 export function entryPrices(text: string): { amount: number; currency: string; index: number }[] {
   return [...text.matchAll(priceTokens)].map(({ groups, index }) => {
     const { value, unit, prefix, prefixedValue } = groups!;
     const code = (unit ?? prefix).toUpperCase().replace(".", "");
-    return { amount: Number((value ?? prefixedValue).replace(/\s/g, "").replace(",", ".")), currency: currencyAliases[code] ?? code, index };
+    const raw = (value ?? prefixedValue).replace(/\s/g, "").replace(/\.(?=\d{3}(?:\D|$))/g, "").replace(",", ".");
+    return { amount: Number(raw), currency: currencyAliases[code] ?? code, index };
   });
 }
 
@@ -463,18 +464,81 @@ function czechDashPrice(rowQuote: string, amount: number, currency: string): boo
 function deadlineElsewhere(text: string, amount: number, currency: string, until?: string): boolean {
   return Boolean(until) && dateTokens(text).length === 0 && feeQuoteSupports(text, amount, currency);
 }
-export function feeQuoteSupports(text: string, amount: number, currency: string, until?: string) {
+/** Match full numeric dates, named-month dates, and (when editionYear is known) short "31. 3." dates. */
+function feeDateTokens(text: string, editionYear?: number): { raw: string; index: number; end: number }[] {
+  const tokens: { raw: string; index: number; end: number }[] = [];
+  const pattern = /\b(?:20\d{2}-\d{2}-\d{2}|\d{1,2}\.\s*\d{1,2}\.\s*20\d{2}|\d{1,2}\.?\s+(?:ledna|unora|února|brezna|března|dubna|kvetna|května|cervna|června|cervence|července|srpna|zari|září|rijna|října|listopadu|prosince|januar|februar|marz|märz|april|mai|juni|juli|august|september|oktober|november|dezember|january|february|march|may|june|july|october|december|stycznia|lutego|marca|kwietnia|maja|czerwca|lipca|sierpnia|wrzesnia|września|pazdziernika|października|listopada|grudnia)\s*(?:20\d{2})?)\b/gi;
+  for (const m of text.matchAll(pattern)) {
+    tokens.push({ raw: m[0], index: m.index!, end: m.index! + m[0].length });
+  }
+  if (editionYear) {
+    // Also match yearless Czech/DE/SK dates like "do 31. 3." when not already part of a full-year token.
+    for (const m of text.matchAll(/(?<![\d.])(\d{1,2})\.\s*(\d{1,2})\.(?!\s*\d)/g)) {
+      const start = m.index!, end = start + m[0].length;
+      if (tokens.some(t => start >= t.index && end <= t.end)) continue;
+      tokens.push({ raw: `${m[1]}.${m[2]}.${editionYear}`, index: start, end });
+    }
+  }
+  return tokens.sort((a, b) => a.index - b.index);
+}
+
+/** Check whether a pipe-delimited header + row pair aligns `validUntil` in column i with `amount` in column i. */
+function alignedPipeTableSupports(headerLine: string, dataLine: string, amount: number, currency: string, until: string, editionYear?: number): boolean {
+  if (!headerLine.includes("|") || !dataLine.includes("|")) return false;
+  const hCells = headerLine.split("|").map(c => c.trim());
+  const dCells = dataLine.split("|").map(c => c.trim());
+  const moneyInCell = (cell: string) => amount === 0
+    ? /zdarma|free of charge|\bfree\b|gratis|gratuit|kostenlos|bezplat|bezpłatn|nie pobiera|^0(?:\s*(?:kč|kc|czk|eur|€|pln|chf))?$/i.test(cell)
+    : entryPrices(cell).some(p => p.currency === currency && p.amount === amount) || (numberIn(cell, amount) && !entryPrices(cell).length);
+  for (let i = 0; i < Math.min(hCells.length, dCells.length); i++) {
+    const hCell = hCells[i]!;
+    const dCell = dCells[i]!;
+    if (!moneyInCell(dCell)) continue;
+    const hDates = feeDateTokens(hCell, editionYear);
+    for (let j = 0; j < hDates.length; j++) {
+      const tok = hDates[j]!;
+      const before = hCell.slice(j ? hDates[j - 1]!.end : 0, tok.index);
+      if (/\b(?:od|from|ab)\s*$/i.test(before)) continue;
+      if (quoteStatesDate(tok.raw, until)) return true;
+    }
+  }
+  return false;
+}
+
+/** When a fee quote is a single pipe-table row, look up to 8 lines above it in the document for its column-header deadlines. */
+function tableHeaderSupportsDeadline(docText: string, rowQuote: string, amount: number, currency: string, until: string, editionYear?: number): boolean {
+  if (!rowQuote.includes("|")) return false;
+  const lines = docText.split("\n");
+  const firstRowLine = rowQuote.split("\n")[0]!.trim();
+  for (let at = lines.findIndex(line => contains(line, firstRowLine)); at >= 0; at = lines.findIndex((line, idx) => idx > at && contains(line, firstRowLine))) {
+    for (let up = at - 1; up >= Math.max(0, at - 8); up--) {
+      const candidate = lines[up]!;
+      if (!candidate.includes("|")) continue;
+      if (alignedPipeTableSupports(candidate, lines[at]!, amount, currency, until, editionYear)) return true;
+    }
+  }
+  return false;
+}
+
+export function feeQuoteSupports(text: string, amount: number, currency: string, until?: string, editionYear?: number) {
   const money = (q: string) => amount === 0
     ? /zdarma|free of charge|\bfree\b|gratis|gratuit|kostenlos|bezplat|bezpłatn|nie pobiera/i.test(q)
     : entryPrices(q).some(price => price.currency === currency && price.amount === amount);
   if (!until) return money(text);
-  const dates = dateTokens(text);
+  // Multi-line pipe table quote (header line + data line)
+  const quoteLines = text.split("\n").map(l => l.trim()).filter(Boolean);
+  if (quoteLines.length >= 2 && quoteLines[0]!.includes("|") && quoteLines.at(-1)!.includes("|")) {
+    for (let i = 0; i < quoteLines.length - 1; i++) {
+      if (alignedPipeTableSupports(quoteLines[i]!, quoteLines.at(-1)!, amount, currency, until, editionYear)) return true;
+    }
+  }
+  const dates = feeDateTokens(text, editionYear);
   for (let index = 0; index < dates.length; index++) {
-    const token = dates[index];
-    if (!quoteStatesDate(token[0], until)) continue;
-    const before = text.slice(index ? dates[index - 1].index + dates[index - 1][0].length : 0, token.index);
+    const token = dates[index]!;
+    if (!quoteStatesDate(token.raw, until)) continue;
+    const before = text.slice(index ? dates[index - 1]!.end : 0, token.index);
     if (/\b(?:od|from|ab)\s*$/i.test(before)) continue;
-    const after = text.slice(token.index + token[0].length, dates[index + 1]?.index ?? text.length);
+    const after = text.slice(token.end, dates[index + 1]?.index ?? text.length);
     if (currencyIn.test(after)) return money(after);
     return money(before);
   }

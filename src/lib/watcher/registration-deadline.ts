@@ -31,8 +31,19 @@ export function visibleText(html: string): string {
 /** Phrases that introduce a closing date, across the covered markets. */
 const CLOSES_PHRASE = [
   // cs / sk
-  "prihlasky do", "prihlaseni do", "registrace do", "uzaverka prihlasek",
-  "uzaverka registraci", "prihlasovani do", "prihlaska do", "prihlasit do",
+  "uzaverka online prihlasek", "uzaverka on-line prihlasek",
+  "uzaverka online registrace", "uzaverka on-line registrace",
+  "uzaverka prihlasek", "uzaverka registraci", "uzaverka registrace",
+  "online registrace konci", "on-line registrace konci", "registrace konci",
+  "online prihlasky konci", "on-line prihlasky konci", "prihlasky konci",
+  "prihlasovani konci", "konec online registrace", "konec on-line registrace",
+  "konec registrace", "konec online prihlasek", "konec on-line prihlasek",
+  "konec prihlasek", "online prihlasky do", "on-line prihlasky do",
+  "prihlasky online do", "prihlasky on-line do", "online registrace do",
+  "on-line registrace do", "registrace online do", "registrace on-line do",
+  "registrace probiha do", "registrace otevrena do",
+  "prihlasky do", "prihlaseni do", "registrace do",
+  "prihlasovani do", "prihlaska do", "prihlasit do",
   "prihlasky koncia", "uzavierka prihlasok", "registracia do",
   // de
   "anmeldeschluss", "meldeschluss", "anmeldung bis", "nennschluss",
@@ -173,6 +184,32 @@ export function parseRegistrationWindow(
   }
   if (opensAt && closesAt && opensAt > closesAt) return { opensAt: null, closesAt };
   return { opensAt, closesAt };
+}
+
+/** Same conservative window extraction, plus the verbatim line containing the closing/opening phrase for auditability. */
+export function parseRegistrationWindowWithQuote(
+  text: string,
+  startDate: string,
+): RegistrationWindow & { quote: string | null } {
+  const window = parseRegistrationWindow(text, startDate);
+  if (!window.closesAt && !window.opensAt) return { ...window, quote: null };
+  const phrases = window.closesAt ? CLOSES_PHRASE : OPENS_PHRASE;
+  const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
+  for (const line of lines) {
+    const folded = fold(line).replace(/\s+/g, " ");
+    if (phrases.some((p) => folded.includes(p)) && firstDateIn(folded, Number(startDate.slice(0, 4)))) {
+      return { ...window, quote: line.slice(0, 300) };
+    }
+  }
+  const flat = text.replace(/\s+/g, " ").trim();
+  const foldedFlat = fold(flat);
+  for (const p of phrases) {
+    const at = foldedFlat.indexOf(p);
+    if (at >= 0) {
+      return { ...window, quote: flat.slice(Math.max(0, at - 20), at + p.length + 80).trim().slice(0, 300) };
+    }
+  }
+  return { ...window, quote: null };
 }
 
 /**

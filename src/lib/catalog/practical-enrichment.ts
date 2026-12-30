@@ -19,6 +19,7 @@ import { resolve } from "node:path";
 import { isAccountOrNewsletterUrl, isRegistrationPlatformUrl } from "@/lib/watcher/registration-url";
 import { documentDetails, documentKind, onlyInBrowser, posterImages, rankPracticalLinks, type DocumentKind } from "./practical-sources";
 import { renderPagesHtml } from "@/lib/watcher/extractors/csc-render";
+import { parseRegistrationWindowWithQuote, registrationWindowPayload } from "@/lib/watcher/registration-deadline";
 import { runWebSearch, webSearchAvailable } from "@/lib/catalog/web-search";
 import { completionOrder, daysBeforeNextLook, documentIsAboutRace, documentLinks, ownSourcePages, placeAndDayQuery, PRACTICAL_ENRICHMENT_HORIZON_DAYS, regulationsAmong, regulationsQuery, resultsLinkIn, takeSearch, usableHits, websiteMayBeReplaced } from "@/lib/catalog/race-completeness";
 import { isGenericSeriesRegulationsUrl, needsRoundRegulationsOrDetails } from "@/lib/pipeline2/agent-detail-sources";
@@ -91,7 +92,7 @@ const completeDocument = (doc: PracticalDocument, row: { name: string; start_dat
   return details.fees && details.times >= 2 && documentIsAboutRace(doc.text, { ...row, municipality: row.location?.municipality });
 };
 const MAX_READS_PER_RACE = 8, MAX_DOCUMENTS_FOR_MODEL = 5, MAX_BROWSER_READS_PER_RUN = 8;
-const RACE_CONCURRENCY = 3, DOCUMENT_WAVE_CONCURRENCY = 3;
+const RACE_CONCURRENCY = 3, STRUCTURED_RACE_CONCURRENCY = 6, DOCUMENT_WAVE_CONCURRENCY = 4;
 
 const hostOf = (url: string | null | undefined): string => {
   if (!url) return "";
@@ -295,7 +296,7 @@ export async function touchLastSeen(db: ReturnType<typeof createServerSupabase>,
 }
 
 /** Follow actual official links; no search charges, constructed URLs or new race writes. */
-export async function enrichPracticalDetails(options: { max?: number; ids?: string[]; apply?: boolean; structuredOnly?: boolean; search?: { ledger: string; day: number; month: number }; deadline?: number; log?: (line: string) => void; audit?: (value: unknown) => void | Promise<void> } = {}) {
+export async function enrichPracticalDetails(options: { max?: number; ids?: string[]; countries?: string[]; apply?: boolean; structuredOnly?: boolean; search?: { ledger: string; day: number; month: number }; deadline?: number; log?: (line: string) => void; audit?: (value: unknown) => void | Promise<void> } = {}) {
   const db = createServerSupabase(), deadline = options.deadline ?? Date.now() + 8 * 60_000;
   const probe = `${PRACTICAL_READER_VERSION}${options.structuredOnly ? ":structured-v2" : ""}`;
   const probes = await readAllRows((from, to) => db.from("catalog_probes").select("event_id,outcome,last_attempt_at,attempts").eq("probe", probe).order("event_id").range(from, to));
@@ -304,16 +305,16 @@ export async function enrichPracticalDetails(options: { max?: number; ids?: stri
   const today = new Date(now).toISOString().slice(0, 10);
   const horizon = new Date(now + PRACTICAL_ENRICHMENT_HORIZON_DAYS * 86_400_000).toISOString().slice(0, 10);
   const rows = await readAllRows((from, to) => {
-    let query = db.from("events").select("id,name,start_date,end_date,disciplines,public_revision,practical_details,website_url,registration_url,regulations_url,results_url,location:locations(venue,country_code,municipality)").eq("visibility", "public").is("merged_into_id", null).gte("start_date", today);
+    let query = db.from("events").select("id,name,start_date,end_date,disciplines,public_revision,practical_details,website_url,registration_url,regulations_url,results_url,registration_opens_at,registration_closes_at,location:locations(venue,country_code,municipality)").eq("visibility", "public").is("merged_into_id", null).gte("start_date", today);
     if (options.ids?.length) query = query.in("id", options.ids);
     else query = query.lte("start_date", horizon).or("event_type.is.null,event_type.neq.ride");
     return query.or("website_url.not.is.null,regulations_url.not.is.null,registration_url.not.is.null").order("start_date").order("id").range(from, to);
   });
-  const wantedCountries = process.env.CATALOG_COUNTRIES?.split(",");
+  const wantedCountries = options.countries?.length ? options.countries.map(c => c.trim().toUpperCase()) : process.env.CATALOG_COUNTRIES?.split(",").map(c => c.trim().toUpperCase());
   const targets = rows.filter(row => {
     if (!options.ids?.length && row.start_date > horizon) return false;
     if (!practicalSeedUrls(row).length) return false;
-    if (wantedCountries && !options.ids?.length && !wantedCountries.includes(row.location?.country_code ?? "")) return false;
+    if (wantedCountries?.length && !options.ids?.length && !wantedCountries.includes((row.location?.country_code ?? "").toUpperCase())) return false;
     const previous = history.get(row.id), days = daysBeforeNextLook({ ...row, practical_details: readPracticalDetails(row.practical_details) }, previous?.outcome === "failed");
     return Boolean(options.ids?.length || !previous || Date.now() - Date.parse(previous.last_attempt_at) > days * 86400000);
   }).sort((a, b) => completionOrder({ ...a, practical_details: readPracticalDetails(a.practical_details), country: a.location?.country_code }, { ...b, practical_details: readPracticalDetails(b.practical_details), country: b.location?.country_code }));
@@ -323,7 +324,7 @@ export async function enrichPracticalDetails(options: { max?: number; ids?: stri
     const { data: links } = await db.from("event_sources").select("event_id,source_url").in("event_id", batch.map(row => row.id));
     for (const link of links ?? []) sourcePages.set(link.event_id, [...(sourcePages.get(link.event_id) ?? []), link.source_url as string]);
   }
-  const result = { eligible: targets.length, considered: batch.length, searched: 0, foundBySearch: 0, linksSaved: 0, read: 0, changedFacts: 0, changedRaces: 0, skippedLocked: 0, unchanged: 0, partialReads: 0, deferred: 0, failed: 0, costUsd: 0, downloadedDocuments: 0, reusedDocuments: 0 };
+  const result = { eligible: targets.length, considered: batch.length, searched: 0, foundBySearch: 0, linksSaved: 0, deadlinesSaved: 0, read: 0, changedFacts: 0, changedRaces: 0, skippedLocked: 0, unchanged: 0, partialReads: 0, deferred: 0, failed: 0, costUsd: 0, downloadedDocuments: 0, reusedDocuments: 0 };
   let stopReason: "deadline" | "model" | null = null;
   const hostChains = new Map<string, Promise<void>>();
   const withHostSlot = async <T>(url: string, work: () => Promise<T>): Promise<T> => {
@@ -663,6 +664,45 @@ export async function enrichPracticalDetails(options: { max?: number; ids?: stri
         );
         const savedLinks = await saveFoundLinks(row, found);
         result.linksSaved += savedLinks;
+        // Extract explicit registration open/close window from this edition's verified documents.
+        if (!row.registration_closes_at || !row.registration_opens_at) {
+          for (const document of documents) {
+            const docKind = kinds.get(document.url);
+            if (docKind === "other_edition" || docKind === "not_about_races" || docKind === "general_terms") continue;
+            if (!documentIsAboutRace(document.text, { ...row, municipality: row.location?.municipality })) continue;
+            const win = parseRegistrationWindowWithQuote(document.text, row.start_date);
+            if (!win.closesAt && !win.opensAt) continue;
+            const { data: overrides } = await db.from("event_overrides").select("locked_fields").eq("event_id", row.id).maybeSingle();
+            const locked = new Set(overrides?.locked_fields ?? []);
+            const patch = registrationWindowPayload(
+              {
+                registrationOpensAt: !locked.has("registration_opens_at") && !row.registration_opens_at ? win.opensAt : null,
+                registrationClosesAt: !locked.has("registration_closes_at") && !row.registration_closes_at ? win.closesAt : null,
+              },
+              { registration_opens_at: row.registration_opens_at, registration_closes_at: row.registration_closes_at },
+            );
+            const nonNullPatch: { registration_opens_at?: string; registration_closes_at?: string } = {};
+            if (typeof patch.registration_opens_at === "string") nonNullPatch.registration_opens_at = patch.registration_opens_at;
+            if (typeof patch.registration_closes_at === "string") nonNullPatch.registration_closes_at = patch.registration_closes_at;
+            if (Object.keys(nonNullPatch).length) {
+              const { error: winErr } = await db.from("events").update(nonNullPatch).eq("id", row.id);
+              if (!winErr) {
+                await db.from("event_facts").insert(Object.entries(nonNullPatch).map(([field, value]) => ({
+                  event_id: row.id,
+                  field,
+                  value,
+                  previous: field === "registration_closes_at" ? row.registration_closes_at : row.registration_opens_at,
+                  source_url: document.url,
+                  quote: (win.quote ?? "Explicit entry deadline on verified edition document").padEnd(8, "."),
+                  method: "practical_deadline",
+                  version: "1",
+                })));
+                result.deadlinesSaved += Object.keys(nonNullPatch).length;
+              }
+            }
+            break;
+          }
+        }
         result.changedFacts += saved.changed?.length ?? 0; result.changedRaces += Number(Boolean(saved.changed?.length)); result.skippedLocked += saved.skipped?.length ?? 0;
         // Failed/partial source reads remain retryable, even after useful other facts were saved.
         if (!partial && !modelDeferred) await markRead(db, checkpointUrl, reader, hash);
@@ -687,7 +727,8 @@ export async function enrichPracticalDetails(options: { max?: number; ids?: stri
     }
   };
 
-  const concurrency = !options.ids?.length && (options.max ?? 12) > 1 && batch.length > 1 ? Math.min(RACE_CONCURRENCY, batch.length) : 1;
+  const maxWorkers = options.structuredOnly ? STRUCTURED_RACE_CONCURRENCY : RACE_CONCURRENCY;
+  const concurrency = !options.ids?.length && (options.max ?? 12) > 1 && batch.length > 1 ? Math.min(maxWorkers, batch.length) : 1;
   const pendingIndices = batch.map((_, index) => index);
   const activePrimaryHosts = new Set<string>();
   let waiters: (() => void)[] = [];

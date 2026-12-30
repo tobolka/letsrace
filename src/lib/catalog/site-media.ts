@@ -989,11 +989,13 @@ async function fetchSiteMedia(
 type EventMediaRow = {
   id: string;
   name: string;
-  website_url: string;
+  website_url: string | null;
+  series_id: string | null;
   public_revision: string;
   og_image_url: string | null;
   icon_url: string | null;
   overrides: { locked_fields: string[] | null } | { locked_fields: string[] | null }[] | null;
+  series: { og_image_url: string | null; icon_url: string | null; website_url: string | null } | { og_image_url: string | null; icon_url: string | null; website_url: string | null }[] | null;
 };
 
 type SeriesMediaRow = {
@@ -1024,12 +1026,14 @@ export async function fillEventSiteMedia(options?: FillSiteMediaOptions): Promis
   type EventTarget = {
     id: string;
     name: string;
-    website: string;
+    website: string | null;
     siteKey: string;
     revision: string;
     needsOg: boolean;
     needsIcon: boolean;
     mayReplaceWebsite: boolean;
+    seriesOg: string | null;
+    seriesIcon: string | null;
   };
   const targets: EventTarget[] = [];
 
@@ -1039,14 +1043,14 @@ export async function fillEventSiteMedia(options?: FillSiteMediaOptions): Promis
       .from("events")
       .select(
         countries?.length
-          ? "id, name, website_url, public_revision, og_image_url, icon_url, overrides:event_overrides(locked_fields), location:locations!inner(country_code)"
-          : "id, name, website_url, public_revision, og_image_url, icon_url, overrides:event_overrides(locked_fields)",
+          ? "id, name, website_url, series_id, public_revision, og_image_url, icon_url, overrides:event_overrides(locked_fields), series:series!events_series_id_fkey(og_image_url, icon_url, website_url), location:locations!inner(country_code)"
+          : "id, name, website_url, series_id, public_revision, og_image_url, icon_url, overrides:event_overrides(locked_fields), series:series!events_series_id_fkey(og_image_url, icon_url, website_url)",
       )
       .eq("visibility", "public")
       .is("merged_into_id", null)
       .in("status", [...ACTIVE_EVENT_STATUSES])
       .gte("start_date", today)
-      .not("website_url", "is", null)
+      .or("website_url.not.is.null,series_id.not.is.null")
       .order("start_date", { ascending: true })
       .order("id", { ascending: true })
       .range(from, from + PAGE_SIZE - 1);
@@ -1068,7 +1072,6 @@ export async function fillEventSiteMedia(options?: FillSiteMediaOptions): Promis
     const rows = (data ?? []) as unknown as EventMediaRow[];
     for (const row of rows) {
       if (skip.has(row.id)) continue;
-      if (isDisallowedSiteUrl(row.website_url)) continue;
 
       const override = Array.isArray(row.overrides) ? row.overrides[0] : row.overrides;
       const locked = new Set(override?.locked_fields ?? []);
@@ -1076,18 +1079,31 @@ export async function fillEventSiteMedia(options?: FillSiteMediaOptions): Promis
       const needsIcon = !locked.has("icon_url") && (force || row.icon_url == null || isCyklokalendarUrl(row.icon_url));
       if (!needsOg && !needsIcon) continue;
 
-      const siteKey = normalizeSiteKey(row.website_url);
-      if (!siteKey) continue;
+      const series = Array.isArray(row.series) ? row.series[0] : row.series;
+      const seriesOg = series?.og_image_url && !isPlaceholderMediaUrl(series.og_image_url) ? series.og_image_url : null;
+      const seriesIcon = series?.icon_url && !isPlaceholderMediaUrl(series.icon_url) ? series.icon_url : null;
+
+      const rawSite = row.website_url && !isDisallowedSiteUrl(row.website_url)
+        ? row.website_url
+        : series?.website_url && !isDisallowedSiteUrl(series.website_url)
+          ? series.website_url
+          : null;
+      const hasSeriesFallback = Boolean((needsOg && seriesOg) || (needsIcon && seriesIcon));
+      if (!rawSite && !hasSeriesFallback) continue;
+
+      const siteKey = rawSite ? (normalizeSiteKey(rawSite) ?? `series:${row.series_id ?? row.id}`) : `series:${row.series_id ?? row.id}`;
 
       targets.push({
         id: row.id,
         name: row.name,
-        website: row.website_url,
+        website: rawSite,
         siteKey,
         revision: row.public_revision,
         needsOg,
         needsIcon,
-        mayReplaceWebsite: !locked.has("website_url") && websiteMayBeReplaced(row.website_url),
+        mayReplaceWebsite: Boolean(row.website_url) && !locked.has("website_url") && websiteMayBeReplaced(row.website_url),
+        seriesOg,
+        seriesIcon,
       });
       if (targets.length >= limit) break;
     }
@@ -1114,28 +1130,34 @@ export async function fillEventSiteMedia(options?: FillSiteMediaOptions): Promis
     }
   };
 
-  await mapPool([...pages.values()], 4, async (group) => {
+  await mapPool([...pages.values()], 8, async (group) => {
     const website = group[0]!.website;
     const anyNeedsOg = group.some((t) => t.needsOg);
     const anyNeedsIcon = group.some((t) => t.needsIcon);
 
-    const fetched = await fetchPageMedia(website, anyNeedsOg, anyNeedsIcon);
-    if (fetched.status !== "ok") {
+    const fetched = website
+      ? await fetchPageMedia(website, anyNeedsOg, anyNeedsIcon)
+      : { status: "ok" as const, ogImageUrl: null, iconUrl: null, officialWebsite: null };
+    const fetchedOk = fetched.status === "ok";
+    const anySeriesFallback = group.some((t) => (t.needsOg && t.seriesOg) || (t.needsIcon && t.seriesIcon));
+    if (!fetchedOk && !anySeriesFallback) {
       await recordOutcome(group, fetched.status);
       return;
     }
 
     for (const t of group) {
+      const resolvedOg = (fetchedOk ? fetched.ogImageUrl : null) ?? t.seriesOg;
+      const resolvedIcon = (fetchedOk ? fetched.iconUrl : null) ?? t.seriesIcon;
       const patch: Record<string, string> = {};
-      if (t.needsOg && fetched.ogImageUrl) patch.og_image_url = fetched.ogImageUrl;
-      if (t.needsIcon && fetched.iconUrl) patch.icon_url = fetched.iconUrl;
+      if (t.needsOg && resolvedOg) patch.og_image_url = resolvedOg;
+      if (t.needsIcon && resolvedIcon) patch.icon_url = resolvedIcon;
       // The race's own site, named by its registration portal, is a better main link than the portal.
-      const official = fetched.officialWebsite;
+      const official = fetchedOk ? fetched.officialWebsite : null;
       if (official && t.mayReplaceWebsite && official !== t.website) patch.website_url = official;
 
       const stillMissing =
-        (t.needsOg && !fetched.ogImageUrl) ||
-        (t.needsIcon && !fetched.iconUrl);
+        (t.needsOg && !resolvedOg) ||
+        (t.needsIcon && !resolvedIcon);
 
       if (Object.keys(patch).length > 0) {
         if (dryRun) {
@@ -1261,7 +1283,7 @@ export async function fillSeriesSiteMedia(options?: FillSiteMediaOptions): Promi
     else pages.set(t.siteKey, [t]);
   }
 
-  await mapPool([...pages.values()], 4, async (group) => {
+  await mapPool([...pages.values()], 8, async (group) => {
     const website = group[0]!.website;
     const anyNeedsOg = group.some((t) => t.needsOg);
     const anyNeedsIcon = group.some((t) => t.needsIcon);

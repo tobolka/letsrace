@@ -148,3 +148,46 @@ it("keeps check-in windows distinct from starts and stops at another date", () =
     { label: "Start juniorů", time: "10:00" },
   ]);
 });
+
+it("extracts tiered Czech fee tables with column-header validUntil deadlines", () => {
+  const text = [
+    "Alfa Grand Prix 2027",
+    "Termín: 31. 7. 2027",
+    "Startovné",
+    "| Trasa | do 31. 3. 2027 | do 30. 6. | na místě |",
+    "| --- | --- | --- | --- |",
+    "| Trasa A 60 km | 750 Kč | 900 Kč | 1 100 Kč |",
+    "| Dětské závody | zdarma | zdarma | zdarma |",
+  ].join("\n");
+  const facts = practicalProgramme({ ...doc, text }, context);
+  expect(facts.fees?.value).toMatchObject([
+    { label: "Trasa A 60 km", amount: 750, currency: "CZK", validUntil: "2027-03-31" },
+    { label: "Trasa A 60 km", amount: 900, currency: "CZK", validUntil: "2027-06-30" },
+    { label: "Trasa A 60 km", amount: 1100, currency: "CZK" },
+    { label: "Dětské závody", amount: 0, currency: "CZK", validUntil: "2027-03-31" },
+    { label: "Dětské závody", amount: 0, currency: "CZK", validUntil: "2027-06-30" },
+    { label: "Dětské závody", amount: 0, currency: "CZK" },
+  ]);
+});
+
+it("extracts bulleted Czech fee tiers with named-month deadlines", () => {
+  const text = [
+    "Alfa Grand Prix 2027",
+    "Termín: 31. 7. 2027",
+    "Výše startovného",
+    "- do 31. března 2027: 600 Kč",
+    "- do 30. června 2027: 800 Kč",
+    "- na místě: 1 000 Kč",
+  ].join("\n");
+  const facts = practicalProgramme({ ...doc, text }, context);
+  expect(facts.fees?.value).toMatchObject([
+    { amount: 600, currency: "CZK", validUntil: "2027-03-31" },
+    { amount: 800, currency: "CZK", validUntil: "2027-06-30" },
+    { amount: 1000, currency: "CZK" },
+  ]);
+  expect(entryPrices("Startovné 1.500,- Kč / 4.000 Kč / 25.50 EUR")).toMatchObject([
+    { amount: 1500, currency: "CZK" },
+    { amount: 4000, currency: "CZK" },
+    { amount: 25.5, currency: "EUR" },
+  ]);
+});

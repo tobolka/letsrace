@@ -41,7 +41,7 @@ const REGULATIONS_EVERY_MS=HOUR;
 function structuredStep(paid,waiting){
  if(paid&&!waiting)return null;
  return ['structuredDetails','structuredDetailsAt',REGULATIONS_EVERY_MS,'Čtu program, startovné a tratě bez AI',
-  ['scripts/enrich-practical-details.ts','--apply','--structured-only','--max=20','--minutes=4','--tolerate-unreadable'],300];
+  ['scripts/enrich-practical-details.ts','--apply','--structured-only','--max=40','--minutes=6','--tolerate-unreadable'],420];
 }
 const GEOCODE_EVERY_MS=6*HOUR;
 const SOURCE_HEALTH_EVERY_MS=7*24*HOUR;
@@ -494,7 +494,7 @@ async function main(){
   // Use the same key and budget decision as the monitor. The local pass has its own probe.
   const paidDetails=isPaidDetailsEnabled({root,ledger:json(ledgerFile,{})});
   if(paidDetails){
-   await upkeep('regulations','regulationsAt',REGULATIONS_EVERY_MS,'Čtu propozice a doplňuji údaje o závodech',['scripts/enrich-practical-details.ts','--apply','--max=40','--minutes=10','--tolerate-unreadable',...(SEARXNG_ON?['--searches-a-day=300','--searches-a-month=9300']:[]),`--search-ledger=${path.join(data,SEARXNG_ON?'searxng-search-budget.json':SERPER_ON?'serper-search-budget.json':'search-budget.json')}`],780,{LOCAL_ALLOW_AI:'1',BRAVE_SEARCH_LIMIT:BRAVE_ON?'60':'0',SERPER_SEARCH_LIMIT:SERPER_ON?'10':'0',SEARXNG_SEARCH_LIMIT:SEARXNG_ON?'80':'0',SEARCHES_A_DAY:SEARXNG_ON?'300':'40',LLM_LEDGER_PATH:path.join(data,'llm-budget.json'),LLM_EXTRACTION_CACHE_DIR:path.join(data,'extraction-cache')});
+   await upkeep('regulations','regulationsAt',REGULATIONS_EVERY_MS,'Čtu propozice a doplňuji údaje o závodech',['scripts/enrich-practical-details.ts','--apply','--max=50','--minutes=12','--tolerate-unreadable',...(SEARXNG_ON?['--searches-a-day=300','--searches-a-month=9300']:[]),`--search-ledger=${path.join(data,SEARXNG_ON?'searxng-search-budget.json':SERPER_ON?'serper-search-budget.json':'search-budget.json')}`],840,{LOCAL_ALLOW_AI:'1',BRAVE_SEARCH_LIMIT:BRAVE_ON?'60':'0',SERPER_SEARCH_LIMIT:SERPER_ON?'10':'0',SEARXNG_SEARCH_LIMIT:SEARXNG_ON?'80':'0',SEARCHES_A_DAY:SEARXNG_ON?'300':'40',LLM_LEDGER_PATH:path.join(data,'llm-budget.json'),LLM_EXTRACTION_CACHE_DIR:path.join(data,'extraction-cache')});
    // Nothing found above leaves the Mac until this reader has confirmed it against its source.
    await upkeep('checkDetails','checkDetailsAt',HOUR,'Kontroluji nalezené údaje',['scripts/check-details.ts','--max=40','--seconds=420',`--gate=${path.join(data,'details-gate.json')}`],480,{LOCAL_ALLOW_AI:'1',LLM_LEDGER_PATH:path.join(data,'llm-budget.json')});
   }

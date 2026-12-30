@@ -1,11 +1,19 @@
 import { entryPrices, quoteContainsDate, verifyPracticalExtraction, type PracticalDocument } from "./practical-extraction";
 import { mergePracticalDetails, practicalValueSchemas, type PracticalDetails } from "@/lib/practical-details";
+import { firstDateIn } from "@/lib/watcher/registration-deadline";
+import { fold } from "@/lib/text-match";
 
 /** Public per-race programme tables: row-bound facts, without paying a model to copy them. */
 type ProgrammeContext = { name: string; startDate: string; endDate?: string | null; knownVenue?: string };
 
 export function practicalProgramme(doc: PracticalDocument, context: ProgrammeContext): PracticalDetails {
-  return combinePracticalFindings(combinePracticalFindings(programmeRows(doc, context), keyValueProgramme(doc, context)), headedProgramme(doc, context));
+  return combinePracticalFindings(
+    combinePracticalFindings(
+      combinePracticalFindings(programmeRows(doc, context), keyValueProgramme(doc, context)),
+      headedProgramme(doc, context),
+    ),
+    headedFees(doc, context),
+  );
 }
 
 /** Also the short form a series table uses: "08.11.26 #2 crossmania in Strausberg". */
@@ -57,6 +65,151 @@ function headedProgramme(doc: PracticalDocument, context: ProgrammeContext): Pra
     starts.push({ label: row[5].split(/\s*\(/)[0].trim(), date: context.startDate, time: `${row[1].padStart(2, "0")}:${row[2]}`, sourceQuote, sourceUrl: doc.url });
   }
   if (starts.length) facts.schedule = evidence(starts, starts[0].sourceQuote);
+  return verifyPracticalExtraction({ facts }, { ...context, documents: [doc] }).details;
+}
+
+const FEE_SECTION_HEAD = /^(?:#{1,4}\s*)?(?:\d+[.)]\s*)?(?:startovn[eé]|v[yý][sš]e startovn[eé]ho|cen[ií]k(?:\s+startovn[eé]ho)?|[sš]tartovn[eé]|entry fees?|registration fees?|startgeld|nenngeld|op[lł]at[ay] startow[ae]|wpisowe)(?!\p{L})/iu;
+const FEE_SECTION_STOP = /^(?:#{1,4}\s*)?(?:\d+[.)]\s*)?(?:program|harmonogram|časový|casovy|parkov[aá]n[ií]|parking|kategorie|categories|trat[eě]|trasy|routes|ceny a v[yý]hry|prizes|odm[eě]ny|vyhl[aá][sš]en[ií]|zdravotn[ií]|antidoping|kontakt|contact|ubytov[aá]n[ií]|ob[cč]erstven[ií]|podm[ií]nky [uú][cč]asti|v[yý]sledky|results)(?!\p{L})/iu;
+
+function parseColumnDeadline(cell: string, year: number, startDate: string): string | undefined {
+  const folded = fold(cell);
+  if (/\b(?:na miste|on site|vor ort|na miejscu|v den zavodu)\b/.test(folded)) return undefined;
+  // For ranges like "1. 4. – 30. 4. 2027" or "od 1.4. do 30.4.", take the closing date after "do" / dash.
+  const doPart = /\b(?:do|bis|until|to)\s+(.+)$/.exec(folded)?.[1]
+    ?? /[-–—]\s*(\d{1,2}\.\s*\d{1,2}\.(?:\s*20\d{2})?)/.exec(folded)?.[1]
+    ?? folded;
+  const iso = firstDateIn(doPart, year);
+  if (!iso) return undefined;
+  // Allow Dec of previous year for early-bird, reject dates after race day.
+  if (iso > startDate) return undefined;
+  const isoYear = Number(iso.slice(0, 4));
+  if (isoYear < year - 1 || isoYear > year) return undefined;
+  return iso;
+}
+
+/**
+ * Deterministic extraction of tiered fee tables and bulleted fee lists under explicit
+ * "Startovné / Entry fee / Startgeld" headings, with per-tier `validUntil` deadlines.
+ * All extracted rows pass through `verifyPracticalExtraction` for verbatim evidence checks.
+ */
+function headedFees(doc: PracticalDocument, context: ProgrammeContext): PracticalDetails {
+  const lines = doc.text.split("\n").map(line => line.trim()).filter(Boolean);
+  const year = Number(context.startDate.slice(0, 4));
+  const head = lines.slice(0, 25).join("\n").slice(0, 600);
+  const hasEdition = head.includes(String(year)) && (quoteContainsDate(head, context.startDate) || doc.text.includes(context.startDate) || lines.some(l => quoteContainsDate(l, context.startDate)));
+  if (!hasEdition) return {};
+
+  const fees: { label: string; amount: number; currency: string; validUntil?: string; sourceQuote: string; sourceUrl: string }[] = [];
+  const docCurrency = entryPrices(doc.text)[0]?.currency;
+
+  let inFeeSection = false;
+  let sectionLinesLeft = 0;
+  let tableHeader: { line: string; cols: { label: string; validUntil?: string }[] } | null = null;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!;
+    if (FEE_SECTION_HEAD.test(line)) {
+      inFeeSection = true;
+      sectionLinesLeft = 45;
+      tableHeader = null;
+      // The heading line itself may carry a single fee ("Startovné: 500 Kč do 30. 4. 2027").
+      const headPrices = entryPrices(line);
+      if (headPrices.length === 1) {
+        const until = parseColumnDeadline(line, year, context.startDate);
+        fees.push({ label: line.slice(0, 80).trim(), amount: headPrices[0]!.amount, currency: headPrices[0]!.currency, ...(until ? { validUntil: until } : {}), sourceQuote: line, sourceUrl: doc.url });
+      }
+      continue;
+    }
+    if (!inFeeSection) continue;
+    if (--sectionLinesLeft <= 0 || (FEE_SECTION_STOP.test(line) && !entryPrices(line).length)) {
+      inFeeSection = false;
+      tableHeader = null;
+      continue;
+    }
+
+    // Case 1: Pipe-delimited fee table
+    if (line.includes("|")) {
+      const cells = line.split("|").map(c => c.trim()).filter((_, idx, arr) => !(idx === 0 && arr[0] === "") && !(idx === arr.length - 1 && arr[arr.length - 1] === ""));
+      if (cells.length >= 2 && cells.every(c => /^[-:]+$/.test(c))) continue; // markdown separator row
+      const hasPrices = cells.some(c => entryPrices(c).length > 0);
+      const hasDatesOrOnsite = cells.slice(1).some(c => Boolean(parseColumnDeadline(c, year, context.startDate)) || /\b(?:na m[ií]st[eě]|on[- ]?site|vor ort|online|p[rř]edem|startovn[eé]|cena)\b/i.test(c));
+      if (!hasPrices && hasDatesOrOnsite && cells.length >= 2) {
+        tableHeader = {
+          line,
+          cols: cells.map(c => ({ label: c, validUntil: parseColumnDeadline(c, year, context.startDate) })),
+        };
+        continue;
+      }
+      if (tableHeader && cells.length >= 2) {
+        const rowLabel = cells[0]!;
+        if (!rowLabel || rowLabel.length > 160) continue;
+        for (let col = 1; col < Math.min(cells.length, tableHeader.cols.length); col++) {
+          const cell = cells[col]!;
+          const colInfo = tableHeader.cols[col]!;
+          const prices = entryPrices(cell);
+          const isFree = /\b(?:zdarma|free|gratis|kostenlos|bezplatn[eě]|0\s*(?:kč|kc|czk|eur|€))\b/i.test(cell);
+          let amount: number | null = null;
+          let currency: string | null = null;
+          if (prices.length === 1) {
+            amount = prices[0]!.amount;
+            currency = prices[0]!.currency;
+          } else if (isFree && docCurrency) {
+            amount = 0;
+            currency = docCurrency;
+          } else if (!prices.length && docCurrency) {
+            const bare = /^(\d{1,3}(?:[ \u00a0]\d{3})*|\d{2,5})(?:[,.]-)?$/.exec(cell);
+            if (bare) {
+              amount = Number(bare[1]!.replace(/\s/g, ""));
+              currency = docCurrency;
+            }
+          }
+          if (amount === null || !currency) continue;
+          const label = rowLabel.slice(0, 190);
+          // Use the exact line from the document as sourceQuote; tableHeaderSupportsDeadline verifies validUntil from the header above!
+          fees.push({ label, amount, currency, ...(colInfo.validUntil ? { validUntil: colInfo.validUntil } : {}), sourceQuote: line, sourceUrl: doc.url });
+        }
+        continue;
+      }
+    } else {
+      tableHeader = null;
+    }
+
+const FEE_PROSE_NOISE = /\b(?:poplatek|zmen[ai]t?\s+(?:volbu\s+)?trasy|preregistrac|ztrat[ay]\s+cip|doprovod|zaloh[au]|kauc[ei]|pokut[au]|storno|vratn[ae]|duplikat|nahradni\s+cislo|nahradnik|prevest|prevod|casomir|navysen|prirazk|priplatek|triko|tricko|dres|obed|strav|ubytovani|parkovani)\b/i;
+
+    // Case 2: Bullet / line-based tiered fees ("do 31. 3. 2027: 800 Kč", "Trasa A: 700 Kč do 30. 4. 2027", "Děti: zdarma")
+    const prices = entryPrices(line);
+    if (prices.length === 1 && line.length <= 160 && !FEE_PROSE_NOISE.test(fold(line))) {
+      const price = prices[0]!;
+      const until = parseColumnDeadline(line, year, context.startDate);
+      // Extract clean label before the price or colon
+      const beforePrice = line.slice(0, price.index).replace(/^[-•*–—|]\s*/, "").replace(/[:–—|….\s-]+$/, "").trim();
+      const label = (beforePrice.length >= 2 && beforePrice.length <= 160 ? beforePrice : line.replace(/^[-•*–—]\s*/, "").slice(0, 120)).trim();
+      if (label.length >= 2) {
+        fees.push({ label, amount: price.amount, currency: price.currency, ...(until ? { validUntil: until } : {}), sourceQuote: line, sourceUrl: doc.url });
+      }
+    } else if (prices.length === 0 && docCurrency && /\b(?:zdarma|free of charge|kostenlos|bezplatn[eě])\b/i.test(line) && line.length <= 180) {
+      const cleaned = line.replace(/^[-•*–—]\s*/, "").trim();
+      const label = cleaned.split(/[:–—-]/)[0]?.trim() ?? cleaned;
+      if (label.length >= 2 && label.length <= 120) {
+        fees.push({ label, amount: 0, currency: docCurrency, sourceQuote: line, sourceUrl: doc.url });
+      }
+    }
+  }
+
+  if (!fees.length) return {};
+  const deduped = [...new Map(fees.map(f => [JSON.stringify([f.label, f.amount, f.currency, f.validUntil ?? null]), f])).values()].slice(0, 100);
+  if (!practicalValueSchemas.fees.safeParse(deduped).success) return {};
+  const editionLine = lines.find(l => quoteContainsDate(l, context.startDate)) ?? head;
+  const facts = {
+    fees: {
+      value: deduped,
+      source_url: doc.url,
+      quote: deduped[0]!.sourceQuote,
+      identity_quote: head,
+      edition_quote: editionLine,
+      status: "current",
+    },
+  };
   return verifyPracticalExtraction({ facts }, { ...context, documents: [doc] }).details;
 }
 
